@@ -1,0 +1,33 @@
+{
+  "runtime_seconds": 376.3,
+  "schema_iso_ablation": {
+    "pure_matrix_fhrr_plus_adapter": {
+      "trainable_phase2_params_m": 8.39,
+      "wt2_ppl_before_shift": 178.96,
+      "ts_ppl_before_shift": 2388.52,
+      "ts_ppl_after_shift": 33.84,
+      "wt2_ppl_after_shift": 1368.86,
+      "wt2_forgetting_drift": 1189.9,
+      "wt2_forgetting_ratio": 7.65
+    },
+    "snce_schema_iso": {
+      "trainable_phase2_params_m": 8.4,
+      "wt2_ppl_before_shift": 188.14,
+      "ts_ppl_before_shift": 2269.53,
+      "ts_ppl_after_shift": 94.98,
+      "wt2_ppl_after_shift": 206.46,
+      "wt2_forgetting_drift": 18.32,
+      "wt2_forgetting_ratio": 1.1,
+      "task_id_free_routing": {
+        "wt2_test": {
+          "avg_bank2_gate": 0.1278,
+          "correct_bank_routing_pct": 87.22
+        },
+        "ts_val": {
+          "avg_bank2_gate": 0.6484,
+          "correct_bank_routing_pct": 64.84
+        }
+      }
+    }
+  }
+}

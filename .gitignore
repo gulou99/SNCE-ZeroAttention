@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.pt
+*.bin
+*.parquet
+*.zip
+.DS_Store
+.venv/
+checkpoints/
+logs/
+*.log
+*.aux
+*.out
+*.toc

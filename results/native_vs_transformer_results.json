@@ -1,0 +1,168 @@
+{
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "elapsed_sec": 386.06,
+  "peak_vram_gb": 6.53,
+  "clutrr": {
+    "dataset": "tasksource/clutrr (train=12064 <=4 hops, test=1048 2..10 hops, 18 classes)",
+    "transformer": {
+      "params": 3941906,
+      "val_acc": 0.9841,
+      "train_sec": 61.7,
+      "overall": 0.2681,
+      "id_2_4_hops": 0.955,
+      "ood_5_10_hops": 0.0835,
+      "per_hop": {
+        "2": 1.0,
+        "3": 0.9346,
+        "4": 0.961,
+        "5": 0.0865,
+        "6": 0.0952,
+        "7": 0.129,
+        "8": 0.0593,
+        "9": 0.0806,
+        "10": 0.041
+      }
+    },
+    "snce_native": {
+      "params": 4305683,
+      "val_acc": 0.6297,
+      "train_sec": 73.35,
+      "overall": 0.3597,
+      "id_2_4_hops": 0.3919,
+      "ood_5_10_hops": 0.3511,
+      "per_hop": {
+        "2": 0.2632,
+        "3": 0.514,
+        "4": 0.2857,
+        "5": 0.3676,
+        "6": 0.3905,
+        "7": 0.2774,
+        "8": 0.3333,
+        "9": 0.3871,
+        "10": 0.3689
+      }
+    }
+  },
+  "wikitext2": {
+    "dataset": "Salesforce/wikitext (wikitext-2-raw-v1)",
+    "scaling_law": [
+      {
+        "scale": "Small (~10M)",
+        "transformer": {
+          "params": 8940800,
+          "val_ppl": 429.05,
+          "test_ppl": 389.43,
+          "train_sec": 6.82,
+          "tok_per_sec": 867293.6
+        },
+        "snce_native": {
+          "params": 9109248,
+          "val_ppl": 353.79,
+          "test_ppl": 329.71,
+          "train_sec": 23.67,
+          "tok_per_sec": 249955.2
+        }
+      },
+      {
+        "scale": "Medium (~28M)",
+        "transformer": {
+          "params": 20453760,
+          "val_ppl": 618.63,
+          "test_ppl": 538.98,
+          "train_sec": 14.36,
+          "tok_per_sec": 412051.8
+        },
+        "snce_native": {
+          "params": 26029440,
+          "val_ppl": 460.7,
+          "test_ppl": 431.17,
+          "train_sec": 51.46,
+          "tok_per_sec": 114963.9
+        }
+      },
+      {
+        "scale": "Large (~72M)",
+        "transformer": {
+          "params": 46346752,
+          "val_ppl": 715.39,
+          "test_ppl": 698.96,
+          "train_sec": 30.61,
+          "tok_per_sec": 193239.2
+        },
+        "snce_native": {
+          "params": 69622272,
+          "val_ppl": 480.6,
+          "test_ppl": 458.51,
+          "train_sec": 105.16,
+          "tok_per_sec": 56257.9
+        }
+      }
+    ],
+    "context_scaling": {
+      "256": {
+        "transformer": {
+          "latency_ms": 1.81,
+          "peak_vram_mb": 440.3
+        },
+        "snce_native": {
+          "latency_ms": 15.37,
+          "peak_vram_mb": 447.0
+        }
+      },
+      "1024": {
+        "transformer": {
+          "latency_ms": 1.81,
+          "peak_vram_mb": 478.1
+        },
+        "snce_native": {
+          "latency_ms": 15.79,
+          "peak_vram_mb": 538.3
+        }
+      },
+      "2048": {
+        "transformer": {
+          "latency_ms": 2.24,
+          "peak_vram_mb": 540.8
+        },
+        "snce_native": {
+          "latency_ms": 16.23,
+          "peak_vram_mb": 657.6
+        }
+      },
+      "4096": {
+        "transformer": {
+          "latency_ms": 4.85,
+          "peak_vram_mb": 651.9
+        },
+        "snce_native": {
+          "latency_ms": 21.96,
+          "peak_vram_mb": 899.3
+        }
+      },
+      "8192": {
+        "transformer": {
+          "latency_ms": 14.01,
+          "peak_vram_mb": 874.9
+        },
+        "snce_native": {
+          "latency_ms": 45.59,
+          "peak_vram_mb": 1380.6
+        }
+      }
+    },
+    "continual_domain_shift": {
+      "transformer": {
+        "wt_ppl_before": 538.98,
+        "wt_ppl_after": 1853.63,
+        "wt_ppl_drift": 1314.65,
+        "ts_val_ppl": 376.65
+      },
+      "snce_native": {
+        "wt_ppl_before": 431.17,
+        "wt_ppl_after": 873.13,
+        "wt_ppl_drift": 441.96,
+        "ts_val_ppl": 175.08
+      }
+    }
+  }
+}

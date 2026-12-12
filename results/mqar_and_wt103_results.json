@@ -1,0 +1,109 @@
+{
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "elapsed_sec": 712.53,
+  "peak_vram_gb": 18.16,
+  "mqar": [
+    {
+      "tier": "Easy (L=128, KV=8)",
+      "seq_len": 128,
+      "num_kv": 8,
+      "transformer": {
+        "params": 1606272,
+        "recall_acc": 0.0785,
+        "train_sec": 12.02
+      },
+      "snce_native": {
+        "params": 1536384,
+        "recall_acc": 0.0002,
+        "train_sec": 17.35
+      }
+    },
+    {
+      "tier": "Medium (L=256, KV=16)",
+      "seq_len": 256,
+      "num_kv": 16,
+      "transformer": {
+        "params": 1606272,
+        "recall_acc": 0.0143,
+        "train_sec": 23.37
+      },
+      "snce_native": {
+        "params": 1536384,
+        "recall_acc": 0.0005,
+        "train_sec": 34.24
+      }
+    },
+    {
+      "tier": "Hard (L=512, KV=32)",
+      "seq_len": 512,
+      "num_kv": 32,
+      "transformer": {
+        "params": 1606272,
+        "recall_acc": 0.0003,
+        "train_sec": 46.75
+      },
+      "snce_native": {
+        "params": 1536384,
+        "recall_acc": 0.0002,
+        "train_sec": 69.43
+      }
+    }
+  ],
+  "wikitext103": {
+    "dataset": "Salesforce/wikitext (wikitext-103-raw-v1, 10.28M unique tokens, 1 epoch)",
+    "vocab_size": 16384,
+    "scaling_law": [
+      {
+        "scale": "Small (~11M)",
+        "transformer": {
+          "params": 10161408,
+          "val_ppl": 655.47,
+          "test_ppl": 629.19,
+          "train_sec": 17.85,
+          "tok_per_sec": 573750.7
+        },
+        "snce_native": {
+          "params": 10905344,
+          "val_ppl": 483.23,
+          "test_ppl": 465.53,
+          "train_sec": 45.81,
+          "tok_per_sec": 223512.0
+        }
+      },
+      {
+        "scale": "Medium (~26M)",
+        "transformer": {
+          "params": 25565568,
+          "val_ppl": 831.31,
+          "test_ppl": 823.81,
+          "train_sec": 34.14,
+          "tok_per_sec": 299946.1
+        },
+        "snce_native": {
+          "params": 26398080,
+          "val_ppl": 590.06,
+          "test_ppl": 614.24,
+          "train_sec": 94.72,
+          "tok_per_sec": 108105.6
+        }
+      },
+      {
+        "scale": "Large (~58M)",
+        "transformer": {
+          "params": 63975936,
+          "val_ppl": 745.66,
+          "test_ppl": 737.11,
+          "train_sec": 70.69,
+          "tok_per_sec": 144848.9
+        },
+        "snce_native": {
+          "params": 61970944,
+          "val_ppl": 543.41,
+          "test_ppl": 575.74,
+          "train_sec": 181.01,
+          "tok_per_sec": 56573.0
+        }
+      }
+    ]
+  }
+}

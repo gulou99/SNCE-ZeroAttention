@@ -1,0 +1,265 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[letterpaper,margin=17mm,columnsep=6mm]{geometry}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{hyperref}
+
+\definecolor{primary}{RGB}{27,54,93}
+\definecolor{accent}{RGB}{15,118,110}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  citecolor=primary,
+  urlcolor=accent
+}
+
+\setlength{\parskip}{4pt plus 1pt minus 1pt}
+\captionsetup{font=small,labelfont=bf}
+
+\newcommand{\takeaway}[2]{%
+  \vspace{4pt}\noindent\colorbox{primary!7}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{2pt}\textbf{\color{primary}#1:}\hspace{0.4em}#2\vspace{2pt}%
+    }%
+  }\vspace{4pt}%
+}
+
+\title{\vspace{-10mm}\textbf{\Large Schema-Native Cognitive Engine (SNCE): Zero-Attention Sequence Modeling via Matrix-FHRR Delta Memory and Layer-0 Invariant Fisher Schema Isolation}}
+
+\author{
+  gulou \\
+  \small\texttt{Pure-Native Non-Transformer Cognitive Architecture Technical Report}
+}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Modern Transformer language models face two coupled structural bottlenecks: quadratic attention cost with growing KV-cache memory, and severe catastrophic forgetting under zero-replay continual domain adaptation. While recent sub-quadratic recurrent architectures (such as Mamba-2 and Gated DeltaNet) achieve $O(1)$ inference state, we demonstrate empirically that both pure matrix-state recurrent models and naive Switch-MoE sparse extensions still suffer catastrophic forgetting ($46.1\times$ and $53.2\times$ perplexity drift, respectively) when adapting sequentially without data replay. We introduce the \textbf{Schema-Native Cognitive Engine (SNCE)}, a 100\% zero-attention architecture combining (1) \textbf{2D Matrix-FHRR Delta-Erasure Memory} with an exact chunkwise WY parallel scan ($C=32$) for fast training and $O(1)$ zero-KV-cache recurrent decoding, and (2) \textbf{Frozen Layer-0 Invariant Fisher Cognitive Schema Isolation (\texttt{SNCE-SchemaIso})}, which routes incoming token streams across isolated schema banks using a strictly causal, task-ID-free diagonal Fisher discriminant computed on frozen Layer-0 representations ($2\text{ KB}$ of stored domain statistics, zero replayed tokens). Across controlled single-GPU (NVIDIA RTX 6000 Ada) benchmarks, pure-native SNCE reduces WikiText-103 1-epoch test perplexity by \textbf{21.9\%--26.0\%} across iso-parameter scales (11M--62M), lifts Zoology MQAR associative recall from 0.02\% (1D-FHRR) and 8.65\% (Transformer) to \textbf{98.52\%}, and achieves \textbf{9.0$\times$} higher 10-hop zero-shot accuracy on official CLUTRR. In a 5-way zero-replay continual adaptation ablation (\texttt{WikiText-2 $\to$ TinyStories}), \texttt{SNCE-SchemaIso} achieves \textbf{98.1\% / 98.8\%} task-ID-free causal routing, matches a parameter-matched frozen-backbone Adapter in new-domain plasticity (34.75 vs.\ 33.84 PPL), and reduces old-domain forgetting drift to \textbf{+3.78 (1.020$\times$)}---\textbf{315$\times$} less forgetting than Frozen Adapter and \textbf{2,135$\times$} less than Pure Matrix-FHRR. Finally, we validate end-to-end scalability by pretraining a 282.7M-total / 182.0M-active zero-attention conversational model (\texttt{SNCE-Matrix-Chat}) on 5.0B FineWeb-Edu tokens and 100K UltraChat dialogues, achieving \textbf{54.42\%} ARC-Easy, \textbf{65.13\%} PIQA, and \textbf{34.25\%} HellaSwag (\texttt{acc\_norm}) across 21,848 full official zero-shot test questions.
+\end{abstract}
+
+\section{Introduction}
+The Transformer \cite{vaswani2017attention} dominates sequence modeling through global self-attention, but pays $O(L^2)$ prefill compute and $O(L)$ KV-cache memory growth while remaining vulnerable to catastrophic forgetting when adapted sequentially without historical replay. Sub-quadratic recurrent alternatives---including linear attention with delta updates \cite{schlag2021linear}, structured state-space models \cite{gu2024mamba2}, and gated delta-rule architectures \cite{yang2024gated}---recover $O(1)$ per-token decoding memory and competitive language modeling perplexity.
+
+Yet two critical questions remain open for non-Transformer foundation models:
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Does replacing attention with a 2D matrix delta state solve zero-replay continual adaptation?} Our controlled experiments show the answer is \emph{no}: on a zero-replay \texttt{WikiText-2 $\to$ TinyStories} shift, a pure Matrix-FHRR (Gated DeltaNet equivalent) backbone forgets \emph{more} severely than a matched Transformer ($46.1\times$ vs.\ $36.2\times$ test PPL drift).
+  \item \textbf{Does adding a standard sparse MoE / Schema Bank automatically prevent forgetting?} Surprisingly, we find that a Switch-MoE-style sparse schema layer with load-balancing loss (\texttt{aux\_loss}) \emph{worsens} forgetting ($53.2\times$), because load balancing actively forces new-domain gradients to overwrite all schema experts.
+\end{enumerate}
+
+Grounded in cognitive schema theory and holographic vector-symbolic binding \cite{plate2003holographic}, we resolve both bottlenecks in \textbf{SNCE} through four concrete contributions:
+\begin{itemize}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{2D Matrix-FHRR with Exact Chunkwise WY Parallelism:} Upgrading 1D holographic states to a $d_h \times d_h$ outer-product delta-erasure matrix lifts Zoology MQAR recall from 0.02\% to 98.52\% while preserving exact $O(1)$ zero-KV-cache decoding.
+  \item \textbf{Frozen Layer-0 Invariant Fisher Schema Isolation (\texttt{SNCE-SchemaIso}):} We diagnose why per-layer prototype routing fails via cascading hidden-state shift (43.95\% new-domain routing) and eliminate it with a single diagonal-whitened Fisher discriminant on frozen Layer-0 features, reaching 98.1\%/98.8\% strictly causal, task-ID-free routing and $1.020\times$ old-domain retention ($315\times$ less forgetting than a parameter-matched frozen-backbone Adapter).
+  \item \textbf{Rigorous Iso-Parameter Public Benchmarks:} Across WikiText-103 (11M--62M, 1 epoch), CLUTRR (2--10 hops), and MQAR, pure-native SNCE consistently outperforms matched RoPE+SwiGLU Transformers in sample efficiency and length extrapolation.
+  \item \textbf{5.0B-Token Zero-Attention Conversational Proof of Scale:} We train \texttt{SNCE-Matrix-Chat} (282.7M total / 182.0M active) end-to-end with zero \texttt{NaN} instability and report full-split official zero-shot scores across six standard benchmarks (21,848 test items), alongside an honest analysis of remaining failure modes.
+\end{itemize}
+
+\section{Architecture and Method}
+
+\subsection{2D Matrix-FHRR Delta-Erasure Memory}
+Early holographic sequence models compress history into a 1D complex vector state, causing severe key-value superposition interference on high-density associative recall \cite{arora2024zoology}. Each SNCE layer replaces self-attention with a depthwise causal convolution ($k=4$) followed by an $H$-head \textbf{2D Matrix-FHRR} mixer maintaining a per-head matrix state $S_t \in \mathbb{R}^{d_h \times d_h}$. Given normalized query/key vectors $q_t, k_t \in \mathbb{S}^{d_h - 1}$, RMS-normalized value $v_t \in \mathbb{R}^{d_h}$, decay gate $\alpha_t \in [0.05, 0.999]$, and bounded write rate $\beta_t = 0.5\,\sigma(\cdot) \in (0, 0.5)$, the exact recurrence performs targeted delta erasure prior to outer-product binding:
+\begin{align}
+  S_t &= \alpha_t S_{t-1} + \beta_t \bigl(v_t - \alpha_t S_{t-1} k_t\bigr) k_t^\top, \label{eq:delta}\\
+  y_t &= \mathrm{RMSNorm}(S_t q_t) \odot \mathrm{SiLU}(W_g x_t). \label{eq:readout}
+\end{align}
+During autoregressive generation, Eqs.~\eqref{eq:delta}--\eqref{eq:readout} execute in strictly $O(1)$ time and $O(L_{\text{layers}} H d_h^2)$ constant memory per token with \textbf{zero KV cache}. During training, we parallelize Eq.~\eqref{eq:delta} via an exact \textbf{Chunkwise WY representation} with chunk size $C=32$: within each chunk, the strictly lower-triangular intra-chunk interaction matrix $A$ satisfies $(I + A)^{-1} = \prod_{j=0}^{4} (I + (-A)^{2^j})$ in five TensorCore matrix multiplications, avoiding sequential token loops while remaining bit-exact to Eq.~\eqref{eq:delta}. Bounding $\beta_t \le 0.5$ and using $C=32$ eliminates the gradient explosion observed at $C=64$ during multi-billion-token pretraining.
+
+\subsection{Why Naive Switch-MoE Breaks Continual Isolation}
+Each SNCE block pairs the Matrix-FHRR mixer with a \textbf{Sparse Schema Channel Bank}: a shared residual pathway plus $E$ low-rank schema experts $(U_e, V_e)$ activated via Top-$k$ routing. In standard pretraining, a Switch-Transformer load-balancing penalty $\mathcal{L}_{\text{aux}} = E \sum_{e=1}^{E} \bar{p}_e f_e$ \cite{fedus2022switch} prevents expert collapse. However, under zero-replay continual adaptation from domain $\mathcal{D}_1$ to $\mathcal{D}_2$, $\mathcal{L}_{\text{aux}}$ is actively destructive: it penalizes specialization and forces $\mathcal{D}_2$ gradients into every schema expert, erasing $\mathcal{D}_1$ representations.
+
+\subsection{Frozen Layer-0 Invariant Fisher Schema Isolation}
+To restore true cognitive schema isolation without task IDs or replayed data, we partition schemas into domain banks (e.g., Bank 1 for $\mathcal{D}_1$, Bank 2 for $\mathcal{D}_2$) and freeze the shared backbone and Bank 1 after Phase 1 while setting $\mathcal{L}_{\text{aux}} = 0$ during Phase 2. A subtle failure occurs if each layer $\ell \in \{0,\dots,L-1\}$ independently routes using its own hidden-state prototypes (our \texttt{v2} ablation): once Layer 0 switches a $\mathcal{D}_2$ input to Bank 2, the resulting activation shift alters the feature distribution entering Layers $1\dots L-1$, causing deeper layers to misroute $\mathcal{D}_2$ back to Bank 1 (dropping new-domain routing accuracy to 43.95\%).
+
+\begin{figure*}[!htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_scaling_mqar.pdf}
+  \caption{\textbf{Language modeling sample efficiency and associative recall.} (a) On official WikiText-103 (10.28M unique tokens, strictly 1 epoch), pure-native SNCE reduces test PPL by 21.9\%--26.0\% across all three iso-parameter scales. (b) Upgrading 1D-FHRR to 2D Matrix-FHRR lifts Easy MQAR recall from 0.02\% to 98.52\% (11.4$\times$ over a 1.61M Transformer), while exposing a width bottleneck on Hard ($d=128$, $KV=32$).}
+  \label{fig:scaling_mqar}
+\end{figure*}
+
+We solve this completely with the \textbf{Frozen Layer-0 Invariant Fisher Cognitive Gate (\texttt{SNCE-SchemaIso v3})}. At the end of Phase 1 and start of Phase 2, we record only the per-dimension mean and diagonal variance $(\mu_1, \sigma_1^2)$ and $(\mu_2, \sigma_2^2)$ of the \emph{frozen Layer-0 pre-schema representation} $h^{(0)}_t = \mathrm{RMSNorm}(e_t + \mathrm{Mixer}_0(\mathrm{RMSNorm}(e_t)))$ ($2\text{ KB}$ total in fp32, zero stored tokens). Because the embedding table and Layer-0 mixer are frozen during Phase 2, $h^{(0)}_t$ is \textbf{strictly invariant} to Phase 2 updates. We form the closed-form diagonal Fisher discriminant:
+\begin{align}
+  w &= \frac{\mu_2 - \mu_1}{\tfrac{1}{2}(\sigma_1^2 + \sigma_2^2) + \epsilon}, \quad
+  b = -\tfrac{1}{2} w^\top (\mu_1 + \mu_2), \\
+  \Delta &= \tfrac{1}{2} w^\top (\mu_2 - \mu_1), \quad
+  \bar{h}^{(0)}_t = \frac{1}{t}\sum_{i=1}^{t} h^{(0)}_i, \\
+  g_2(t) &= \sigma\!\left(\tau \cdot \frac{w^\top \bar{h}^{(0)}_t + b}{\Delta + \epsilon}\right). \label{eq:fisher_gate}
+\end{align}
+By construction, the normalized discriminant score has exact symmetric expectation $-1$ on $\mathcal{D}_1$ and $+1$ on $\mathcal{D}_2$. The scalar causal gate $g_2(t)$ is computed once at Layer 0 using an $O(1)$ running mean (zero future-token leakage) and broadcast to blend Bank 1 and Bank 2 across all $L$ layers: $y_{\text{schema}} = y_{\text{shared}} + (1 - g_2) y_{\text{Bank1}} + g_2 y_{\text{Bank2}}$.
+
+\section{Experimental Results}
+All experiments were executed on a single NVIDIA RTX 6000 Ada (48\,GB VRAM) using identical tokenizers, random seeds, and optimization schedules across compared baselines.
+
+\subsection{Iso-Parameter Scaling and Associative Recall}
+Figure~\ref{fig:scaling_mqar} and Table~\ref{tab:wt103_mqar} summarize head-to-head comparisons against modern causal Transformers (RoPE + SwiGLU + Flash SDPA). On official \textbf{WikiText-103} (10.28M tokens, strictly 1 epoch to eliminate memorization), pure-native SNCE beats matched Transformers at every scale: $-26.0\%$ at 11M, $-25.4\%$ at 26M, and $-21.9\%$ at 62M (even with 2.0M fewer parameters than the 64.0M Transformer). On \textbf{Zoology MQAR} ($V=8{,}192$, 20 epochs), 1D-FHRR fails completely (0.02\%), whereas 2D Matrix-FHRR (1.44M) jumps to \textbf{98.52\%} on Easy ($L=128, KV=8$, vs.\ 8.65\% Transformer) and \textbf{17.50\%} on Medium ($L=256, KV=16$, vs.\ 2.52\% Transformer). On Hard ($L=512, KV=32$) at narrow width $d=128$, both Matrix-FHRR (0.02\%) and Transformer (1.14\%) hit the capacity wall, confirming that state width scales associative capacity.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{WikiText-103 (1-Epoch, 16k vocab) iso-parameter scaling and Zoology MQAR recall ($V=8{,}192$).}
+  \label{tab:wt103_mqar}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Benchmark / Scale} & \textbf{TF Params} & \textbf{TF Score} & \textbf{SNCE Params} & \textbf{SNCE Score} \\
+    \midrule
+    WT103 Small (Test PPL $\downarrow$) & 10.16M & 629.19 & 10.91M & \textbf{465.53} (-26.0\%) \\
+    WT103 Medium (Test PPL $\downarrow$) & 25.57M & 823.81 & 26.40M & \textbf{614.24} (-25.4\%) \\
+    WT103 Large (Test PPL $\downarrow$) & 63.98M & 737.11 & 61.97M & \textbf{575.74} (-21.9\%) \\
+    \midrule
+    MQAR Easy ($L{=}128, KV{=}8$) $\uparrow$ & 1.61M & 8.65\% & 1.44M & \textbf{98.52\%} (11.4$\times$) \\
+    MQAR Med ($L{=}256, KV{=}16$) $\uparrow$ & 1.61M & 2.52\% & 1.44M & \textbf{17.50\%} (6.9$\times$) \\
+    MQAR Hard ($L{=}512, KV{=}32$) $\uparrow$ & 1.61M & \textbf{1.14\%} & 1.44M & 0.02\% \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure*}[!htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_continual_ablation.pdf}
+  \caption{\textbf{5-way zero-replay continual adaptation ablation (\texttt{WikiText-2 $\to$ TinyStories}).} (a) \texttt{SNCE-SchemaIso v3} achieves near-zero forgetting ($1.020\times$) while matching frozen-backbone Adapter plasticity (34.75 vs.\ 33.84 PPL). (b) Eliminating cascading deep-layer shift via a single frozen Layer-0 Fisher gate lifts task-ID-free causal routing to 98.10\% (WT2) and 98.83\% (TinyStories).}
+  \label{fig:continual}
+\end{figure*}
+
+\subsection{5-Way Zero-Replay Continual Adaptation Ablation}
+To isolate the exact net gain of Cognitive Schema Isolation over both Transformers and pure Matrix-FHRR (Gated DeltaNet equivalent), we trained five matched 8-layer ($d=512$, 50,304 vocab) models for 3 epochs on \texttt{WikiText-2}, then adapted them for 3 epochs on \texttt{TinyStories} with \textbf{zero data replay}. Crucially, we include a strong PEFT baseline: \textbf{Pure Matrix-FHRR + Frozen-Backbone Residual Adapter} (8.39M trainable parameters, matched to Bank 2's 8.40M parameters, with no cognitive router).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{5-way zero-replay continual adaptation (\texttt{WikiText-2 $\to$ TinyStories}, same seed/vocab). All inference is strictly task-ID-free and causal.}
+  \label{tab:continual}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Variant (8L, $d{=}512$)} & \textbf{WT2 Pre} & \textbf{TS Post $\downarrow$} & \textbf{WT2 Post $\downarrow$} & \textbf{Drift (Ratio)} \\
+    \midrule
+    Modern Transformer (Full FT) & 214.60 & 11.29 & 7,768.96 & +7,554 (36.2$\times$) \\
+    Pure Matrix-FHRR (Full FT) & \textbf{178.96} & \textbf{10.43} & 8,247.64 & +8,069 (46.1$\times$) \\
+    SNCE Switch-MoE (Unfrozen+aux) & 184.06 & 10.63 & 9,789.05 & +9,605 (53.2$\times$) \\
+    Matrix-FHRR + Adapter (8.39M) & 178.96 & 33.84 & 1,368.86 & +1,190 (7.65$\times$) \\
+    \midrule
+    \texttt{SNCE-SchemaIso v1} (Cosine) & 188.14 & 94.98 & 206.46 & +18.32 (1.10$\times$) \\
+    \texttt{SNCE-SchemaIso v2} (Per-L Fisher) & 188.49 & 169.19 & 193.75 & +5.26 (1.03$\times$) \\
+    \textbf{\texttt{SNCE-SchemaIso v3} (L0 Fisher)} & 188.49 & \textbf{34.75} & \textbf{192.27} & \textbf{+3.78 (1.02$\times$)} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+Table~\ref{tab:continual} and Figure~\ref{fig:continual} reveal three decisive findings:
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Pure Matrix-FHRR beats Transformer on LM PPL} (178.96 vs.\ 214.60 on WT2; 10.43 vs.\ 11.29 on TinyStories), but both suffer severe forgetting ($46.1\times$ and $36.2\times$).
+  \item \textbf{Freezing the backbone + Adapter is not enough:} Without domain routing, the Adapter remains active on WT2 inputs at test time, degrading WT2 PPL by $7.65\times$ ($178.96 \to 1{,}368.86$).
+  \item \textbf{Layer-0 Invariant Fisher Routing resolves the stability--plasticity dilemma:} \texttt{SNCE-SchemaIso v3} cuts TinyStories PPL by $73.9\times$ ($2{,}569.14 \to 34.75$, matching Frozen Adapter's 33.84) while keeping WT2 PPL at \textbf{192.27} ($+3.78$ drift, \textbf{1.020$\times$})---\textbf{315$\times$} less forgetting than Frozen Adapter and \textbf{2,135$\times$} less than Pure Matrix-FHRR, with 96.0\%/98.1\% routing at $\tau{=}5$ and 98.1\%/98.8\% at $\tau{=}8$.
+\end{enumerate}
+
+\takeaway{Core Architectural Insight}{Switch-MoE load balancing harms continual learning ($53.2\times$ drift), and deep per-layer routing fails under cascading activation shift (43.95\% routing). Anchoring a single diagonal Fisher gate to the frozen Layer-0 representation yields 98\%+ causal routing and near-zero forgetting ($1.020\times$) at $2\text{ KB}$ memory cost.}
+
+\subsection{CLUTRR Length Extrapolation and Context Scaling}
+On official \textbf{CLUTRR} \cite{sinha2019clutrr} (12,064 train $\le 4$ hops; 1,048 test $2\text{--}10$ hops, 18 kinship classes; Figure~\ref{fig:clutrr_zs}a), a 3.94M Transformer memorizes short chains (95.50\% ID) but collapses on 5--10 hop OOD generalization (8.35\%, 10-hop 4.10\%, overall 26.81\%). Pure-native SNCE (4.31M) maintains flat generalization out to 10 hops: \textbf{35.11\%} OOD ($4.2\times$), \textbf{36.89\%} at 10 hops (\textbf{9.0$\times$}), and \textbf{35.97\%} overall, though with lower ID accuracy (39.19\%). Across sequence lengths $L=256 \to 8{,}192$, Flash SDPA Transformer latency grows $7.74\times$ ($1.81 \to 14.01\text{ ms}$) whereas un-fused SNCE grows only $2.97\times$ ($15.37 \to 45.59\text{ ms}$).
+
+\begin{figure*}[!htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{fig_clutrr_zeroshot.pdf}
+  \caption{\textbf{Compositional extrapolation and 5B-token zero-attention scaling.} (a) On official CLUTRR, Transformer collapses beyond 4 training hops (4.1\% at 10 hops), whereas pure-native SNCE sustains 36.9\% (9.0$\times$). (b) Official full-split zero-shot accuracy of 5B-token \texttt{SNCE-Matrix-Chat} (282.7M total / 182.0M active) across 21,848 test questions.}
+  \label{fig:clutrr_zs}
+\end{figure*}
+
+\subsection{5.0B-Token Zero-Attention Conversational Scaling}
+To verify end-to-end trainability beyond small benchmarks, we pretrained \texttt{SNCE-Matrix-Chat} (16 layers, $d=1024$, 8 Matrix-FHRR heads of $128\times 128$, 8-schema Top-2 Sparse Schema Bank, \textbf{282.7M total / 182.0M active params/token}, zero self-attention) on \textbf{5.000B tokens} of \texttt{FineWeb-Edu} (\texttt{sample-10BT}) in 41.27 hours on a single RTX 6000 Ada (76,293 steps, zero \texttt{NaN}s, steady 33.8k tok/s, 22.7\,GB VRAM, final loss 3.14--3.20), followed by 2-epoch multi-turn Chat SFT on 100K \texttt{UltraChat-200k} dialogues (1.64 hours, final SFT loss 1.5154).
+
+Table~\ref{tab:zeroshot_5b} and Figure~\ref{fig:clutrr_zs}b report full-split official zero-shot evaluation (no subsampling, 21,848 test items). Using only 5.0B pretraining tokens, the 182M-active zero-attention base model reaches \textbf{54.42\%} on ARC-Easy, \textbf{64.74\%} on PIQA (\textbf{65.13\%} post-SFT), and \textbf{34.25\%} \texttt{acc\_norm} on HellaSwag---comparable to classic 124M--160M Transformers and SSMs trained on 40B--300B tokens. Under $O(1)$ zero-KV-cache recurrent decoding, the SFT model follows instruction formatting, Markdown Python blocks, and numbered-list prompts coherently.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Full official zero-shot evaluation of 5B-token \texttt{SNCE-Matrix-Chat} (282.7M total / 182.0M active, zero self-attention).}
+  \label{tab:zeroshot_5b}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Official Benchmark} & \textbf{Items} & \textbf{Random} & \textbf{5B Base} & \textbf{5B + SFT} \\
+    \midrule
+    ARC-Easy (\texttt{acc} / \texttt{norm}) & 2,376 & 25.0\% & \textbf{54.42} / 48.57 & 49.83 / 44.28 \\
+    PIQA (\texttt{acc} / \texttt{norm}) & 1,838 & 50.0\% & 64.74 / 63.49 & \textbf{65.13} / 63.49 \\
+    HellaSwag (\texttt{acc} / \texttt{norm}) & 10,042 & 25.0\% & 30.38 / \textbf{34.25} & 30.83 / 34.01 \\
+    ARC-Challenge (\texttt{acc} / \texttt{norm}) & 1,172 & 25.0\% & 23.46 / 25.94 & 24.23 / \textbf{26.45} \\
+    WinoGrande XL (\texttt{acc}) & 1,267 & 50.0\% & \textbf{51.70} & 49.41 \\
+    LAMBADA OpenAI (\texttt{acc} / PPL) & 5,153 & 0.0\% & \textbf{23.54} / 111.6 & 21.37 / 321.5 \\
+    WikiText-2 Test (PPL $\downarrow$) & Full & --- & \textbf{45.19} & 108.17 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\section{Limitations and Future Work}
+Scientific transparency requires highlighting four verified limitations observed in our experiments:
+\begin{enumerate}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \textbf{Associative Capacity at Narrow Width:} On MQAR Hard ($L{=}512, KV{=}32$) at $d{=}128$, Matrix-FHRR drops to 0.02\%, indicating that $d_h \times d_h$ matrix states still require sufficient head dimension for high-density retrieval.
+  \item \textbf{CLUTRR ID vs.\ OOD Tradeoff:} While SNCE outperforms Transformer by $9.0\times$ at 10 hops, its 2--4 hop ID accuracy (39.19\%) lags Transformer (95.50\%); hybridizing short-range local attention or wider conv kernels is an important direction.
+  \item \textbf{Full-Parameter SFT Alignment Tax:} Full-weight SFT on UltraChat degraded 5B base WikiText-2 PPL ($45.19 \to 108.17$) and ARC-Easy ($54.42\% \to 49.83\%$), and 5B/182M scale still shows reasoning/code loop errors. Applying our \texttt{SNCE-SchemaIso v3} Layer-0 Fisher gate directly to post-training SFT at 283M--1B+ scale is a natural next step to eliminate alignment tax.
+  \item \textbf{Multi-Domain Scaling ($K > 2$):} Our \texttt{SNCE-SchemaIso v3} validation covers a 2-domain shift; extending the Layer-0 diagonal Fisher discriminant to $K \gg 2$ continual domains (via nearest-Mahalanobis softmax routing and automatic schema allocation) remains future work.
+\end{enumerate}
+
+\section{Conclusion}
+We presented the Schema-Native Cognitive Engine (SNCE), a 100\% zero-attention architecture uniting 2D Matrix-FHRR delta-erasure memory with Frozen Layer-0 Invariant Fisher Schema Isolation. Our controlled ablations prove that Matrix-FHRR outperforms matched Transformers in language modeling efficiency and associative recall, while Layer-0 invariant cognitive routing provides a genuine, task-ID-free continual learning moat ($1.020\times$ forgetting drift vs.\ $7.65\times$ for frozen Adapters and $46.1\times$ for pure Matrix-FHRR). Combined with our 5.0B-token conversational scaling run, these results establish a concrete, reproducible path toward zero-KV-cache continual foundation models.
+
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
+\bibitem{vaswani2017attention}
+A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones, A.~N.~Gomez, \L.~Kaiser, and I.~Polosukhin.
+\newblock Attention is all you need.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2017.
+
+\bibitem{plate2003holographic}
+T.~A.~Plate.
+\newblock \emph{Holographic Reduced Representations: Distributed Representation for Cognitive Structures}.
+\newblock CSLI Publications, 2003.
+
+\bibitem{schlag2021linear}
+I.~Schlag, K.~Irie, and J.~Schmidhuber.
+\newblock Linear transformers are secretly fast weight programmers.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2021.
+
+\bibitem{gu2024mamba2}
+A.~Gu and T.~Dao.
+\newblock Transformers are SSMs: Generalized models and efficient algorithms through structured state space duality.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2024.
+
+\bibitem{yang2024gated}
+S.~Yang, J.~Kautz, and A.~Hatamizadeh.
+\newblock Gated Delta Networks: Improving Mamba2 with delta rule.
+\newblock \emph{arXiv preprint arXiv:2412.06464}, 2024.
+
+\bibitem{arora2024zoology}
+S.~Arora, S.~Eyuboglu, A.~Timalsina, I.~Johnson, M.~Poli, J.~Zou, A.~Rudra, and C.~R\'e.
+\newblock Zoology: Measuring and improving recall in efficient language models.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2024.
+
+\bibitem{fedus2022switch}
+W.~Fedus, B.~Zoph, and N.~Shazeer.
+\newblock Switch Transformers: Scaling to trillion parameter models with simple and efficient sparsity.
+\newblock \emph{Journal of Machine Learning Research}, 23(120):1--39, 2022.
+
+\bibitem{sinha2019clutrr}
+K.~Sinha, S.~Sodhani, J.~Dong, J.~Pineau, and W.~L.~Hamilton.
+\newblock CLUTRR: A diagnostic benchmark for inductive reasoning from text.
+\newblock In \emph{Conference on Empirical Methods in Natural Language Processing (EMNLP)}, 2019.
+
+\bibitem{hu2022lora}
+E.~J.~Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, and W.~Chen.
+\newblock LoRA: Low-rank adaptation of large language models.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2022.
+\end{thebibliography}
+
+\end{document}

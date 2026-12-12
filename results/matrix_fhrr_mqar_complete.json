@@ -1,0 +1,24 @@
+{
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "vocab_size": 8192,
+  "mqar_comparison": [
+    {
+      "tier": "Easy (L=128, KV=8)",
+      "1d_fhrr_snce_1.54m": 0.0002,
+      "transformer_1.61m": 0.0865,
+      "matrix_fhrr_snce_1.44m": 0.9852
+    },
+    {
+      "tier": "Medium (L=256, KV=16)",
+      "1d_fhrr_snce_1.54m": 0.0005,
+      "transformer_1.61m": 0.0252,
+      "matrix_fhrr_snce_1.44m": 0.175
+    },
+    {
+      "tier": "Hard (L=512, KV=32)",
+      "1d_fhrr_snce_1.54m": 0.0002,
+      "transformer_1.61m": 0.0114,
+      "matrix_fhrr_snce_1.44m": 0.0002
+    }
+  ]
+}
