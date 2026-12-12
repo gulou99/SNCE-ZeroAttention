@@ -12,6 +12,8 @@ Mathematical Formulation of Matrix-FHRR:
 """
 
 from __future__ import annotations
+import os as _os
+_SNCE_ROOT = _os.environ.get("SNCE_WORK_DIR", ".")
 
 import json
 import math

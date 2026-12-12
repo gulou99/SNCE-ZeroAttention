@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "snce-zero-attention"
+version = "0.1.0"
+description = "Schema-Native Cognitive Engine (SNCE): 100% Zero-Attention Sequence Modeling via 2D Matrix-FHRR Delta Memory and Frozen Layer-0 Invariant Fisher Schema Isolation"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "gulou"}]
+requires-python = ">=3.9"
+dependencies = [
+    "torch>=2.2.0",
+    "transformers>=4.40.0",
+    "pyarrow>=14.0.0",
+    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4.0", "matplotlib>=3.8.0"]
+
+[tool.setuptools.packages.find]
+include = ["snce*"]

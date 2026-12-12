@@ -3,6 +3,13 @@
 **Schema-Native Cognitive Engine (SNCE): 100% Zero-Attention Sequence Modeling via 2D Matrix-FHRR Delta Memory and Frozen Layer-0 Invariant Fisher Schema Isolation**
 
 <p align="center">
+  <a href="https://github.com/gulou99/SNCE-ZeroAttention/actions/workflows/ci.yml"><img src="https://github.com/gulou99/SNCE-ZeroAttention/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/gulou99/SNCE-ZeroAttention/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-0f766e.svg" alt="Release v0.1.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b365d.svg" alt="MIT License"></a>
+  <a href="paper/SNCE_ZeroAttention_Paper.pdf"><img src="https://img.shields.io/badge/paper-PDF-c0392b.svg" alt="Paper PDF"></a>
+</p>
+
+<p align="center">
   <b>English</b> | <a href="README_zh.md">简体中文</a> &nbsp;&bull;&nbsp;
   <a href="paper/SNCE_ZeroAttention_Paper.pdf">Technical Report (PDF)</a> &nbsp;&bull;&nbsp;
   <a href="results/">Raw Verified JSON Logs</a> &nbsp;&bull;&nbsp;
@@ -68,7 +75,9 @@ We pretrained a **282.7M-total / 182.0M-active** 100% zero-attention model on **
 ## Quickstart
 
 ```bash
-pip install -r requirements.txt
+pip install -e .
+python examples/quickstart_demo.py
+pytest -v tests/
 ```
 
 ```python
@@ -97,6 +106,9 @@ SNCE-ZeroAttention/
 ├── results/              # All raw verified JSON benchmark outputs
 ├── paper/                # 5-page LaTeX technical report (PDF + .tex + vector figures + plot script)
 ├── assets/               # Rendered PNG figures for README
+├── examples/             # Runnable CPU/GPU quickstart demo
+├── tests/                # Pytest numerical equivalence & invariance tests
+├── pyproject.toml        # Editable pip package configuration
 ├── README.md             # English documentation
 ├── README_zh.md          # Chinese documentation
 └── LICENSE               # MIT License (Copyright 2026 gulou)

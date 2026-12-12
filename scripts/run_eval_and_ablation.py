@@ -18,6 +18,8 @@ Part 2: Controlled 3-Way Architecture Ablation (Iso-Active-Param, Same Seed, Sam
 """
 
 from __future__ import annotations
+import os as _os
+_SNCE_ROOT = _os.environ.get("SNCE_WORK_DIR", ".")
 
 import json
 import math
@@ -34,8 +36,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 from transformers import AutoTokenizer
 
-sys.path.insert(0, "/workspace")
-sys.path.insert(0, "/workspace/snce_1b_chat")
+sys.path.insert(0, _SNCE_ROOT)
+sys.path.insert(0, f"{_SNCE_ROOT}/snce_1b_chat")
 
 # Import exact model definition from train_snce_matrix_chat
 from train_snce_matrix_chat import (
@@ -261,7 +263,7 @@ def run_part1_zeroshot(pack_dir: Path, device: torch.device) -> Dict:
     print("PART 1: FULL OFFICIAL ZERO-SHOT BENCHMARKS (SNCE-Matrix-Chat 5B)", flush=True)
     print("=" * 72, flush=True)
 
-    tok = AutoTokenizer.from_pretrained("/workspace/snce_1b_chat/tokenizer")
+    tok = AutoTokenizer.from_pretrained(f"{_SNCE_ROOT}/snce_1b_chat/tokenizer")
     if tok.eos_token_id is None:
         tok.eos_token_id = 50256
 
@@ -313,7 +315,7 @@ def run_part1_zeroshot(pack_dir: Path, device: torch.device) -> Dict:
 
     results = {}
     for tag, ckpt_name in [("pretrained_5B_base", "pretrained_base.pt"), ("chat_5B_sft", "final_chat_model.pt")]:
-        ckpt_path = Path("/workspace/snce_1b_chat") / ckpt_name
+        ckpt_path = Path(f"{_SNCE_ROOT}/snce_1b_chat") / ckpt_name
         print(f"\n>>> Evaluating {tag} ({ckpt_path}) ...", flush=True)
         model = load_snce_checkpoint(ckpt_path, device)
         r = {}
@@ -509,7 +511,7 @@ def run_part2_ablation(pack_dir: Path, device: torch.device) -> Dict:
     print("PART 2: CONTROLLED 3-WAY ABLATION (WikiText-2 -> TinyStories Zero-Replay)", flush=True)
     print("=" * 72, flush=True)
 
-    tok = AutoTokenizer.from_pretrained("/workspace/snce_1b_chat/tokenizer")
+    tok = AutoTokenizer.from_pretrained(f"{_SNCE_ROOT}/snce_1b_chat/tokenizer")
     seq_len = 256
 
     def load_wt_ids(p: Path) -> List[int]:
@@ -572,7 +574,7 @@ def run_part2_ablation(pack_dir: Path, device: torch.device) -> Dict:
 
 def main() -> None:
     device = torch.device("cuda")
-    pack_dir = Path("/workspace/eval_ablation_pack")
+    pack_dir = Path(f"{_SNCE_ROOT}/eval_ablation_pack")
     t_all = time.time()
 
     part1 = run_part1_zeroshot(pack_dir, device)
@@ -583,7 +585,7 @@ def main() -> None:
         "part1_zeroshot_5b": part1,
         "part2_three_way_ablation": part2,
     }
-    out_path = Path("/workspace/snce_1b_chat/snce_zeroshot_and_ablation_results.json")
+    out_path = Path(f"{_SNCE_ROOT}/snce_1b_chat/snce_zeroshot_and_ablation_results.json")
     out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(f"\n[DONE] Saved full results to {out_path} in {out['total_runtime_seconds']}s", flush=True)
 

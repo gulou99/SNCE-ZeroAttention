@@ -9,6 +9,8 @@ Key Architectural Insight:
 """
 
 from __future__ import annotations
+import os as _os
+_SNCE_ROOT = _os.environ.get("SNCE_WORK_DIR", ".")
 
 import json
 import sys
@@ -22,8 +24,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 from transformers import AutoTokenizer
 
-sys.path.insert(0, "/workspace")
-sys.path.insert(0, "/workspace/snce_1b_chat")
+sys.path.insert(0, _SNCE_ROOT)
+sys.path.insert(0, f"{_SNCE_ROOT}/snce_1b_chat")
 
 from train_snce_matrix_chat import MatrixFHRRMixer, RMSNorm
 from run_eval_and_ablation import eval_chunks_ppl, make_chunks
@@ -213,8 +215,8 @@ def eval_invariant_routing(model: SNCESchemaIsoV3LM, wt_chunks: torch.Tensor, ts
 
 def main() -> None:
     device = torch.device("cuda")
-    pack_dir = Path("/workspace/eval_ablation_pack")
-    tok = AutoTokenizer.from_pretrained("/workspace/snce_1b_chat/tokenizer")
+    pack_dir = Path(f"{_SNCE_ROOT}/eval_ablation_pack")
+    tok = AutoTokenizer.from_pretrained(f"{_SNCE_ROOT}/snce_1b_chat/tokenizer")
     seq_len = 256
     t0 = time.time()
 
@@ -273,7 +275,7 @@ def main() -> None:
         "ts_ppl_before_shift": ts_before,
         "invariant_layer0_fisher_results": sweep,
     }
-    out_path = Path("/workspace/snce_1b_chat/snce_schema_iso_v3_results.json")
+    out_path = Path(f"{_SNCE_ROOT}/snce_1b_chat/snce_schema_iso_v3_results.json")
     out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(f"\n[DONE] Saved {out_path} in {out['runtime_seconds']}s", flush=True)
 

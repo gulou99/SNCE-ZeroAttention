@@ -12,6 +12,8 @@ Two-Stage Pipeline (Resumable & Crash-Proof):
 """
 
 from __future__ import annotations
+import os as _os
+_SNCE_ROOT = _os.environ.get("SNCE_WORK_DIR", ".")
 
 import argparse
 import json
@@ -422,7 +424,7 @@ def build_sft_dataset(tokenizer, max_samples: int = 120000, seq_len: int = 1024)
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--work-dir", type=str, default="/workspace/snce_1b_chat")
+    parser.add_argument("--work-dir", type=str, default=f"{_SNCE_ROOT}/snce_1b_chat")
     parser.add_argument("--target-tokens", type=int, default=8_000_000_000, help="8B tokens (~48-65h on 1x RTX 6000 Ada)")
     parser.add_argument("--seq-len", type=int, default=1024)
     parser.add_argument("--micro-bs", type=int, default=8)

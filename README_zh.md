@@ -3,6 +3,13 @@
 **图式原生认知引擎（SNCE）：基于 2D Matrix-FHRR 擦写记忆与冻结 Layer-0 不变 Fisher 图式隔离的 100% 零注意力序列架构**
 
 <p align="center">
+  <a href="https://github.com/gulou99/SNCE-ZeroAttention/actions/workflows/ci.yml"><img src="https://github.com/gulou99/SNCE-ZeroAttention/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/gulou99/SNCE-ZeroAttention/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-0f766e.svg" alt="Release v0.1.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b365d.svg" alt="MIT License"></a>
+  <a href="paper/SNCE_ZeroAttention_Paper.pdf"><img src="https://img.shields.io/badge/paper-PDF-c0392b.svg" alt="Paper PDF"></a>
+</p>
+
+<p align="center">
   <a href="README.md">English</a> | <b>简体中文</b> &nbsp;&bull;&nbsp;
   <a href="paper/SNCE_ZeroAttention_Paper.pdf">技术论文 (PDF)</a> &nbsp;&bull;&nbsp;
   <a href="results/">原始实测 JSON 日志</a> &nbsp;&bull;&nbsp;
@@ -68,7 +75,9 @@
 ## 快速上手
 
 ```bash
-pip install -r requirements.txt
+pip install -e .
+python examples/quickstart_demo.py
+pytest -v tests/
 ```
 
 ```python
@@ -97,6 +106,9 @@ SNCE-ZeroAttention/
 ├── results/              # 全部原始实测 JSON 实验日志
 ├── paper/                # 5 页 LaTeX 技术论文（PDF + .tex 源码 + 矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
+├── examples/             # CPU/GPU 一键可跑通演示脚本
+├── tests/                # Pytest 并行/递推等价性与 Layer-0 不变性单测
+├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档
 └── LICENSE               # MIT 开源协议（Copyright 2026 gulou）
