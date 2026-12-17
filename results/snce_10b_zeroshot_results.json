@@ -1,0 +1,116 @@
+{
+  "pretrained_10B_base": {
+    "wikitext2_ppl": 37.02,
+    "lambada": {
+      "n": 5153,
+      "acc": 29.17,
+      "ppl": 54.38,
+      "seconds": 7.9
+    },
+    "piqa": {
+      "n": 1838,
+      "acc": 64.69,
+      "acc_norm": 64.85,
+      "seconds": 2.9
+    },
+    "arc_easy": {
+      "n": 2376,
+      "acc": 56.27,
+      "acc_norm": 49.71,
+      "seconds": 6.5
+    },
+    "arc_challenge": {
+      "n": 1172,
+      "acc": 23.46,
+      "acc_norm": 27.13,
+      "seconds": 3.5
+    },
+    "hellaswag": {
+      "n": 10042,
+      "acc": 31.74,
+      "acc_norm": 37.1,
+      "seconds": 59.6
+    },
+    "winogrande": {
+      "n": 1267,
+      "acc": 50.75,
+      "seconds": 1.4
+    }
+  },
+  "chat_10B_schema_iso_auto": {
+    "wikitext2_ppl": 37.01,
+    "lambada": {
+      "n": 5153,
+      "acc": 30.2,
+      "ppl": 50.58,
+      "seconds": 9.7
+    },
+    "piqa": {
+      "n": 1838,
+      "acc": 65.72,
+      "acc_norm": 65.89,
+      "seconds": 3.5
+    },
+    "arc_easy": {
+      "n": 2376,
+      "acc": 56.52,
+      "acc_norm": 49.83,
+      "seconds": 7.6
+    },
+    "arc_challenge": {
+      "n": 1172,
+      "acc": 23.81,
+      "acc_norm": 27.22,
+      "seconds": 4.2
+    },
+    "hellaswag": {
+      "n": 10042,
+      "acc": 32.11,
+      "acc_norm": 37.55,
+      "seconds": 73.6
+    },
+    "winogrande": {
+      "n": 1267,
+      "acc": 51.46,
+      "seconds": 1.6
+    }
+  },
+  "chat_10B_schema_iso_bank1": {
+    "wikitext2_ppl": 37.02,
+    "lambada": {
+      "n": 5153,
+      "acc": 29.17,
+      "ppl": 54.38,
+      "seconds": 8.0
+    },
+    "piqa": {
+      "n": 1838,
+      "acc": 64.69,
+      "acc_norm": 64.85,
+      "seconds": 2.9
+    },
+    "arc_easy": {
+      "n": 2376,
+      "acc": 56.27,
+      "acc_norm": 49.71,
+      "seconds": 6.4
+    },
+    "arc_challenge": {
+      "n": 1172,
+      "acc": 23.46,
+      "acc_norm": 27.13,
+      "seconds": 3.5
+    },
+    "hellaswag": {
+      "n": 10042,
+      "acc": 31.74,
+      "acc_norm": 37.1,
+      "seconds": 60.1
+    },
+    "winogrande": {
+      "n": 1267,
+      "acc": 50.75,
+      "seconds": 1.4
+    }
+  }
+}

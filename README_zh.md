@@ -7,11 +7,13 @@
   <a href="https://github.com/gulou99/SNCE-ZeroAttention/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-0f766e.svg" alt="Release v0.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b365d.svg" alt="MIT License"></a>
   <a href="paper/SNCE_ZeroAttention_Paper.pdf"><img src="https://img.shields.io/badge/paper-PDF-c0392b.svg" alt="Paper PDF"></a>
+  <a href="https://huggingface.co/gulou69/SNCE-ZeroAttention-10B-Chat"><img src="https://img.shields.io/badge/HuggingFace-10B_Weights-ffd21e.svg" alt="HuggingFace Weights"></a>
 </p>
 
 <p align="center">
   <a href="README.md">English</a> | <b>简体中文</b> &nbsp;&bull;&nbsp;
   <a href="paper/SNCE_ZeroAttention_Paper.pdf">技术论文 (PDF)</a> &nbsp;&bull;&nbsp;
+  <a href="https://huggingface.co/gulou69/SNCE-ZeroAttention-10B-Chat">HuggingFace 开源权重</a> &nbsp;&bull;&nbsp;
   <a href="results/">原始实测 JSON 日志</a> &nbsp;&bull;&nbsp;
   <a href="LICENSE">MIT 协议</a>
 </p>
@@ -69,6 +71,23 @@
 | WikiText-2 Test PPL ↓ | — | **45.19** | 108.17 |
 
 ![CLUTRR 外推与 5B Zero-Shot 评测](assets/fig_clutrr_zeroshot.png)
+
+### 4. 10.0B-Token 纯零注意力 + Layer-0 Fisher 图式隔离对话模型（`SNCE-ZeroAttention-10B-Chat`）
+
+在 **10.000B FineWeb-Edu tokens** 上从零预训练 **417.06M 总参 / 182.0M 激活** 的 `SNCESchemaIsoChatModel`（最终 loss `2.9417`，PPL `18.95`），随后在零数据回放下执行 **Bank-2 图式隔离 UltraChat-200k SFT**（10 万条对话）。完整权重已开源至 HuggingFace：**[gulou69/SNCE-ZeroAttention-10B-Chat](https://huggingface.co/gulou69/SNCE-ZeroAttention-10B-Chat)**。
+
+| 官方零样本基准（全量测试集） | 5B Base | 5B + 朴素全参 SFT | 10B Base（`force_bank=1`） | 10B SchemaIso（`force_bank=0`） | 10B SFT 净变化 |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **WikiText-2 Test PPL** ↓ | 45.19 | 108.17 | 37.02 | **37.01** | **−0.01** |
+| **LAMBADA OpenAI** (5,153) | 23.54% | 21.37% | 29.17% | **30.20%** (PPL 50.58) | **+1.03%** |
+| **PIQA** (1,838) | 64.74% | 65.13% | 64.69% | **65.72%** (norm 65.89%) | **+1.03%** |
+| **ARC-Easy** (2,376) | 54.42% | 49.83% | 56.27% | **56.52%** (norm 49.83%) | **+0.25%** |
+| **ARC-Challenge** (1,172) | 23.46% | 24.23% | 23.46% | **23.81%** (norm 27.22%) | **+0.35%** |
+| **HellaSwag** (10,042) | 30.38% | 30.83% | 31.74% | **32.11%** (norm 37.55%) | **+0.37%** |
+| **WinoGrande XL** (1,267) | 51.70% | 49.41% | 50.75% | **51.46%** | **+0.71%** |
+| **6 项任务平均 Acc** ↑ | 41.37% | 40.13% (−1.24%) | 42.68% | **43.30%** | **+0.62%** |
+
+*注：强制指定 `force_bank=1` 时，SFT 后模型在全部 7 项指标上与底座小数点后两位完全一致（零权重漂移）。原始结果见 `results/snce_10b_zeroshot_results.json`。*
 
 ---
 
