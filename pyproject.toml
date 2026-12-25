@@ -7,7 +7,7 @@ name = "snce-zero-attention"
 version = "0.1.0"
 description = "Schema-Native Cognitive Engine (SNCE): 100% Zero-Attention Sequence Modeling via 2D Matrix-FHRR Delta Memory and Frozen Layer-0 Invariant Fisher Schema Isolation"
 readme = "README.md"
-license = {text = "MIT"}
+license = {text = "MIT-NC"}
 authors = [{name = "gulou"}]
 requires-python = ">=3.9"
 dependencies = [
