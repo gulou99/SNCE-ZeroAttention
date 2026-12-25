@@ -40,6 +40,11 @@ from .fast_memory import (
     EpisodicSpanStore,
     InSessionFastWeightTTT,
 )
+from .qwen3_zero_attn import (
+    Qwen3DeltaProductMixer,
+    SNCEQwen3Config,
+    SNCEQwen3ZeroAttnModel,
+)
 
 __all__ = [
     "RMSNorm",
@@ -77,4 +82,7 @@ __all__ = [
     "encode_prompt_response_pair",
     "InSessionFastWeightTTT",
     "EpisodicSpanStore",
+    "SNCEQwen3Config",
+    "Qwen3DeltaProductMixer",
+    "SNCEQwen3ZeroAttnModel",
 ]
