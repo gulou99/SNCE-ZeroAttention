@@ -1,0 +1,309 @@
+{
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "phase": "Phase 7: Complete 5-Weakness Elimination Suite",
+  "exp_p7_1_tiled_triton_128": {
+    "triton_enabled": true,
+    "exactness": {
+      "d_head=128": {
+        "fwd_max_diff": 0.00018618768081068993,
+        "bwd_max_diff": 0.013414382934570312
+      },
+      "d_head=256": {
+        "fwd_max_diff": 0.00011421740055084229,
+        "bwd_max_diff": 0.022272109985351562
+      }
+    },
+    "end_to_end_dhead128_nh2_timings": {
+      "L=1024": {
+        "bs": 2,
+        "pytorch_ref": {
+          "fwd_bwd_ms": 83.95,
+          "peak_vram_mb": 944.0
+        },
+        "triton_2d_tiled": {
+          "fwd_bwd_ms": 7.18,
+          "peak_vram_mb": 993.7
+        },
+        "speedup_x": 11.69,
+        "vram_saving_pct": -5.3
+      },
+      "L=2048": {
+        "bs": 2,
+        "pytorch_ref": {
+          "fwd_bwd_ms": 171.51,
+          "peak_vram_mb": 1796.0
+        },
+        "triton_2d_tiled": {
+          "fwd_bwd_ms": 15.18,
+          "peak_vram_mb": 1894.0
+        },
+        "speedup_x": 11.3,
+        "vram_saving_pct": -5.5
+      },
+      "L=4096": {
+        "bs": 1,
+        "pytorch_ref": {
+          "fwd_bwd_ms": 332.98,
+          "peak_vram_mb": 1724.4
+        },
+        "triton_2d_tiled": {
+          "fwd_bwd_ms": 17.91,
+          "peak_vram_mb": 1853.5
+        },
+        "speedup_x": 18.59,
+        "vram_saving_pct": -7.5
+      },
+      "L=8192": {
+        "bs": 1,
+        "pytorch_ref": {
+          "fwd_bwd_ms": 2283.47,
+          "peak_vram_mb": 3356.5
+        },
+        "triton_2d_tiled": {
+          "fwd_bwd_ms": 39.58,
+          "peak_vram_mb": 3614.2
+        },
+        "speedup_x": 57.69,
+        "vram_saving_pct": -7.7
+      }
+    }
+  },
+  "exp_p7_2_dual_convergence_halting": {
+    "train_sec": 280.1,
+    "calibrated_th_e": 0.711978,
+    "calibrated_th_dz": 0.389417,
+    "fixed_k": {
+      "K=0": {
+        "easy_1_2hop": 50.0,
+        "id_3_4hop": 0.0,
+        "ood_5_6hop": 0.0
+      },
+      "K=2": {
+        "easy_1_2hop": 99.98,
+        "id_3_4hop": 50.0,
+        "ood_5_6hop": 0.0
+      },
+      "K=4": {
+        "easy_1_2hop": 99.96,
+        "id_3_4hop": 99.94,
+        "ood_5_6hop": 49.46
+      },
+      "K=6": {
+        "easy_1_2hop": 99.96,
+        "id_3_4hop": 99.94,
+        "ood_5_6hop": 98.71
+      },
+      "K=8": {
+        "easy_1_2hop": 99.96,
+        "id_3_4hop": 99.92,
+        "ood_5_6hop": 98.73
+      }
+    },
+    "single_energy_adaptive": {
+      "easy_1_2hop": {
+        "acc_pct": 73.96,
+        "avg_steps": 0.66
+      },
+      "id_3_4hop": {
+        "acc_pct": 9.17,
+        "avg_steps": 0.84
+      },
+      "ood_5_6hop": {
+        "acc_pct": 0.0,
+        "avg_steps": 0.54
+      }
+    },
+    "dual_fixed_point_adaptive": {
+      "easy_1_2hop": {
+        "acc_pct": 99.96,
+        "avg_steps": 1.5
+      },
+      "id_3_4hop": {
+        "acc_pct": 99.94,
+        "avg_steps": 3.5
+      },
+      "ood_5_6hop": {
+        "acc_pct": 98.69,
+        "avg_steps": 5.49
+      }
+    },
+    "strict_both_adaptive": {
+      "easy_1_2hop": {
+        "acc_pct": 99.96,
+        "avg_steps": 1.73
+      },
+      "id_3_4hop": {
+        "acc_pct": 99.94,
+        "avg_steps": 3.5
+      },
+      "ood_5_6hop": {
+        "acc_pct": 98.69,
+        "avg_steps": 5.49
+      }
+    }
+  },
+  "exp_p7_3_instant_fast_weight_ttt": {
+    "pre_ttt_closed_book_ppl": 559.17,
+    "doc_only_ttt": {
+      "stats": {
+        "ttt_steps": 12,
+        "fast_params_k": 131.1,
+        "init_session_nll": 5.2452,
+        "post_ttt_session_nll": 1.7142,
+        "elapsed_ms": 150.37
+      },
+      "closed_book_ppl": 132.51
+    },
+    "self_note_ttt": {
+      "stats": {
+        "ttt_steps": 20,
+        "fast_params_k": 131.1,
+        "init_session_nll": 5.607,
+        "post_ttt_session_nll": 1.1353,
+        "elapsed_ms": 653.36
+      },
+      "closed_book_ppl": 27.6,
+      "closed_book_em_pct": 2.78,
+      "samples": [
+        {
+          "gt": "Dr. Kaelen Vorn",
+          "pred": "Dr. Seraphina Kovacs (Ph.D. In Quantum Mechanics is the chief architec",
+          "ok": false
+        },
+        {
+          "gt": "Zephyria Station",
+          "pred": "Oslo Basin Spatial Briefing (20): Oslo Basin Sp Technical Briefing (20",
+          "ok": false
+        },
+        {
+          "gt": "AD-200",
+          "pred": "LC-370-370",
+          "ok": false
+        },
+        {
+          "gt": "Dr. Seraphina Kovacs",
+          "pred": "Dr. Seraphina Kovacs (Ph.D. In Quantum Mechanics is the chief architec",
+          "ok": true
+        },
+        {
+          "gt": "New Geneva Vault",
+          "pred": "Oslo Fishel Fishel Fishel Fishel Fishel Fis",
+          "ok": false
+        },
+        {
+          "gt": "BK-217",
+          "pred": "AD-285-285- Project Aethel-11",
+          "ok": false
+        }
+      ]
+    },
+    "after_reset_closed_book_ppl": 559.17,
+    "wt2_bank0_ppl_before_after": [
+      45.95,
+      45.95
+    ],
+    "uc_bank1_ppl_before_after": [
+      8.92,
+      8.92
+    ],
+    "anchor_bit_exact": true
+  },
+  "exp_p7_4_long_context_needle": {
+    "niah_417m_10b": {
+      "L=4096": {
+        "pure_zero_attn_417m_tok1_acc_pct": 0.0,
+        "pure_zero_attn_417m_full_passkey_em_pct": 0.0,
+        "zero_attn_plus_span_store_tok1_acc_pct": 100.0,
+        "zero_attn_plus_span_store_full_passkey_em_pct": 88.89,
+        "prefill_ms": 153.7,
+        "span_store_overhead_ms": 2.89
+      },
+      "L=8192": {
+        "pure_zero_attn_417m_tok1_acc_pct": 0.0,
+        "pure_zero_attn_417m_full_passkey_em_pct": 0.0,
+        "zero_attn_plus_span_store_tok1_acc_pct": 100.0,
+        "zero_attn_plus_span_store_full_passkey_em_pct": 77.78,
+        "prefill_ms": 128.0,
+        "span_store_overhead_ms": 88.48
+      },
+      "L=16384": {
+        "pure_zero_attn_417m_tok1_acc_pct": 0.0,
+        "pure_zero_attn_417m_full_passkey_em_pct": 0.0,
+        "zero_attn_plus_span_store_tok1_acc_pct": 100.0,
+        "zero_attn_plus_span_store_full_passkey_em_pct": 77.78,
+        "prefill_ms": 288.0,
+        "span_store_overhead_ms": 263.26
+      }
+    },
+    "prefill_scaling_8L_d512": {
+      "L=4096": {
+        "snce_zero_attn": {
+          "prefill_ms": 26.42,
+          "peak_vram_mb": 4045.3
+        },
+        "snce_hybrid_3to1_mla": {
+          "prefill_ms": 21.14,
+          "peak_vram_mb": 4040.0
+        }
+      },
+      "L=8192": {
+        "snce_zero_attn": {
+          "prefill_ms": 53.36,
+          "peak_vram_mb": 4477.4
+        },
+        "snce_hybrid_3to1_mla": {
+          "prefill_ms": 42.63,
+          "peak_vram_mb": 4473.0
+        }
+      },
+      "L=16384": {
+        "snce_zero_attn": {
+          "prefill_ms": 115.88,
+          "peak_vram_mb": 5343.4
+        },
+        "snce_hybrid_3to1_mla": {
+          "prefill_ms": 93.9,
+          "peak_vram_mb": 5339.1
+        }
+      }
+    }
+  },
+  "exp_p7_5_1b5_dual_track_pilot": {
+    "corpus_mix": "60% FineWeb-Edu + 20% Official GSM8K + 20% Python Code (L=1024)",
+    "snce_free_energy_1b5_zero_attn": {
+      "track": "zero_attn",
+      "total_params_b": 1.452,
+      "deltaproduct_layers": 24,
+      "mla_layers": 0,
+      "seq_len": 1024,
+      "pilot_steps": 10,
+      "tokens_processed": 40960,
+      "elapsed_sec": 12.66,
+      "tokens_per_sec": 3235.4,
+      "peak_vram_gb": 11.5,
+      "nan_steps": 0,
+      "initial_ce": 11.2453,
+      "final_ce": 8.8559,
+      "ce_drop": 2.3894
+    },
+    "snce_hybrid_1b5_3to1_mla": {
+      "track": "hybrid_3to1",
+      "total_params_b": 1.335,
+      "deltaproduct_layers": 18,
+      "mla_layers": 6,
+      "seq_len": 1024,
+      "pilot_steps": 10,
+      "tokens_processed": 40960,
+      "elapsed_sec": 10.48,
+      "tokens_per_sec": 3908.4,
+      "peak_vram_gb": 10.62,
+      "nan_steps": 0,
+      "initial_ce": 11.1955,
+      "final_ce": 9.1628,
+      "ce_drop": 2.0327
+    }
+  },
+  "total_elapsed_sec": 832.9,
+  "peak_vram_gb": 10.62,
+  "exp_p7_2_note": "Verified fixed-point step-1 probe run from snce_phase7_p7_2_fixed_remote.json (gl-ce9032c7)"
+}

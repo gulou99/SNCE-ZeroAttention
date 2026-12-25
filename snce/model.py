@@ -65,6 +65,9 @@ class SNCEMatrixModel(nn.Module):
         self.lm_head = nn.Linear(d_model, vocab_size, bias=False)
         self.lm_head.weight = self.emb.weight
         self.apply(self._init_weights)
+        for m in self.modules():
+            if isinstance(m, MatrixFHRRMixer):
+                m.reset_gate_biases()
 
     @staticmethod
     def _init_weights(m: nn.Module) -> None:
@@ -176,6 +179,10 @@ class SNCESchemaIsoModel(nn.Module):
         self.register_buffer("fisher_b", torch.zeros(()))
         self.register_buffer("fisher_margin", torch.ones(()))
         self.register_buffer("phase2_enabled", torch.tensor(False, dtype=torch.bool))
+        self.apply(SNCEMatrixModel._init_weights)
+        for m in self.modules():
+            if isinstance(m, MatrixFHRRMixer):
+                m.reset_gate_biases()
 
     def compute_invariant_gate(self, h0_norm: torch.Tensor) -> torch.Tensor:
         """Strictly causal O(1)-state Fisher discriminant gate on frozen Layer-0 features."""
@@ -192,7 +199,7 @@ class SNCESchemaIsoModel(nn.Module):
         for li, blk in enumerate(self.blocks):
             h = h + blk["mixer"](blk["norm1"](h))
             hn = blk["norm2"](h)
-            if li == 0 and bool(self.phase2_enabled.item()) and force_bank is None:
+            if li == 0 and bool(self.phase2_enabled.item()) and force_bank in (None, 0):
                 g2 = self.compute_invariant_gate(hn)
             s_out, aux = blk["schemas"](hn, g2=g2, force_bank=force_bank)
             h = h + s_out
@@ -225,7 +232,7 @@ class SNCESchemaIsoModel(nn.Module):
             self.mu2.copy_(mean)
             self.var2.copy_(var)
 
-    def freeze_and_activate_phase2(self) -> int:
+    def freeze_and_activate_phase2(self, warm_start: bool = False) -> int:
         """Freeze Phase-1 backbone + Bank 1, compute closed-form Fisher gate, unlock Bank 2."""
         pooled_var = 0.5 * (self.var1 + self.var2) + 1e-3
         diff = self.mu2 - self.mu1
@@ -237,6 +244,14 @@ class SNCESchemaIsoModel(nn.Module):
         self.fisher_margin.copy_(margin)
         self.phase2_enabled.fill_(True)
 
+        if warm_start:
+            with torch.no_grad():
+                for blk in self.blocks:
+                    sb = blk["schemas"]
+                    sb.router2.weight.copy_(sb.router1.weight)
+                    sb.U2.copy_(sb.U1)
+                    sb.V2.copy_(sb.V1)
+
         for p in self.parameters():
             p.requires_grad = False
         trainable = 0
@@ -246,3 +261,79 @@ class SNCESchemaIsoModel(nn.Module):
                 p.requires_grad = True
                 trainable += p.numel()
         return trainable
+
+    @torch.no_grad()
+    def generate_recurrent(
+        self,
+        prompt_ids: List[int],
+        max_new_tokens: int = 64,
+        temperature: float = 0.7,
+        top_p: float = 0.9,
+        eos_id: int = 50256,
+        stop_ids: Optional[List[int]] = None,
+        force_bank: Optional[int] = None,
+    ) -> Tuple[List[int], float]:
+        """True O(1) memory autoregressive generation with O(1) running-mean Layer-0 Fisher gate."""
+        self.eval()
+        device = self.emb.weight.device
+        dtype = self.emb.weight.dtype
+        L = len(self.blocks)
+        D = self.d_model
+        H = self.blocks[0]["mixer"].num_heads
+        dh = D // H
+
+        conv_states = [torch.zeros(1, D, 3, device=device, dtype=dtype) for _ in range(L)]
+        mem_states = [torch.zeros(1, H, dh, dh, device=device, dtype=torch.float32) for _ in range(L)]
+        l0_sum = torch.zeros(D, device=device, dtype=torch.float32)
+        l0_cnt = 0
+        last_g2 = 0.0
+
+        stop_set = set(stop_ids or []) | {eos_id}
+        use_fisher = bool(self.phase2_enabled.item()) and force_bank in (None, 0)
+
+        def feed(tid: int) -> torch.Tensor:
+            nonlocal l0_sum, l0_cnt, last_g2
+            x = self.emb(torch.tensor([tid], device=device, dtype=torch.long)).to(dtype)
+            g2_t: Optional[torch.Tensor] = None
+            for i, blk in enumerate(self.blocks):
+                m_out, conv_states[i], mem_states[i] = blk["mixer"].step(
+                    blk["norm1"](x), conv_states[i], mem_states[i]
+                )
+                x = x + m_out
+                hn = blk["norm2"](x)
+                if i == 0 and use_fisher:
+                    l0_sum = l0_sum + hn[0].float()
+                    l0_cnt += 1
+                    c_mean = l0_sum / l0_cnt
+                    z = (
+                        torch.dot(c_mean, self.fisher_w.float()) + self.fisher_b.float()
+                    ) / self.fisher_margin.float()
+                    g2_val = torch.sigmoid(self.tau * z)
+                    last_g2 = float(g2_val.item())
+                    g2_t = g2_val.view(1, 1)
+                s_out, _ = blk["schemas"](hn.unsqueeze(1), g2=g2_t, force_bank=force_bank)
+                x = x + s_out.squeeze(1)
+            return self.lm_head(self.norm(x)).float()[0]
+
+        logits = None
+        for tid in prompt_ids:
+            logits = feed(tid)
+
+        generated: List[int] = []
+        for _ in range(max_new_tokens):
+            if temperature <= 1e-4:
+                nxt = int(logits.argmax().item())
+            else:
+                l = logits / temperature
+                sorted_l, sorted_i = torch.sort(l, descending=True)
+                cum = torch.cumsum(F.softmax(sorted_l, dim=-1), dim=-1)
+                rm = cum > top_p
+                rm[1:] = rm[:-1].clone()
+                rm[0] = False
+                sorted_l[rm] = -1e9
+                nxt = int(sorted_i[torch.multinomial(F.softmax(sorted_l, dim=-1), 1)].item())
+            if nxt in stop_set:
+                break
+            generated.append(nxt)
+            logits = feed(nxt)
+        return generated, round(last_g2, 4)

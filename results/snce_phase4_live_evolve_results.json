@@ -1,0 +1,439 @@
+{
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "phase": "Phase 4: SNCE-LiveEvolve (Real 417M 10B Inference-While-Learning)",
+  "pre_evolve_baseline": {
+    "wt2_bank0_ppl": 45.95,
+    "uc_bank1_ppl": 8.92
+  },
+  "scenario_a_live_onpolicy_rlvr": {
+    "cold_start_sec": 302.5,
+    "round_logs": [
+      {
+        "round": 1,
+        "unseen_solved_count": 40,
+        "unseen_pass_at_6_pct": 11.43,
+        "new_pairs_harvested": 46,
+        "buffer_total_pairs": 46,
+        "gen_sec": 123.8,
+        "update_stats": {
+          "pairs_used": 46,
+          "steps": 12,
+          "avg_pos_ce": 0.4511,
+          "avg_dpo_loss": 0.1237,
+          "avg_energy_loss": 0.8573
+        }
+      },
+      {
+        "round": 2,
+        "unseen_solved_count": 30,
+        "unseen_pass_at_6_pct": 8.57,
+        "new_pairs_harvested": 32,
+        "buffer_total_pairs": 78,
+        "gen_sec": 133.4,
+        "update_stats": {
+          "pairs_used": 78,
+          "steps": 20,
+          "avg_pos_ce": 0.3104,
+          "avg_dpo_loss": 0.0499,
+          "avg_energy_loss": 0.8477
+        }
+      },
+      {
+        "round": 3,
+        "unseen_solved_count": 21,
+        "unseen_pass_at_6_pct": 6.0,
+        "new_pairs_harvested": 24,
+        "buffer_total_pairs": 102,
+        "gen_sec": 127.5,
+        "update_stats": {
+          "pairs_used": 102,
+          "steps": 26,
+          "avg_pos_ce": 0.237,
+          "avg_dpo_loss": 0.0405,
+          "avg_energy_loss": 0.8466
+        }
+      },
+      {
+        "round": 4,
+        "unseen_solved_count": 30,
+        "unseen_pass_at_6_pct": 8.57,
+        "new_pairs_harvested": 36,
+        "buffer_total_pairs": 138,
+        "gen_sec": 120.6,
+        "update_stats": {
+          "pairs_used": 138,
+          "steps": 36,
+          "avg_pos_ce": 0.2095,
+          "avg_dpo_loss": 0.0415,
+          "avg_energy_loss": 0.8457
+        }
+      }
+    ],
+    "heldout_evolution_history": [
+      {
+        "round": "Round_0",
+        "greedy_em_pct": 4.5,
+        "free_energy_bon6_em_pct": 1.0,
+        "nll_bon6_em_pct": 2.5,
+        "combined_bon6_em_pct": 2.5,
+        "oracle_pass_at_6_pct": 10.0,
+        "on_policy_mixed_questions": 20,
+        "on_policy_energy_auroc": 0.525,
+        "on_policy_energy_pair_acc_pct": 65.0,
+        "on_policy_nll_auroc": 0.495,
+        "on_policy_nll_pair_acc_pct": 50.0,
+        "gsm8k_nonpad_tok_route_acc_pct": 88.47,
+        "gsm8k_seq_route_acc_pct": 98.96,
+        "eval_sec": 82.4
+      },
+      {
+        "round": "Round_1",
+        "greedy_em_pct": 2.0,
+        "free_energy_bon6_em_pct": 1.0,
+        "nll_bon6_em_pct": 1.0,
+        "combined_bon6_em_pct": 0.5,
+        "oracle_pass_at_6_pct": 6.0,
+        "on_policy_mixed_questions": 12,
+        "on_policy_energy_auroc": 0.5486,
+        "on_policy_energy_pair_acc_pct": 66.67,
+        "on_policy_nll_auroc": 0.5,
+        "on_policy_nll_pair_acc_pct": 50.0,
+        "gsm8k_nonpad_tok_route_acc_pct": 88.47,
+        "gsm8k_seq_route_acc_pct": 98.96,
+        "eval_sec": 82.7
+      },
+      {
+        "round": "Round_2",
+        "greedy_em_pct": 1.0,
+        "free_energy_bon6_em_pct": 1.0,
+        "nll_bon6_em_pct": 3.0,
+        "combined_bon6_em_pct": 3.0,
+        "oracle_pass_at_6_pct": 8.0,
+        "on_policy_mixed_questions": 16,
+        "on_policy_energy_auroc": 0.5,
+        "on_policy_energy_pair_acc_pct": 56.25,
+        "on_policy_nll_auroc": 0.6055,
+        "on_policy_nll_pair_acc_pct": 62.5,
+        "gsm8k_nonpad_tok_route_acc_pct": 88.47,
+        "gsm8k_seq_route_acc_pct": 98.96,
+        "eval_sec": 83.1
+      },
+      {
+        "round": "Round_3",
+        "greedy_em_pct": 1.5,
+        "free_energy_bon6_em_pct": 2.0,
+        "nll_bon6_em_pct": 0.5,
+        "combined_bon6_em_pct": 1.5,
+        "oracle_pass_at_6_pct": 9.0,
+        "on_policy_mixed_questions": 18,
+        "on_policy_energy_auroc": 0.5988,
+        "on_policy_energy_pair_acc_pct": 50.0,
+        "on_policy_nll_auroc": 0.4815,
+        "on_policy_nll_pair_acc_pct": 44.44,
+        "gsm8k_nonpad_tok_route_acc_pct": 88.47,
+        "gsm8k_seq_route_acc_pct": 98.96,
+        "eval_sec": 82.7
+      },
+      {
+        "round": "Round_4",
+        "greedy_em_pct": 1.0,
+        "free_energy_bon6_em_pct": 2.5,
+        "nll_bon6_em_pct": 0.5,
+        "combined_bon6_em_pct": 1.0,
+        "oracle_pass_at_6_pct": 7.5,
+        "on_policy_mixed_questions": 15,
+        "on_policy_energy_auroc": 0.5956,
+        "on_policy_energy_pair_acc_pct": 73.33,
+        "on_policy_nll_auroc": 0.5022,
+        "on_policy_nll_pair_acc_pct": 46.67,
+        "gsm8k_nonpad_tok_route_acc_pct": 88.47,
+        "gsm8k_seq_route_acc_pct": 98.96,
+        "eval_sec": 83.6
+      }
+    ],
+    "final_gsm8k_bank2_ppl": 4.87,
+    "final_gsm8k_padmasked_auto3_ppl": 4.62,
+    "post_wt2_bank0_ppl": 45.95,
+    "post_uc_bank1_ppl": 8.92
+  },
+  "scenario_b_live_seal_knowledge": {
+    "auto_discovery": {
+      "calibration": {
+        "energy_mean": 0.5487,
+        "energy_std": 0.02,
+        "mahal_mean": 0.0546,
+        "mahal_std": 0.05
+      },
+      "id_false_positive": false,
+      "private_domain_triggered_batch": -1,
+      "last_mahal_ratio": 0.866
+    },
+    "seal_context_filter": {
+      "total_candidates": 480,
+      "kept_candidates": 240,
+      "mean_grounded_nll_all": 4.4591,
+      "mean_grounded_nll_kept": 2.2645,
+      "clean_purity_pct": 95.83
+    },
+    "pre_learning_closed_book": {
+      "exact_closed_book_em_pct": 0.0,
+      "exact_closed_book_ppl": 517.6,
+      "paraphrased_closed_book_em_pct": 0.0,
+      "paraphrased_closed_book_ppl": 402.92,
+      "sample_paraphrased": [
+        {
+          "gt": "Dr. Kaelen Vorn",
+          "pred": "Yes, the lead scientist in charge of Project Solis-10 is Dr. Sarah Johnson.",
+          "ok": false
+        },
+        {
+          "gt": "Zephyria Station",
+          "pred": "The research facility is Project Solis-10 operated.",
+          "ok": false
+        },
+        {
+          "gt": "AD-200",
+          "pred": "Yes, the primary access verification code for Project Solis-10 is 2027.",
+          "ok": false
+        },
+        {
+          "gt": "Dr. Seraphina Kovacs",
+          "pred": "Dr. John Smith",
+          "ok": false
+        },
+        {
+          "gt": "New Geneva Vault",
+          "pred": "The research facility is Project Aethel-11 operated at the University of Califor",
+          "ok": false
+        },
+        {
+          "gt": "BK-217",
+          "pred": "Yes, the primary access verification code for Project Aethel-11 is: ",
+          "ok": false
+        }
+      ]
+    },
+    "unfiltered_noisy_live": {
+      "train_stats": {
+        "samples": 480,
+        "steps": 300,
+        "avg_loss": 0.633
+      },
+      "exact_closed_book_em_pct": 52.5,
+      "exact_closed_book_ppl": 1.15,
+      "paraphrased_closed_book_em_pct": 49.17,
+      "paraphrased_closed_book_ppl": 1.17,
+      "sample_paraphrased": [
+        {
+          "gt": "Dr. Kaelen Vorn",
+          "pred": "Dr. Aurelia Kessler",
+          "ok": false
+        },
+        {
+          "gt": "Zephyria Station",
+          "pred": "Zephyria Station",
+          "ok": true
+        },
+        {
+          "gt": "AD-200",
+          "pred": "AD-200",
+          "ok": true
+        },
+        {
+          "gt": "Dr. Seraphina Kovacs",
+          "pred": "Dr. Seraphina Kovacs",
+          "ok": true
+        },
+        {
+          "gt": "New Geneva Vault",
+          "pred": "New Geneva Vault",
+          "ok": true
+        },
+        {
+          "gt": "BK-217",
+          "pred": "BK-217",
+          "ok": true
+        }
+      ]
+    },
+    "seal_streaming_progression": [
+      {
+        "projects_seen": 10,
+        "update_stats": {
+          "samples": 60,
+          "steps": 32,
+          "avg_loss": 0.743
+        },
+        "exact_closed_book_em_pct": 25.0,
+        "exact_closed_book_ppl": 111.01,
+        "paraphrased_closed_book_em_pct": 25.0,
+        "paraphrased_closed_book_ppl": 110.7
+      },
+      {
+        "projects_seen": 20,
+        "update_stats": {
+          "samples": 120,
+          "steps": 64,
+          "avg_loss": 0.35
+        },
+        "exact_closed_book_em_pct": 49.17,
+        "exact_closed_book_ppl": 19.81,
+        "paraphrased_closed_book_em_pct": 48.33,
+        "paraphrased_closed_book_ppl": 19.54
+      },
+      {
+        "projects_seen": 30,
+        "update_stats": {
+          "samples": 180,
+          "steps": 96,
+          "avg_loss": 0.2983
+        },
+        "exact_closed_book_em_pct": 75.0,
+        "exact_closed_book_ppl": 5.79,
+        "paraphrased_closed_book_em_pct": 74.17,
+        "paraphrased_closed_book_ppl": 5.74
+      },
+      {
+        "projects_seen": 40,
+        "update_stats": {
+          "samples": 240,
+          "steps": 210,
+          "avg_loss": 0.1422
+        },
+        "exact_closed_book_em_pct": 99.17,
+        "exact_closed_book_ppl": 1.0,
+        "paraphrased_closed_book_em_pct": 77.5,
+        "paraphrased_closed_book_ppl": 1.33
+      }
+    ],
+    "seal_final_bank3_closed_book": {
+      "exact_closed_book_em_pct": 99.17,
+      "exact_closed_book_ppl": 1.0,
+      "paraphrased_closed_book_em_pct": 77.5,
+      "paraphrased_closed_book_ppl": 1.33,
+      "sample_paraphrased": [
+        {
+          "gt": "Dr. Kaelen Vorn",
+          "pred": "Zephyria Station",
+          "ok": false
+        },
+        {
+          "gt": "Zephyria Station",
+          "pred": "Zephyria Station",
+          "ok": true
+        },
+        {
+          "gt": "AD-200",
+          "pred": "AD-200",
+          "ok": true
+        },
+        {
+          "gt": "Dr. Seraphina Kovacs",
+          "pred": "Dr. Seraphina Kovacs",
+          "ok": true
+        },
+        {
+          "gt": "New Geneva Vault",
+          "pred": "New Geneva Vault",
+          "ok": true
+        },
+        {
+          "gt": "BK-217",
+          "pred": "BK-217",
+          "ok": true
+        }
+      ]
+    },
+    "seal_final_auto4_closed_book": {
+      "exact_closed_book_em_pct": 99.17,
+      "exact_closed_book_ppl": 1.0,
+      "paraphrased_closed_book_em_pct": 77.5,
+      "paraphrased_closed_book_ppl": 1.38,
+      "sample_paraphrased": [
+        {
+          "gt": "Dr. Kaelen Vorn",
+          "pred": "Zephyria Station",
+          "ok": false
+        },
+        {
+          "gt": "Zephyria Station",
+          "pred": "Zephyria Station",
+          "ok": true
+        },
+        {
+          "gt": "AD-200",
+          "pred": "AD-200",
+          "ok": true
+        },
+        {
+          "gt": "Dr. Seraphina Kovacs",
+          "pred": "Dr. Seraphina Kovacs",
+          "ok": true
+        },
+        {
+          "gt": "New Geneva Vault",
+          "pred": "New Geneva Vault",
+          "ok": true
+        },
+        {
+          "gt": "BK-217",
+          "pred": "BK-217",
+          "ok": true
+        }
+      ]
+    },
+    "zero_forgetting_4domain": {
+      "wt2_bank0_ppl": 45.95,
+      "wt2_auto4_ppl": 54.21,
+      "uc_bank1_ppl": 8.92,
+      "uc_auto4_ppl": 11.8,
+      "pre_gsm8k_bank2_ppl": 4.87,
+      "post_gsm8k_bank2_ppl": 4.87,
+      "routing_4domain_padmasked": {
+        "wikitext2": {
+          "tok_acc_pct": 83.13,
+          "seq_acc_pct": 91.67,
+          "mean_probs": [
+            0.7769,
+            0.1168,
+            0.1029,
+            0.0034
+          ]
+        },
+        "ultrachat_plain": {
+          "tok_acc_pct": 61.64,
+          "seq_acc_pct": 73.96,
+          "mean_probs": [
+            0.3023,
+            0.6471,
+            0.0502,
+            0.0005
+          ]
+        },
+        "gsm8k": {
+          "tok_acc_pct": 84.12,
+          "seq_acc_pct": 98.96,
+          "mean_probs": [
+            0.0183,
+            0.0071,
+            0.9735,
+            0.0011
+          ]
+        },
+        "private_2027": {
+          "tok_acc_pct": 100.0,
+          "seq_acc_pct": 100.0,
+          "mean_probs": [
+            0.002,
+            0.0004,
+            0.0016,
+            0.996
+          ]
+        }
+      }
+    }
+  },
+  "anchor_bit_exact_after_both_live_loops": true,
+  "total_elapsed_sec": 1624.2,
+  "peak_vram_gb": 23.15
+}

@@ -1,0 +1,376 @@
+{
+  "phase": "Phase 3: SNCE-FreeEnergy v2 Real Reasoning & Polish (Merged Local RTX 5060 + Remote RTX 6000 Ada)",
+  "hardware": {
+    "p3_1_and_p3_2": "NVIDIA GeForce RTX 5060",
+    "p3_3_and_p3_4": "NVIDIA RTX 6000 Ada Generation"
+  },
+  "exp_p3_1_orthogonal_s3_mqar": {
+    "mqar_medium_aligned": {
+      "orig_matrix_fhrr": {
+        "params_m": 2.56,
+        "recall_acc_pct": 98.92,
+        "train_sec": 356.3
+      },
+      "decoupled_deltanet2": {
+        "params_m": 2.56,
+        "recall_acc_pct": 93.01,
+        "train_sec": 385.1
+      },
+      "snce_delta_product_nh2": {
+        "params_m": 2.6,
+        "recall_acc_pct": 99.01,
+        "train_sec": 727.9
+      }
+    },
+    "s3_orthogonal_bmax2": {
+      "orig_matrix_fhrr": {
+        "params_k": 440.1,
+        "train_sec": 184.1,
+        "L16_final_acc_pct": 75.67,
+        "L32_final_acc_pct": 18.47,
+        "L64_final_acc_pct": 16.13,
+        "L128_final_acc_pct": 15.67
+      },
+      "decoupled_deltanet2": {
+        "params_k": 441.1,
+        "train_sec": 176.6,
+        "L16_final_acc_pct": 100.0,
+        "L32_final_acc_pct": 99.93,
+        "L64_final_acc_pct": 91.47,
+        "L128_final_acc_pct": 35.87
+      },
+      "snce_delta_product_nh2": {
+        "params_k": 459.6,
+        "train_sec": 223.4,
+        "L16_final_acc_pct": 100.0,
+        "L32_final_acc_pct": 100.0,
+        "L64_final_acc_pct": 94.33,
+        "L128_final_acc_pct": 48.07
+      }
+    }
+  },
+  "exp_p3_2_pareto_halting": {
+    "train_sec": 850.1,
+    "fixed_k": {
+      "K_0": {
+        "easy_1_2hop": 50.0,
+        "id_3_4hop": 0.0,
+        "ood_5_6hop": 0.0
+      },
+      "K_4": {
+        "easy_1_2hop": 100.0,
+        "id_3_4hop": 99.92,
+        "ood_5_6hop": 5.06
+      },
+      "K_8": {
+        "easy_1_2hop": 100.0,
+        "id_3_4hop": 99.92,
+        "ood_5_6hop": 23.83
+      }
+    },
+    "pareto_adaptive_halting": {
+      "e_solved_median": 0.0209,
+      "e_unsolved_median": 0.7319,
+      "calibrated_log_valley_thresh": 0.20331,
+      "sweeps": {
+        "tight_0.5x": {
+          "energy_thresh": 0.10165,
+          "easy_1_2hop": {
+            "acc_pct": 98.69,
+            "avg_query_think_steps": 0.73
+          },
+          "id_3_4hop": {
+            "acc_pct": 98.27,
+            "avg_query_think_steps": 2.48
+          },
+          "ood_5_6hop": {
+            "acc_pct": 1.4,
+            "avg_query_think_steps": 2.61
+          }
+        },
+        "calibrated_log_valley": {
+          "energy_thresh": 0.20331,
+          "easy_1_2hop": {
+            "acc_pct": 93.77,
+            "avg_query_think_steps": 0.51
+          },
+          "id_3_4hop": {
+            "acc_pct": 92.21,
+            "avg_query_think_steps": 2.36
+          },
+          "ood_5_6hop": {
+            "acc_pct": 0.46,
+            "avg_query_think_steps": 2.48
+          }
+        },
+        "loose_2.0x": {
+          "energy_thresh": 0.40662,
+          "easy_1_2hop": {
+            "acc_pct": 86.62,
+            "avg_query_think_steps": 0.39
+          },
+          "id_3_4hop": {
+            "acc_pct": 79.94,
+            "avg_query_think_steps": 2.13
+          },
+          "ood_5_6hop": {
+            "acc_pct": 0.12,
+            "avg_query_think_steps": 2.25
+          }
+        }
+      }
+    }
+  },
+  "exp_p3_3_rolling_autobank": {
+    "phase0_stats": {
+      "train_sec": 97.8,
+      "last_sigreg": 0.00619,
+      "last_chunk_jepa": 0.4788,
+      "last_energy_shape": 0.3062
+    },
+    "calibration": {
+      "energy_mean": 0.3542,
+      "energy_std": 0.069,
+      "mahal_mean": 0.0189,
+      "mahal_std": 0.05
+    },
+    "stream_events": [
+      {
+        "true_domain": "wikitext2",
+        "expected_trigger": false,
+        "detected_after_batches": -1,
+        "triggered": false,
+        "last_mahal_ratio": 1.14
+      },
+      {
+        "true_domain": "tinystories",
+        "expected_trigger": true,
+        "detected_after_batches": 3,
+        "triggered": true,
+        "last_mahal_ratio": 2.11
+      },
+      {
+        "true_domain": "fineweb_edu",
+        "expected_trigger": true,
+        "detected_after_batches": 3,
+        "triggered": true,
+        "last_mahal_ratio": 1.797
+      },
+      {
+        "true_domain": "ultrachat_plain",
+        "expected_trigger": true,
+        "detected_after_batches": 4,
+        "triggered": true,
+        "last_mahal_ratio": 1.402
+      }
+    ],
+    "buffer_only_96chunks": {
+      "avg_4domain_ppl": 548.93,
+      "post_ppls": {
+        "wikitext2": 335.0,
+        "tinystories": 90.72,
+        "fineweb_edu": 1021.0,
+        "ultrachat_plain": 749.01
+      },
+      "avg_seq_acc_pct": 74.22,
+      "uc_seq_acc_pct": 17.71
+    },
+    "online_rolling_merge": {
+      "avg_4domain_ppl": 526.22,
+      "post_ppls": {
+        "wikitext2": 336.66,
+        "tinystories": 90.35,
+        "fineweb_edu": 1016.58,
+        "ultrachat_plain": 661.27
+      },
+      "isolated_pre_ppls": {
+        "wikitext2": 327.45,
+        "tinystories": 79.69,
+        "fineweb_edu": 922.07,
+        "ultrachat_plain": 537.74
+      },
+      "avg_old_3domain_ratio": 1.0881,
+      "avg_seq_acc_pct": 83.07,
+      "uc_seq_acc_pct": 53.12,
+      "routing_and_geometry": {
+        "avg_tok_acc_pct": 77.56,
+        "avg_seq_acc_pct": 83.07,
+        "per_domain": {
+          "wikitext2": {
+            "tok_acc_pct": 96.42,
+            "seq_acc_pct": 98.96
+          },
+          "tinystories": {
+            "tok_acc_pct": 92.71,
+            "seq_acc_pct": 96.88
+          },
+          "fineweb_edu": {
+            "tok_acc_pct": 67.15,
+            "seq_acc_pct": 83.33
+          },
+          "ultrachat_plain": {
+            "tok_acc_pct": 53.98,
+            "seq_acc_pct": 53.12
+          }
+        },
+        "anchor_geometry": {
+          "mean_abs": 0.0909,
+          "std_mean": 0.9844,
+          "off_diag_cov_rms": 0.1305,
+          "effective_rank": 106.67,
+          "rank_utilization": 0.2083
+        }
+      }
+    }
+  },
+  "exp_p3_4_10b_417m_gsm8k": {
+    "train_sec": 789.1,
+    "anchor_bit_exact_after_math_sft": true,
+    "zero_forgetting_3domain": {
+      "pre_wt2_bank0_ppl": 45.95,
+      "post_wt2_bank0_ppl": 45.95,
+      "pre_wt2_auto2_ppl": 45.98,
+      "post_wt2_auto3_ppl": 46.06,
+      "pre_uc_bank1_ppl": 10.18,
+      "post_uc_bank1_ppl": 10.18,
+      "post_uc_auto3_ppl": 11.77,
+      "routing_3domain": {
+        "wikitext2": {
+          "tok_acc_pct": 97.97,
+          "seq_acc_pct": 98.96,
+          "mean_probs": [
+            0.5933,
+            0.4055,
+            0.0012
+          ]
+        },
+        "ultrachat_plain": {
+          "tok_acc_pct": 68.03,
+          "seq_acc_pct": 77.08,
+          "mean_probs": [
+            0.4355,
+            0.5632,
+            0.0013
+          ]
+        },
+        "gsm8k": {
+          "tok_acc_pct": 38.08,
+          "seq_acc_pct": 95.83,
+          "mean_probs": [
+            0.0366,
+            0.0423,
+            0.9211
+          ]
+        }
+      }
+    },
+    "gsm8k_test_ppl": {
+      "base_bank0_ppl": 20.28,
+      "chat_bank1_ppl": 22.09,
+      "math_bank2_sys1_k0_ppl": 3.17,
+      "math_bank2_sys2_k2_ppl": 3.33,
+      "auto_3domain_sys2_k2_ppl": 19.97
+    },
+    "gsm8k_hallucination_detection": {
+      "num_test_pairs": 1319,
+      "mean_energy_true": 0.0282,
+      "mean_energy_hallucinated": 0.0602,
+      "energy_auroc": 0.9624,
+      "energy_pairwise_acc_pct": 99.92,
+      "nll_auroc": 0.8202,
+      "nll_pairwise_acc_pct": 100.0,
+      "combined_auroc": 0.87,
+      "combined_pairwise_acc_pct": 100.0
+    },
+    "gsm8k_o1_generation": {
+      "num_eval_problems": 200,
+      "base_bank0_em_pct": 0.5,
+      "math_bank2_sys1_k0_em_pct": 7.0,
+      "math_bank2_sys2_k2_em_pct": 7.0,
+      "free_energy_best_of_4_em_pct": 5.5,
+      "oracle_pass_at_4_pct": 16.0,
+      "sample_outputs_s2": [
+        {
+          "gt": "18",
+          "pred": "44",
+          "ok": false,
+          "text": "Janet makes 16 * 3 = <<16*3=48>>48 eggs per day for breakfast.\nShe sells 48 / 4 = <<48/4=12>>12 bakes for her friends.\nShe sells 48 - 12 = <<48-12=36>>36 for the farmers' market daily.\nShe makes $2 x 3 = $<<2*3=6>>6 for the farmers' market daily.\nShe makes $6 "
+        },
+        {
+          "gt": "3",
+          "pred": "3",
+          "ok": true,
+          "text": "The white fiber takes 2/2=<<2/2=1>>1 pound of blue fiber per pair.\nSo it takes 2*1=<<2*1=2>>2 bolts of blue fiber to take 3 bolts of white fiber.\nSo in total, it takes 2+1=<<2+1=3>>3 bolts of fabric.\n#### 3"
+        },
+        {
+          "gt": "70000",
+          "pred": "1500000",
+          "ok": false,
+          "text": "The house was bought for $80,000+$50,000=$<<80000+50000=1500000>>1,500,000\nSo he made a profit of $1,500,000-150,000=$<<1500000-1500000=1500000>>1,500,000\n#### 1500000"
+        },
+        {
+          "gt": "540",
+          "pred": "720",
+          "ok": false,
+          "text": "He runs 3*60=<<3*60=180>>180 meters a week\nSo he runs 180*3=<<180*3=720>>720 meters a week\n#### 720"
+        },
+        {
+          "gt": "20",
+          "pred": "275",
+          "ok": false,
+          "text": "In the morning, Wendi gives the chickens 15 cups of feed * 3 cups of feed per chicken = <<15*3=45>>45 cups of feed.\nIn the afternoon, she gives the chickens an additional 25 cups of feed * 20 chickens per cup = <<25*20=500>>500 cups of feed.\nIn the evening, sh"
+        }
+      ],
+      "sample_outputs_bon4": [
+        {
+          "gt": "18",
+          "pred_reranked": "196",
+          "ok": false,
+          "oracle_any": false,
+          "best_energy": 0.025,
+          "text": "Janet eats 3 x 3 = <<3*3=9>>9 eggs per day.\nShe makes $2 x 9 = $<<2*9=18>>18 for the eggs every day.\nShe makes $18 x 4 = $<<18*4=72>>72 for the ducks in total every day.\nShe makes $2 x 12 = $<<2*12=24>>24 for the ducks in total every day.\nShe makes $72 + $24 ="
+        },
+        {
+          "gt": "3",
+          "pred_reranked": "28",
+          "ok": false,
+          "oracle_any": true,
+          "best_energy": 0.0231,
+          "text": "The white fiber takes 2/2=<<2/2=1>>1 pound of blue fiber\nSo it takes 2*1=<<2*1=2>>2 pounds of white fiber\nSo it takes 2*7=<<2*7=14>>14 bolts of blue fiber\nSo in total it takes 14*2=<<14*2=28>>28 bolts\nItemTracker 28"
+        },
+        {
+          "gt": "70000",
+          "pred_reranked": "180000",
+          "ok": false,
+          "oracle_any": false,
+          "best_energy": 0.035,
+          "text": "The house was bought for $80,000+$50,000=$<<80000+50000=80000>>80,000\nSo the total profit was 80,000-50,000=$<<80000-50000=120000>>120,000\nSo his profit was 120,000-150,000=$<<120000-150000=180000>>180,000\nLCS 180000"
+        },
+        {
+          "gt": "540",
+          "pred_reranked": "1095",
+          "ok": false,
+          "oracle_any": true,
+          "best_energy": 0.0248,
+          "text": "He runs 3*60=<<3*60=180>>180 meters a week\nSo he runs 180*7=<<180*7=1095>>1095 meters a week\n#### 1095"
+        },
+        {
+          "gt": "20",
+          "pred_reranked": "40",
+          "ok": false,
+          "oracle_any": false,
+          "best_energy": 0.0335,
+          "text": "In the morning, Wendi provides the chickens 15 cups of feed * 3 = <<15*3=45>>45 cups of feed.\nIn the afternoon, she gives the chickens 25 cups of feed * 1/2 = <<25*1/2=25>>25 cups of feed.\nIn the afternoon, she gives the chickens 25 cups of feed * 20 chickens "
+        }
+      ]
+    }
+  },
+  "elapsed_sec": {
+    "local_p3_1_p3_2": 2955.8,
+    "remote_p3_3_p3_4": 1675.3
+  },
+  "peak_vram_gb": {
+    "local_p3_1_p3_2": 3.76,
+    "remote_p3_3_p3_4": 22.44
+  }
+}

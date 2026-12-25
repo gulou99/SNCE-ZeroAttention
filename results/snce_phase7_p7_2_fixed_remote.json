@@ -1,0 +1,79 @@
+{
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "phase": "Phase 7: Complete 5-Weakness Elimination Suite",
+  "exp_p7_2_dual_convergence_halting": {
+    "train_sec": 280.1,
+    "calibrated_th_e": 0.711978,
+    "calibrated_th_dz": 0.389417,
+    "fixed_k": {
+      "K=0": {
+        "easy_1_2hop": 50.0,
+        "id_3_4hop": 0.0,
+        "ood_5_6hop": 0.0
+      },
+      "K=2": {
+        "easy_1_2hop": 99.98,
+        "id_3_4hop": 50.0,
+        "ood_5_6hop": 0.0
+      },
+      "K=4": {
+        "easy_1_2hop": 99.96,
+        "id_3_4hop": 99.94,
+        "ood_5_6hop": 49.46
+      },
+      "K=6": {
+        "easy_1_2hop": 99.96,
+        "id_3_4hop": 99.94,
+        "ood_5_6hop": 98.71
+      },
+      "K=8": {
+        "easy_1_2hop": 99.96,
+        "id_3_4hop": 99.92,
+        "ood_5_6hop": 98.73
+      }
+    },
+    "single_energy_adaptive": {
+      "easy_1_2hop": {
+        "acc_pct": 73.96,
+        "avg_steps": 0.66
+      },
+      "id_3_4hop": {
+        "acc_pct": 9.17,
+        "avg_steps": 0.84
+      },
+      "ood_5_6hop": {
+        "acc_pct": 0.0,
+        "avg_steps": 0.54
+      }
+    },
+    "dual_fixed_point_adaptive": {
+      "easy_1_2hop": {
+        "acc_pct": 99.96,
+        "avg_steps": 1.5
+      },
+      "id_3_4hop": {
+        "acc_pct": 99.94,
+        "avg_steps": 3.5
+      },
+      "ood_5_6hop": {
+        "acc_pct": 98.69,
+        "avg_steps": 5.49
+      }
+    },
+    "strict_both_adaptive": {
+      "easy_1_2hop": {
+        "acc_pct": 99.96,
+        "avg_steps": 1.73
+      },
+      "id_3_4hop": {
+        "acc_pct": 99.94,
+        "avg_steps": 3.5
+      },
+      "ood_5_6hop": {
+        "acc_pct": 98.69,
+        "avg_steps": 5.49
+      }
+    }
+  },
+  "total_elapsed_sec": 286.5
+}

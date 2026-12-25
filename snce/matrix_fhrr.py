@@ -75,6 +75,8 @@ def chunked_delta_fhrr(
         torch.matmul(torch.matmul(torch.matmul(eye_C + X, eye_C + X2), eye_C + X4), eye_C + X8),
         eye_C + X16,
     )
+    if C > 64:
+        raise ValueError(f"chunk_size={C} exceeds supported max 64 for exact doubling.")
     if C > 32:
         X32 = torch.matmul(X16, X16)
         T = torch.matmul(T, eye_C + X32)
@@ -127,6 +129,10 @@ class MatrixFHRRMixer(nn.Module):
         self.v_norm = RMSNorm(self.head_dim)
         self.head_norm = RMSNorm(self.head_dim)
 
+        self.reset_gate_biases()
+
+    def reset_gate_biases(self) -> None:
+        """Preserve high-retention alpha (~0.97) and conservative beta (~0.19) gate biases."""
         nn.init.constant_(self.to_alpha.bias, 3.5)
         nn.init.constant_(self.to_beta.bias, -0.5)
 

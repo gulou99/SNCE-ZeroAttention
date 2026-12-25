@@ -1,0 +1,91 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "train_sec": 907.9,
+  "calibrated_log_valley_thresh": 0.583421,
+  "fixed_k": {
+    "K=0": {
+      "easy_1_2hop": {
+        "acc_pct": 50.0,
+        "mean_e": 0.3582
+      },
+      "id_3_4hop": {
+        "acc_pct": 0.0,
+        "mean_e": 0.4424
+      },
+      "ood_5_6hop": {
+        "acc_pct": 0.0,
+        "mean_e": 0.413
+      }
+    },
+    "K=2": {
+      "easy_1_2hop": {
+        "acc_pct": 100.0,
+        "mean_e": 0.2283
+      },
+      "id_3_4hop": {
+        "acc_pct": 50.0,
+        "mean_e": 0.4899
+      },
+      "ood_5_6hop": {
+        "acc_pct": 0.0,
+        "mean_e": 0.4865
+      }
+    },
+    "K=4": {
+      "easy_1_2hop": {
+        "acc_pct": 100.0,
+        "mean_e": 0.2201
+      },
+      "id_3_4hop": {
+        "acc_pct": 100.0,
+        "mean_e": 0.3797
+      },
+      "ood_5_6hop": {
+        "acc_pct": 49.98,
+        "mean_e": 0.4843
+      }
+    },
+    "K=6": {
+      "easy_1_2hop": {
+        "acc_pct": 100.0,
+        "mean_e": 0.2172
+      },
+      "id_3_4hop": {
+        "acc_pct": 100.0,
+        "mean_e": 0.3644
+      },
+      "ood_5_6hop": {
+        "acc_pct": 99.98,
+        "mean_e": 0.38
+      }
+    },
+    "K=8": {
+      "easy_1_2hop": {
+        "acc_pct": 100.0,
+        "mean_e": 0.2164
+      },
+      "id_3_4hop": {
+        "acc_pct": 100.0,
+        "mean_e": 0.3505
+      },
+      "ood_5_6hop": {
+        "acc_pct": 99.98,
+        "mean_e": 0.3639
+      }
+    }
+  },
+  "adaptive_pareto_maxK8": {
+    "easy_1_2hop": {
+      "acc_pct": 51.73,
+      "avg_steps": 0.03
+    },
+    "id_3_4hop": {
+      "acc_pct": 0.0,
+      "avg_steps": 0.14
+    },
+    "ood_5_6hop": {
+      "acc_pct": 0.0,
+      "avg_steps": 0.1
+    }
+  }
+}

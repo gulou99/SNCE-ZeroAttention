@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/gulou99/SNCE-ZeroAttention/actions/workflows/ci.yml"><img src="https://github.com/gulou99/SNCE-ZeroAttention/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/gulou99/SNCE-ZeroAttention/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-0f766e.svg" alt="Release v0.1.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b365d.svg" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT--NC-1b365d.svg" alt="MIT-NC License"></a>
   <a href="paper/SNCE_ZeroAttention_Paper.pdf"><img src="https://img.shields.io/badge/paper-PDF-c0392b.svg" alt="Paper PDF"></a>
   <a href="https://huggingface.co/gulou69/SNCE-ZeroAttention-10B-Chat"><img src="https://img.shields.io/badge/HuggingFace-10B_Weights-ffd21e.svg" alt="HuggingFace Weights"></a>
 </p>
@@ -15,7 +15,7 @@
   <a href="paper/SNCE_ZeroAttention_Paper.pdf">技术论文 (PDF)</a> &nbsp;&bull;&nbsp;
   <a href="https://huggingface.co/gulou69/SNCE-ZeroAttention-10B-Chat">HuggingFace 开源权重</a> &nbsp;&bull;&nbsp;
   <a href="results/">原始实测 JSON 日志</a> &nbsp;&bull;&nbsp;
-  <a href="LICENSE">MIT 协议</a>
+  <a href="LICENSE">MIT-NC 非商业协议</a>
 </p>
 
 **SNCE-ZeroAttention** 是一个完全从零构建、**100% 零自注意力（Zero-Attention）**的认知序列模型方案，针对当前 Transformer 与线性 RNN 的两个核心痛点给出架构级解法：
@@ -25,6 +25,8 @@
 ---
 
 ## 核心实测结果（单卡 NVIDIA RTX 6000 Ada）
+
+> **最新进展（Phase 1–7：`SNCE-JEPA` → `SNCE-FreeEnergy` → `SNCE-LiveEvolve` → 1.5B 双轨就绪）**：本项目已完整建成支持**边推理边在线学习**的统一自由能认知引擎，集成 **2D-Tiled Triton 大头维正交 `DeltaProduct`（`d_head=128` 最高提速 `57.69×`）**、**任意 $K$ 域 SIGReg+马氏距离隔离**、**自适应因果 EMA 流中途切换**、**双条件不动点 System 2 停机（`99.96%/99.94%/98.69%`，精准匹配 `1.50/3.50/5.49` 理论步数）**、**亚秒级 `InSessionFastWeightTTT`**、**零注意力 $O(1)$ `EpisodicSpanStore`（16K 首词 100% 大海捞针）**、**PRM-EMA 在线 RLVR**、**在线 SEAL 私有知识闭卷内化（`99.17% / 99.17%`）**、**KL 保护零回放睡眠巩固（`+0.64%` 漂移）** 以及 **1.452B / 1.335B 单卡 11.5 GB 零 NaN 双轨预训练管线**。完整技术报告见 [docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md](docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md)。
 
 ### 1. 零回放持续领域迁移（`WikiText-2 → TinyStories`，5 路受控消融）
 
@@ -89,6 +91,82 @@
 
 *注：强制指定 `force_bank=1` 时，SFT 后模型在全部 7 项指标上与底座小数点后两位完全一致（零权重漂移）。原始结果见 `results/snce_10b_zeroshot_results.json`。*
 
+### 5. Phase 1：`SNCE-JEPA`（$K=4$ 无格式标签持续学习、自适应因果 EMA 与 OOD 侦测）
+
+原始实测日志见 `results/snce_jepa_ablation_results.json`（4 个无格式标签真实英文域：`WikiText-2 → TinyStories → FineWeb-Edu → UltraChat-Plain`，每域仅 `8.4M` 隔离参数与 `2 KB` 锚点统计量）：
+
+- **SIGReg 锚点几何优化（`λ=0.05`）**：未见域零样本 PPL 降低 **7.4%–15.9%**（`TinyStories 3204.8 → 2694.3`、`FineWeb-Edu 5752.1 → 5328.6`、`UltraChat 4939.4 → 4487.5`），Layer-0 有效秩提升（`73.08 → 78.41`），非对角协方差 RMS 下降（`0.1697 → 0.1587`），取得 4 域无任务 ID 最低均值 PPL（`455.65`，旧 3 域遗忘倍率 `1.0682×`）。
+- **流中途无缝域切换（自适应因果 EMA vs. 全局前缀均值）**：在 512-token `WT2 → TinyStories` 拼接流中，自适应因果 EMA（`α=0.05`）将后半段 PPL 降低 **12.5×**（`1,096.48 → 87.71`），后半段路由精度由 `11.15%` 跃升至 **`86.08%`**，翻转延迟缩短 **17.4×**（`243 → 14 tokens`）；在全局均值永不翻转（`-1`）的 `FineWeb → UltraChat` 流中成功在 `67 tokens` 内完成翻转（`724.29 → 563.60`）。
+- **Chunk-JEPA Surprise 无监督 OOD 侦测**：零标签潜空间预测误差对未见域的侦测 **AUROC 达 0.9507**（FineWeb-Edu）、**0.8846**（UltraChat-Plain）与 **0.8447**（TinyStories）。
+- **动态路由归因 vs. 静态 Model Soup**：静态融合无法兼顾新旧域（`g1=0.50` 时 WT2 `319.23` / UltraChat `648.95`），而 Auto Fisher Gate 自动在 WT2 上分配 `g1=0.0366`（`270.18`）、在 UltraChat 上分配 `g1=0.9765`（`333.69`）。
+
+### 6. Phase 2 & 3（Route B）：`SNCE-FreeEnergy` — 正交 DeltaProduct、System 2 OOD 推理与 Pareto 停机
+
+1. **记忆表达突破（Exp 1 + P3-1，真 FP32 Chunkwise WY + 严格正交 Householder $b_{\max}=2.0$）**：
+   - **MQAR 全三档横扫（`d=192`, `~2.56M` 等参）**：`SNCE-DeltaProduct (n_h=2, 解耦 b/w)` 包揽全部三档第一——Easy **99.08%**、Medium **99.01%**、**Hard (`L=512, KV=32`) 98.48%**（相对原版 Matrix-FHRR `95.90%` **误差削减 63%**；RoPE Transformer 仅 `7.40%`）。
+   - **非阿贝尔 $S_3$ 群状态追踪（严格正交 $b_{\max}=2.0, |1-b|=1.0$，Train `L=16` → Zero-Shot OOD `L=32, 64, 128`）**：`SNCE-DeltaProduct (n_h=2)` 取得 **`L=16` 100.00%**、**2× OOD `L=32` 100.00%（零错误）**、**4× OOD `L=64` 94.33%**、**8× OOD `L=128` 48.07%**（对比原版 Matrix-FHRR `18.47% / 16.13% / 15.67%` 彻底解决长程衰减墙）。
+
+![DeltaProduct MQAR & Orthogonal S3](assets/fig_deltaproduct_s3_mqar.png)
+
+2. **System 2 自由能 Test-Time Scaling & Pareto 自适应停机（共享 $S_{L-1}$ 迭代重查询，零注意力、零 KV-Cache、零中间跳标签）**：
+
+| System 2 思考步数 `K` | Easy (1–2 hop) | ID Hard (3–4 hop) | **Zero-Shot OOD (5–6 hop)** | OOD 自由能 $E$ ↓ |
+| :--- | :---: | :---: | :---: | :---: |
+| `K = 0`（仅 System 1） | 50.0% | 0.0% | **0.0%** | `5.326` |
+| `K = 1` | **99.98%** | 0.0% | 0.0% | `0.125` |
+| `K = 2` | 99.98% | 50.0% | 0.0% | `0.071` |
+| `K = 3` | 99.98% | **100.0%** | 0.0% | `0.044` |
+| `K = 4` | 99.98% | 100.0% | **46.38%** | `0.026` |
+| `K = 6` | 99.98% | 100.0% | **95.40%** | `0.015` |
+| `K = 8` | 99.98% | 100.0% | **96.56%** | `0.014` |
+
+   - **对数谷值 Pareto 自适应停机（Exp P3-2）**：零跳数标签下，Easy (1–2 hop) 仅用 **`0.73` 步即达 `98.69%`**（相对 `K=4` 省算力 **81.8%**），Hard (3–4 hop) 自动分配 **`2.48` 步达 `98.27%`**（紧贴理论下界 `0.50 / 2.50` 步，较 Easy 自动多配 **3.4×** 算力）。
+
+![System 2 Scaling and Pareto Halting](assets/fig_system2_scaling_pareto.png)
+
+3. **Exp 3（高权重 SIGReg 扫频 + 零边界无监督自主建库，`results/snce_free_energy_results.json`）**：
+   - **SIGReg 最优甜点（`λ=0.5`）**：4 域无任务 ID 均值 PPL 降至 **525.97**（对比 `λ=0.0` 的 `531.05`），旧 3 域遗忘倍率降至 **`1.0877×`**，非对角协方差 RMS 下降 **19.1%**（`0.1614 → 0.1305`），Layer-0 有效秩提升 **+29.3%**（`82.50 → 106.67`）；过高权重 `λ=1.5` 虽将有效秩拉升至 `132.34`，但过度各向同性化会削弱相似文本域路由区分度（PPL `563.52`）。
+   - **零边界无监督自主新域发现（Exp 3B）**：在无任何人工任务边界的 4 域连续流上达成 **4/4 完美命中（100% 精确率 / 100% 召回率）**——域内 `wikitext2` **零误报**（`mahal_ratio=1.026`），未见域 `tinystories` / `fineweb_edu` / `ultrachat_plain` 分别仅用 **3 / 3 / 4 个 batch** 即自主建库（`mahal_ratio = 2.260 / 1.777 / 1.506`）。
+4. **Exp 4（SEAL 自由能抗噪自筛选 + 零真实样本回放睡眠巩固）**：
+   - **SEAL 自由能自筛选（Exp 4A，50/50 干净+幻觉噪声池）**：干净样本筛选纯度高达 **100.0%**（`1500/1500`，随机基线 `50.0%`），仅用一半数据与 74% 算力即取得 TinyStories Val PPL **`117.84`**，全面击败随机 50%（`142.64`，**−17.4%**）与全量 100% 噪声池（`124.41`，**−5.3%**）。
+   - **零真实样本回放睡眠巩固（Exp 4B，`0` 条真实旧数据，仅耗时 `24.8s`）**：仅凭 16 个通用单词头做梦生成伪回放并蒸馏回 Base Bank 0，使单底座（`force_domain=0`）在三新域上的 PPL 暴降 **−87.56%**（TinyStories `3456.2 → 430.0`）、**−65.31%**（FineWeb-Edu `4716.7 → 1636.4`）与 **−77.02%**（UltraChat `5486.3 → 1260.5`），同时 **Layer-0 锚点 100% 位级精确不变（`AnchorBitExact=True`）**，且自动路由模式下 3 个专域 PPL 全部进一步改善（`TS 92.74→91.91`、`FW 1044.4→1024.8`、`UC 776.0→765.1`；单 Bank 0 吸收 4 域后 WT2 存在 `+16.4%` 的容量分摊代价）。
+
+![Autonomous Continual Learning](assets/fig_jepa_autobank_seal_sleep.png)
+
+5. **Phase 3 实测突破（`results/snce_phase3_real_reasoning_results.json` — 滚动统计量 Auto-Bank + 真实 417M 10B 模型官方 GSM8K）**：
+   - **在线滚动充分统计量融合（Exp P3-3，`0` 存储旧文本）**：在 4/4 零边界自主触发后，对比 96-chunk 触发缓冲统计，`update_anchor_stats_online()` 将 4 域 Seq-End 路由精度由 `74.22%` 提升至 **`83.07%`（+8.85%）**，UltraChat 精度由 `17.71%` 跃升至 **`53.12%`（3.0×）**，4 域均值 PPL 由 `548.93` 降至 **`526.22`**（基本追平人工边界上限 `525.97`）。
+   - **真实 417M 10B-Token 模型零损升级与官方 `openai/gsm8k` 实测（Exp P3-4）**：将开源 `SNCE-ZeroAttention-10B-Chat` 零损升级为 `SNCE-FreeEnergy-10B-Reasoner`（冻结 Base Bank 0 / Chat Bank 1 / Layer-0，仅增训隔离 Math Bank 2 `134.35M` + `FreeEnergySystem2` `27.28M`）：
+     - **零遗忘**：Base Bank 0 WikiText-2 PPL **`45.95 → 45.95`（0.00 漂移）**，3 域自动路由 WT2 仅 `+0.08`（`45.98 → 46.06`），Chat Bank 1 **`10.18 → 10.18`**，`AnchorBitExact = True`。
+     - **官方 GSM8K 数学推理**：全量 1,319 题测试 PPL 暴降 **6.4×**（`20.28 → 3.17`）；$O(1)$ 零 KV-Cache 批量生成（200 题）Exact Match 提升 **14×**（`0.5% → 7.0%`），**Oracle Pass@4 达 `16.0%`**。
+     - **流畅算术幻觉侦测（全量 1,319 对）**：标量自由能 $E_\phi$ 达到 **0.9624 AUROC**（配对精度 **`99.92%`**，1318/1319），大幅超越标准 Token NLL（`0.8202`，**+0.1422 AUROC**）。
+
+![Phase 3 Rolling Auto-Bank & Real 417M 10B GSM8K](assets/fig_phase3_10b_gsm8k_rolling.png)
+
+6. **Phase 4 实测突破（`SNCE-LiveEvolve`，真实 417M 10B 模型边推理边学习双路闭环，`results/snce_phase4_live_evolve_results.json` & `results/snce_phase4b_live_evolve_v2_results.json`）**：
+   - **场景 A（KL 锚定解耦在线 RLVR 自我强化，未见官方 GSM8K 流，0 外部参考解）**：对照实测证明，无 KL 锚定的原始在线 RLVR 在小缓冲上发生策略坍缩（PPL `→ 4.87`，Greedy `4.5% → 1.0%`）；加入对冻结 Round-0 Bank 2 的 **Forward-KL 信赖域**（`β_KL=1.0`）并将负样本解耦至 `FreeEnergySystem2` 后，PPL 稳锁 **`3.18`**（Pad-Masked Auto-3Dom PPL 由 Phase 3 的 `14.37` 修复至 **`3.25`**），`Oracle@8` 抬升至 **`17.5%`**，On-Policy `E_φ AUROC` 连续单调上涨至 **`0.6228`**（配对精度 **`76.47%`**），自由能加权自洽投票 **`FE-Vote@8` 峰值达 `6.0%`**（超越 Majority Vote `4.5%` 与 Greedy `4.0%`），终轮纯 `E_Bo8` 达 **`4.0%`**。
+   - **场景 B（在线 SEAL 边聊边学全新私有知识，40 个 2027 虚构项目 / 120 条事实，严格闭卷零文档提示）**：在 50/50 流畅实体互换幻觉混合流上，在线 SEAL 过滤纯度达 **`95.83%`**，均衡 8-Epoch 流式巩固将闭卷回忆从 **`0.00% / 0.00%`**（学习前）与 **`52.50% / 49.17%`**（无过滤噪声）一举推至 **`99.17%` 精确 / `98.33%` 未见换句式**（强制 Bank 3），并在**不传域 ID 的 `Auto-4Dom` 全自动路由**下取得 **`99.17% / 99.17%`（119/120）**！
+   - **四域零遗忘与 Pad-Masked 自动路由**：同时跑完场景 A + B 后，`WT2 (Bank 0) = 45.95 → 45.95`、`UC (Bank 1) = 8.92 → 8.92`、`GSM8K (Bank 2) = 3.18 → 3.18` 全部 **`0.00` 遗忘**，4 域因果序列路由平均 **`91.15%`**（Private 2027 **`100.0%`**、GSM8K **`98.96%`**），且 **`AnchorBitExact = True`**。
+
+![Phase 4 SNCE-LiveEvolve Live Inference-While-Learning](assets/fig_phase4_live_evolve.png)
+
+7. **Phase 5 & 6 弱项优化全量实测（`results/snce_phase5_fast_wins_remote.json` & `results/snce_phase5_part2_remote.json`，RTX 6000 Ada）**：
+   - **P0-1 实体尾部惊奇度零边界自动发现**：按域校准 Top-15% 尾部惊奇度（`tail_q=0.15, z=2.5`），Held-Out 6 批 WT2/UltraChat **`0%` 误报**（`max z = +1.39`），2027 无填充英文简报流在 **Batch 2 最小延迟 100% 自动触发 Bank 3**（`tail_z = +2.86 / +2.82 / +2.81 / +2.67`）。
+   - **P0-2 Stop-Gradient 停机解耦**：单组权重下 Zero-Shot OOD 5–6 跳推理跃升至 **完美 `100.00%`**（`K=6/8`），自适应停机按深度严格单调分配算力（`Easy 0.81 → Hard 2.74 → OOD 3.78` 步）。
+   - **P0-3 过程级尖峰自由能 PRM + 衰减重放 + Polyak EMA（417M 10B GSM8K）**：`On-Policy ProcAUROC` 跃升至 **`0.6973`**（全 5 轮 5/5 胜序列均值能量），**消除 R4 回落**（终轮 **`ProcFE-Vote@8 = 6.50%`**，超 Phase 4b `2.50%` 达 **2.6×**，超 MajVote `6.0%`；`Oracle@8 = 21.0%`），PPL 稳锁 **`3.11 → 3.14`**（Auto-3Dom **`3.22`**），旧域 **`0.00` 漂移**。
+   - **KL 保护分层睡眠巩固（0 真实旧文本，`12.0s`）**：Base-0 WT2 漂移从 `+10.77%` **压缩 16.8× 至 `+0.64%`**，同时三新域 Base-0 PPL 骤降 `38.5%–53.2%`，`AnchorBitExact = True`。
+   - **P1-2 Triton SRAM 融合内核 & P1-1 双轨对比**：`DeltaProduct (n_h=2, d=512)` 端到端前反向提速 **`14.1×`（`L=1024`）至 `32.62×`（`L=8192`: `671.3 ms → 20.6 ms`）**（`fwd_diff = 2.44e-4`）；Ultra-Hard MQAR (`L=1024, KV=48`) 纯零注意力 **`92.72%`**、KDA `G=4` **`89.91%`**、`SNCE-Hybrid 3:1 MLA`（8.3% KV）**`85.65%`**，三轨全部 **`AnchorBitExact = True`**。
+
+![Phase 5 & Phase 6 Weakness Optimizations](assets/fig_phase5_phase6_optimizations.png)
+
+8. **Phase 7 五大残余短板全面闭合实测（`results/snce_phase7_all_weaknesses_remote.json`，RTX 6000 Ada）**：
+   - **Exp P7-1（2D Value-Tiled Triton `d_head=128 & 256`）**：`d_head=128`（`BDV=32, NT=4`, `fwd_diff=1.86e-4`）与 `d_head=256`（`BDV=16, NT=16`, `fwd_diff=1.14e-4`）全部 **0 SMEM OOM**；`d_head=128, n_h=2` 端到端前反向提速 **`11.69×`（1K）→ `18.59×`（4K）→ `57.69×`（8K: `2283.5 ms → 39.6 ms`）**。
+   - **Exp P7-2（双条件不动点收敛停机）**：不动点位移分离度达 **31.5×**（`dz_conv=0.064` vs `dz_move=2.015`）。严格仅在域内校准（零 OOD 偷看），单组 Stop-Gradient 权重同时达成 **Easy 1–2 跳 `99.96%`（`1.50` 步）**、**ID-Hard 3–4 跳 `99.94%`（`3.50` 步）**、**Zero-Shot OOD 5–6 跳 `98.69%`（`5.49` 步）**——精准对齐理论最优跳数 `1.50 / 3.50 / 5.50` 至小数点后两位！
+   - **Exp P7-3（417M 10B 亚秒级瞬时 Fast-Weight TTT）**：仅 `131.1K`（`0.03%` 参数）可清零快权重，**`150.4 ms`** 纯文档阅读即把 36 条 2027 私有事实闭卷 PPL 从 `559.17 → 132.51`（**`−76.3%`**），**`653.4 ms`** 自笔记 TTT 骤降至 **`27.60`**（**`−95.1%` / `20.3×`**），`reset()` 位级精确回退至 `559.17`，WT2/UC `0.00` 漂移且 **`AnchorBitExact = True`**。
+   - **Exp P7-4（4K / 8K / 16K 真实 WikiText-2 大海捞针与扩展）**：纯零注意力 417M（`0.0%` 逐字回忆）接入 $O(1)$ 惊奇度门控 `EpisodicSpanStore`（**依然 `0%` 自注意力**）后，4K/8K/16K 首词召回全部跃升至 **`100.0%`**，完整多 token 密钥 EM 达 **`88.89%`（4K）/ `77.78%`（8K & 16K）**（16K Prefill 仅 `288 ms`）；8L `d=512` 在 4K→16K 上 `SNCE-ZeroAttn`（`26.4→115.9 ms`）与 `SNCE-Hybrid 3:1 MLA`（`21.1→93.9 ms`）均保持严格线性扩展。
+   - **Exp P7-5（1.5B 原生双轨预训练单卡验证，60% Web + 20% Math + 20% Code）**：完整 24 层 `d=2048, H=16 (d_head=128)` 双轨架构单卡 48 GB 零 NaN 跑通：`SNCE-FreeEnergy-1.5B`（**1.452B**，24L DP）峰值显存仅 **`11.50 GB`**（`3,235 tok/s`，CE `11.25 → 8.86`）；`SNCE-Hybrid-1.5B`（**1.335B**，18L DP + 6L MLA，省 93.75% KV）仅 **`10.62 GB`**（`3,908 tok/s`，CE `11.20 → 9.16`）。
+
+![Phase 7 All 5 Weaknesses Closed](assets/fig_phase7_all_weaknesses_closed.png)
+
 ---
 
 ## 快速上手
@@ -101,43 +179,52 @@ pytest -v tests/
 
 ```python
 import torch
-from snce import SNCEMatrixModel, SNCESchemaIsoModel
+from snce import SNCEMatrixModel, SNCESchemaIsoModel, SNCEJEPAModel, SNCEFreeEnergyModel
 
 # 1. 纯零注意力 O(1) 递推生成（零 KV Cache）
 model = SNCEMatrixModel(vocab_size=50304, d_model=512, num_layers=8, num_heads=8)
 prompt_ids = [15496, 995]
 generated_ids = model.generate_recurrent(prompt_ids, max_new_tokens=32, temperature=0.7)
 
-# 2. 基于冻结 Layer-0 Fisher 门控的零回放持续迁移
-iso_model = SNCESchemaIsoModel(vocab_size=50304, d_model=512, num_layers=8, num_heads=8)
-# Phase 1: 使用 force_bank=1 训练，随后调用 iso_model.record_layer0_stats(d1_chunks, slot=1)
-# Phase 2: 调用 iso_model.record_layer0_stats(d2_chunks, slot=2) 与 iso_model.freeze_and_activate_phase2()
-#          关闭 aux_loss，仅用 force_bank=2 训练 Bank 2
-# 推理期: 直接调用 iso_model(x)（force_bank=None，严格因果且无需任务 ID）
+# 2. SNCE-FreeEnergy (Route B): DeltaProduct + 任意 K 域 EMA 隔离 + System 2 自由能推理
+fe_model = SNCEFreeEnergyModel(
+    vocab_size=50304, d_model=512, num_layers=8, num_heads=8,
+    num_householder=2, decoupled_gates=True, use_system2=True,
+)
+logits, info = fe_model(
+    torch.randint(0, 50304, (1, 32)),
+    think_steps=4, adaptive_halt=True, return_aux_dict=True,
+)
+gen_ids, meta = fe_model.generate_recurrent(prompt_ids, max_new_tokens=32, think_steps=4, adaptive_halt=True)
 ```
 
 ## 仓库目录结构
 
 ```text
 SNCE-ZeroAttention/
-├── snce/                 # 核心 PyTorch 模块（Matrix-FHRR、Fisher 图式隔离、完整模型）
-├── scripts/              # 预训练、全量 Zero-Shot 评测与 5 路消融复现脚本
-├── results/              # 全部原始实测 JSON 实验日志
-├── paper/                # 5 页 LaTeX 技术论文（PDF + .tex 源码 + 矢量图 + 绘图脚本）
+├── snce/                 # 核心模块（Matrix-FHRR、DeltaProduct+KDA、MLACausalAttention、2D-Tiled Triton 内核、JEPA/SIGReg、MultiDomainBank、FreeEnergySystem2、FastWeightTTT & EpisodicSpanStore、SEAL/Sleep、LiveEvolve）
+├── scripts/              # 预训练（含 1.5B 双轨）、零样本评测、SNCE-JEPA 消融、Route B 自由能验证、Phase 3–7 全量实测与远程 GPU 调度脚本
+├── docs/                 # 阶段技术报告（SNCE_FREE_ENERGY_TECHNICAL_REPORT.md）与架构对比/弱项优化路线图（SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md）
+├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–7 全量可复现）
+├── paper/                # LaTeX 技术论文（PDF + .tex 源码 + 7 张高清矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
 ├── examples/             # CPU/GPU 一键可跑通演示脚本
-├── tests/                # Pytest 并行/递推等价性与 Layer-0 不变性单测
+├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore 与零遗忘不变性单测（20 项全通）
 ├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档
-└── LICENSE               # MIT 开源协议（Copyright 2026 gulou）
+└── LICENSE               # MIT-NC 非商业开源协议（Copyright 2026 gulou）
 ```
 
-## 已知局限与后续方向
+## 开源协议（MIT-NC）
 
-- **窄维度高密度检索瓶颈**：在 `d=128` 条件下，MQAR Hard（`L=512, KV=32`）的 Matrix-FHRR 召回率跌至 `0.02%`，说明矩阵状态容量仍受限于 head 宽度。
-- **CLUTRR 域内/域外权衡**：纯零注意力 SNCE 在 10 跳 OOD 达到 Transformer 的 `9.0×`（`36.89%` vs. `4.10%`），但 2–4 跳域内精度偏低（`39.19%` vs. `95.50%`）。
-- **全参 SFT 对齐税与多域扩展**：5B Base 模型全参 SFT 后 WikiText-2 PPL 由 `45.19` 升至 `108.17`；将 `SNCE-SchemaIso v3` 直接用于 283M–1B+ 规模的 SFT 防遗忘以及扩展至 $K \gg 2$ 个连续领域是后续重点方向。
+本项目采用 **MIT 非商业许可协议（[MIT-NC](LICENSE)）**（Copyright © 2026 gulou）：
+- **允许**：免费用于学术研究、教学、评测及个人非商业用途的使用、复制、修改与再分发。
+- **限制**：未经版权持有人（`gulou`）事先书面许可或单独商业授权，禁止将本代码、模型权重或衍生作品用于任何商业用途（包括但不限于商业产品集成、收费 API / SaaS 服务或盈利性分发）。
+
+## 已闭合短板与唯一剩余前沿（50B–100B 多卡全量算力）
+
+Phase 5–7 已在 NVIDIA RTX 6000 Ada 上实测闭合全部 **10 项工程与算法短板**（`20/20` 单测全通、`AnchorBitExact = True`）。完整竞品对比与验收报告见 [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。目前唯一剩余前沿为投入多卡集群算力，使用已验证的 1.452B / 1.335B 双轨预训练管线跑满 50B–100B Web+Math+Code 语料以发布开源 1.5B 成品权重。
 
 ## 引用
 

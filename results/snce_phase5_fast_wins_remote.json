@@ -1,0 +1,242 @@
+{
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "phase": "Phase 5 & 6 Combined: Triton Kernel + Dual-Track Hybrid/KDA + KL-Sleep + PRM-EMA RLVR + Entity-Tail Discovery",
+  "exp_p6_1_triton_kernel": {
+    "triton_enabled": true,
+    "fwd_max_abs_diff": 0.00024412572383880615,
+    "bwd_max_abs_diff": 0.018861770629882812,
+    "end_to_end_deltaproduct_nh2_timings": {
+      "L=1024": {
+        "bs": 4,
+        "pytorch_ref": {
+          "fwd_bwd_ms": 83.67,
+          "peak_vram_mb": 695.5
+        },
+        "triton_fused": {
+          "fwd_bwd_ms": 5.92,
+          "peak_vram_mb": 648.0
+        },
+        "speedup_x": 14.13,
+        "vram_saving_pct": 6.8
+      },
+      "L=2048": {
+        "bs": 4,
+        "pytorch_ref": {
+          "fwd_bwd_ms": 169.88,
+          "peak_vram_mb": 1355.4
+        },
+        "triton_fused": {
+          "fwd_bwd_ms": 12.99,
+          "peak_vram_mb": 1259.7
+        },
+        "speedup_x": 13.08,
+        "vram_saving_pct": 7.1
+      },
+      "L=4096": {
+        "bs": 2,
+        "pytorch_ref": {
+          "fwd_bwd_ms": 336.26,
+          "peak_vram_mb": 1355.7
+        },
+        "triton_fused": {
+          "fwd_bwd_ms": 15.59,
+          "peak_vram_mb": 1259.4
+        },
+        "speedup_x": 21.57,
+        "vram_saving_pct": 7.1
+      },
+      "L=8192": {
+        "bs": 1,
+        "pytorch_ref": {
+          "fwd_bwd_ms": 671.34,
+          "peak_vram_mb": 1284.1
+        },
+        "triton_fused": {
+          "fwd_bwd_ms": 20.58,
+          "peak_vram_mb": 1219.3
+        },
+        "speedup_x": 32.62,
+        "vram_saving_pct": 5.0
+      }
+    }
+  },
+  "exp_p6_2_dual_track_recall": {
+    "zero_attn_scalar_g1": {
+      "params_m": 4.78,
+      "mqar_ultra_L1024_KV48_acc_pct": 92.72,
+      "train_sec": 392.7,
+      "kv_cache_footprint": "0% (O(1) Zero-KV)",
+      "anchor_bit_exact_after_bank1": true
+    },
+    "zero_attn_kda_g4": {
+      "params_m": 4.8,
+      "mqar_ultra_L1024_KV48_acc_pct": 89.91,
+      "train_sec": 827.9,
+      "kv_cache_footprint": "0% (O(1) Zero-KV)",
+      "anchor_bit_exact_after_bank1": true
+    },
+    "snce_hybrid_3to1_mla": {
+      "params_m": 4.5,
+      "mqar_ultra_L1024_KV48_acc_pct": 85.65,
+      "train_sec": 322.3,
+      "kv_cache_footprint": "8.3% of Std Transformer (3:1 x 3x MLA)",
+      "anchor_bit_exact_after_bank1": true
+    }
+  },
+  "exp_p5_2_decoupled_halting": {
+    "gpu": "NVIDIA RTX 6000 Ada Generation",
+    "train_sec": 268.1,
+    "calibrated_log_valley_thresh": 1.376768,
+    "fixed_k": {
+      "K=0": {
+        "easy_1_2hop": {
+          "acc_pct": 50.0,
+          "mean_e": 0.6196
+        },
+        "id_3_4hop": {
+          "acc_pct": 0.0,
+          "mean_e": 1.0423
+        },
+        "ood_5_6hop": {
+          "acc_pct": 0.0,
+          "mean_e": 0.8972
+        }
+      },
+      "K=2": {
+        "easy_1_2hop": {
+          "acc_pct": 100.0,
+          "mean_e": 0.2438
+        },
+        "id_3_4hop": {
+          "acc_pct": 50.0,
+          "mean_e": 1.0525
+        },
+        "ood_5_6hop": {
+          "acc_pct": 0.0,
+          "mean_e": 0.9788
+        }
+      },
+      "K=4": {
+        "easy_1_2hop": {
+          "acc_pct": 100.0,
+          "mean_e": 0.2296
+        },
+        "id_3_4hop": {
+          "acc_pct": 100.0,
+          "mean_e": 0.4254
+        },
+        "ood_5_6hop": {
+          "acc_pct": 50.0,
+          "mean_e": 0.9523
+        }
+      },
+      "K=6": {
+        "easy_1_2hop": {
+          "acc_pct": 99.98,
+          "mean_e": 0.2297
+        },
+        "id_3_4hop": {
+          "acc_pct": 100.0,
+          "mean_e": 0.3964
+        },
+        "ood_5_6hop": {
+          "acc_pct": 100.0,
+          "mean_e": 0.4216
+        }
+      },
+      "K=8": {
+        "easy_1_2hop": {
+          "acc_pct": 99.98,
+          "mean_e": 0.2372
+        },
+        "id_3_4hop": {
+          "acc_pct": 100.0,
+          "mean_e": 0.3801
+        },
+        "ood_5_6hop": {
+          "acc_pct": 100.0,
+          "mean_e": 0.3941
+        }
+      }
+    },
+    "adaptive_pareto_maxK8": {
+      "easy_1_2hop": {
+        "acc_pct": 52.85,
+        "avg_steps": 0.05
+      },
+      "id_3_4hop": {
+        "acc_pct": 7.0,
+        "avg_steps": 0.53
+      },
+      "ood_5_6hop": {
+        "acc_pct": 0.88,
+        "avg_steps": 0.36
+      }
+    }
+  },
+  "exp_p5_1_kl_guarded_sleep": {
+    "pre_sleep_base_ppls": {
+      "wikitext2": 1101.23,
+      "tinystories": 4271.15,
+      "fineweb_edu": 6948.85,
+      "ultrachat_plain": 7230.47
+    },
+    "pre_sleep_auto_ppls": {
+      "wikitext2": 1240.61,
+      "tinystories": 439.19,
+      "fineweb_edu": 2420.54,
+      "ultrachat_plain": 1847.11
+    },
+    "vanilla_sleep": {
+      "stats": {
+        "sleep_steps": 180,
+        "trainable_sleep_params_m": 6.32,
+        "avg_kl_loss": 0.1483,
+        "avg_latent_loss": 0.2459
+      },
+      "sec": 9.9,
+      "wt2_base_delta_pct": 10.77,
+      "base_ppls": {
+        "wikitext2": 1219.79,
+        "tinystories": 970.99,
+        "fineweb_edu": 2873.35,
+        "ultrachat_plain": 2324.12
+      },
+      "auto_ppls": {
+        "wikitext2": 1354.43,
+        "tinystories": 433.7,
+        "fineweb_edu": 2397.42,
+        "ultrachat_plain": 1795.12
+      },
+      "anchor_bit_exact": true
+    },
+    "kl_guarded_hierarchical_sleep": {
+      "stats": {
+        "sleep_steps": 220,
+        "trainable_sleep_params_m": 6.97,
+        "avg_kl_loss": 0.2108,
+        "avg_latent_loss": 0.2251
+      },
+      "sec": 12.0,
+      "wt2_base_delta_pct": 0.64,
+      "specialist_base_deltas_pct": {
+        "tinystories": -53.17,
+        "fineweb_edu": -38.45,
+        "ultrachat_plain": -49.68
+      },
+      "base_ppls": {
+        "wikitext2": 1108.31,
+        "tinystories": 2000.28,
+        "fineweb_edu": 4276.96,
+        "ultrachat_plain": 3638.55
+      },
+      "auto_ppls": {
+        "wikitext2": 1278.44,
+        "tinystories": 439.49,
+        "fineweb_edu": 2421.22,
+        "ultrachat_plain": 1817.15
+      },
+      "anchor_bit_exact": true
+    }
+  }
+}

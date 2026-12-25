@@ -1,0 +1,346 @@
+{
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "phase": "Phase 4b: SNCE-LiveEvolve v2 (KL-Anchored RLVR + Friston Discovery + Balanced SEAL)",
+  "pre_evolve_baseline": {
+    "wt2_bank0_ppl": 45.95,
+    "uc_bank1_ppl": 8.92
+  },
+  "scenario_a_v2_kl_rlvr": {
+    "cold_start_sec": 351.7,
+    "round_logs": [
+      {
+        "round": 1,
+        "unseen_solved_count": 66,
+        "unseen_pass_at_8_pct": 16.5,
+        "new_pairs_harvested": 79,
+        "buffer_total_pairs": 79,
+        "gen_sec": 175.3,
+        "update_stats": {
+          "pairs_used": 79,
+          "steps": 10,
+          "avg_pos_ce": 0.4807,
+          "avg_dpo_loss": 0.0,
+          "avg_kl_loss": 0.011,
+          "avg_energy_loss": 0.8567
+        }
+      },
+      {
+        "round": 2,
+        "unseen_solved_count": 58,
+        "unseen_pass_at_8_pct": 14.5,
+        "new_pairs_harvested": 73,
+        "buffer_total_pairs": 152,
+        "gen_sec": 177.7,
+        "update_stats": {
+          "pairs_used": 152,
+          "steps": 19,
+          "avg_pos_ce": 0.3963,
+          "avg_dpo_loss": 0.0,
+          "avg_kl_loss": 0.0463,
+          "avg_energy_loss": 0.8545
+        }
+      },
+      {
+        "round": 3,
+        "unseen_solved_count": 57,
+        "unseen_pass_at_8_pct": 14.25,
+        "new_pairs_harvested": 70,
+        "buffer_total_pairs": 222,
+        "gen_sec": 188.3,
+        "update_stats": {
+          "pairs_used": 222,
+          "steps": 28,
+          "avg_pos_ce": 0.3563,
+          "avg_dpo_loss": 0.0,
+          "avg_kl_loss": 0.0581,
+          "avg_energy_loss": 0.857
+        }
+      },
+      {
+        "round": 4,
+        "unseen_solved_count": 60,
+        "unseen_pass_at_8_pct": 15.0,
+        "new_pairs_harvested": 77,
+        "buffer_total_pairs": 299,
+        "gen_sec": 179.6,
+        "update_stats": {
+          "pairs_used": 299,
+          "steps": 38,
+          "avg_pos_ce": 0.3262,
+          "avg_dpo_loss": 0.0,
+          "avg_kl_loss": 0.057,
+          "avg_energy_loss": 0.8578
+        }
+      }
+    ],
+    "heldout_evolution_history": [
+      {
+        "round": "Round_0",
+        "gsm8k_bank2_ppl": 3.12,
+        "greedy_em_pct": 3.5,
+        "free_energy_bon8_em_pct": 3.0,
+        "fe_weighted_vote8_em_pct": 4.5,
+        "majority_vote8_em_pct": 4.0,
+        "nll_bon8_em_pct": 2.0,
+        "oracle_pass_at_8_pct": 16.0,
+        "on_policy_mixed_questions": 32,
+        "on_policy_energy_auroc": 0.5625,
+        "on_policy_energy_pair_acc_pct": 65.62,
+        "on_policy_nll_auroc": 0.5078,
+        "on_policy_nll_pair_acc_pct": 46.88,
+        "eval_sec": 109.8
+      },
+      {
+        "round": "Round_1",
+        "gsm8k_bank2_ppl": 3.18,
+        "greedy_em_pct": 3.5,
+        "free_energy_bon8_em_pct": 3.5,
+        "fe_weighted_vote8_em_pct": 3.5,
+        "majority_vote8_em_pct": 4.5,
+        "nll_bon8_em_pct": 3.5,
+        "oracle_pass_at_8_pct": 15.5,
+        "on_policy_mixed_questions": 31,
+        "on_policy_energy_auroc": 0.5754,
+        "on_policy_energy_pair_acc_pct": 64.52,
+        "on_policy_nll_auroc": 0.514,
+        "on_policy_nll_pair_acc_pct": 61.29,
+        "eval_sec": 112.0
+      },
+      {
+        "round": "Round_2",
+        "gsm8k_bank2_ppl": 3.19,
+        "greedy_em_pct": 3.0,
+        "free_energy_bon8_em_pct": 4.0,
+        "fe_weighted_vote8_em_pct": 4.0,
+        "majority_vote8_em_pct": 3.5,
+        "nll_bon8_em_pct": 3.0,
+        "oracle_pass_at_8_pct": 17.5,
+        "on_policy_mixed_questions": 35,
+        "on_policy_energy_auroc": 0.6041,
+        "on_policy_energy_pair_acc_pct": 68.57,
+        "on_policy_nll_auroc": 0.5796,
+        "on_policy_nll_pair_acc_pct": 71.43,
+        "eval_sec": 111.3
+      },
+      {
+        "round": "Round_3",
+        "gsm8k_bank2_ppl": 3.18,
+        "greedy_em_pct": 4.0,
+        "free_energy_bon8_em_pct": 2.5,
+        "fe_weighted_vote8_em_pct": 6.0,
+        "majority_vote8_em_pct": 4.5,
+        "nll_bon8_em_pct": 4.0,
+        "oracle_pass_at_8_pct": 17.0,
+        "on_policy_mixed_questions": 34,
+        "on_policy_energy_auroc": 0.6228,
+        "on_policy_energy_pair_acc_pct": 76.47,
+        "on_policy_nll_auroc": 0.5917,
+        "on_policy_nll_pair_acc_pct": 64.71,
+        "eval_sec": 111.6
+      },
+      {
+        "round": "Round_4",
+        "gsm8k_bank2_ppl": 3.18,
+        "greedy_em_pct": 2.5,
+        "free_energy_bon8_em_pct": 4.0,
+        "fe_weighted_vote8_em_pct": 2.5,
+        "majority_vote8_em_pct": 2.0,
+        "nll_bon8_em_pct": 3.0,
+        "oracle_pass_at_8_pct": 16.0,
+        "on_policy_mixed_questions": 32,
+        "on_policy_energy_auroc": 0.5889,
+        "on_policy_energy_pair_acc_pct": 65.62,
+        "on_policy_nll_auroc": 0.5469,
+        "on_policy_nll_pair_acc_pct": 56.25,
+        "eval_sec": 112.4
+      }
+    ],
+    "final_gsm8k_bank2_ppl": 3.18,
+    "final_gsm8k_padmasked_auto3_ppl": 3.25,
+    "post_wt2_bank0_ppl": 45.95,
+    "post_uc_bank1_ppl": 8.92
+  },
+  "scenario_b_v2_friston_seal": {
+    "auto_discovery_friston": {
+      "calibration": {
+        "energy_mean": 0.5937,
+        "energy_std": 0.02,
+        "mahal_mean": 0.0544,
+        "mahal_std": 0.05,
+        "nll_mean": 3.4616,
+        "nll_std": 1.1274
+      },
+      "id_false_positive": false,
+      "private_domain_triggered_batch": -1,
+      "private_last_obs": {
+        "energy": 0.6276,
+        "energy_z": 1.69,
+        "mahal_ratio": 0.869,
+        "streak": 0,
+        "triggered": false,
+        "surprisal_nll": 4.0105,
+        "surprisal_z": 0.49
+      }
+    },
+    "seal_context_filter": {
+      "total_candidates": 480,
+      "kept_candidates": 240,
+      "mean_grounded_nll_all": 4.4591,
+      "mean_grounded_nll_kept": 2.2645,
+      "clean_purity_pct": 95.83
+    },
+    "seal_streaming_progression": [
+      {
+        "projects_seen": 10,
+        "update_stats": {
+          "samples": 60,
+          "steps": 32,
+          "avg_loss": 0.6967
+        },
+        "exact_closed_book_em_pct": 25.0,
+        "exact_closed_book_ppl": 103.77,
+        "paraphrased_closed_book_em_pct": 25.0,
+        "paraphrased_closed_book_ppl": 107.26
+      },
+      {
+        "projects_seen": 20,
+        "update_stats": {
+          "samples": 120,
+          "steps": 64,
+          "avg_loss": 0.3465
+        },
+        "exact_closed_book_em_pct": 48.33,
+        "exact_closed_book_ppl": 22.54,
+        "paraphrased_closed_book_em_pct": 49.17,
+        "paraphrased_closed_book_ppl": 22.49
+      },
+      {
+        "projects_seen": 30,
+        "update_stats": {
+          "samples": 180,
+          "steps": 96,
+          "avg_loss": 0.2325
+        },
+        "exact_closed_book_em_pct": 74.17,
+        "exact_closed_book_ppl": 4.96,
+        "paraphrased_closed_book_em_pct": 74.17,
+        "paraphrased_closed_book_ppl": 4.89
+      },
+      {
+        "projects_seen": 40,
+        "update_stats": {
+          "samples": 240,
+          "steps": 120,
+          "avg_loss": 0.1846
+        },
+        "exact_closed_book_em_pct": 99.17,
+        "exact_closed_book_ppl": 1.0,
+        "paraphrased_closed_book_em_pct": 98.33,
+        "paraphrased_closed_book_ppl": 1.01
+      }
+    ],
+    "seal_final_bank3_closed_book": {
+      "exact_closed_book_em_pct": 99.17,
+      "exact_closed_book_ppl": 1.0,
+      "paraphrased_closed_book_em_pct": 98.33,
+      "paraphrased_closed_book_ppl": 1.01,
+      "sample_paraphrased": [
+        {
+          "gt": "Dr. Kaelen Vorn",
+          "pred": "Dr. Kaelen Vorn",
+          "ok": true
+        },
+        {
+          "gt": "Zephyria Station",
+          "pred": "Zephyria Station",
+          "ok": true
+        },
+        {
+          "gt": "AD-200",
+          "pred": "AD-200",
+          "ok": true
+        },
+        {
+          "gt": "Dr. Seraphina Kovacs",
+          "pred": "Dr. Seraphina Kovacs",
+          "ok": true
+        },
+        {
+          "gt": "New Geneva Vault",
+          "pred": "New Geneva Vault",
+          "ok": true
+        },
+        {
+          "gt": "BK-217",
+          "pred": "BK-217",
+          "ok": true
+        }
+      ]
+    },
+    "seal_final_auto4_closed_book": {
+      "exact_closed_book_em_pct": 99.17,
+      "exact_closed_book_ppl": 1.0,
+      "paraphrased_closed_book_em_pct": 99.17,
+      "paraphrased_closed_book_ppl": 1.01,
+      "sample_paraphrased": [
+        {
+          "gt": "Dr. Kaelen Vorn",
+          "pred": "Dr. Kaelen Vorn",
+          "ok": true
+        },
+        {
+          "gt": "Zephyria Station",
+          "pred": "Zephyria Station",
+          "ok": true
+        },
+        {
+          "gt": "AD-200",
+          "pred": "AD-200",
+          "ok": true
+        },
+        {
+          "gt": "Dr. Seraphina Kovacs",
+          "pred": "Dr. Seraphina Kovacs",
+          "ok": true
+        },
+        {
+          "gt": "New Geneva Vault",
+          "pred": "New Geneva Vault",
+          "ok": true
+        },
+        {
+          "gt": "BK-217",
+          "pred": "BK-217",
+          "ok": true
+        }
+      ]
+    },
+    "zero_forgetting_4domain": {
+      "wt2_bank0_ppl": 45.95,
+      "uc_bank1_ppl": 8.92,
+      "pre_gsm8k_bank2_ppl": 3.18,
+      "post_gsm8k_bank2_ppl": 3.18,
+      "routing_4domain_padmasked": {
+        "wikitext2": {
+          "tok_acc_pct": 83.13,
+          "seq_acc_pct": 91.67
+        },
+        "ultrachat_plain": {
+          "tok_acc_pct": 61.64,
+          "seq_acc_pct": 73.96
+        },
+        "gsm8k": {
+          "tok_acc_pct": 84.12,
+          "seq_acc_pct": 98.96
+        },
+        "private_2027": {
+          "tok_acc_pct": 100.0,
+          "seq_acc_pct": 100.0
+        }
+      }
+    }
+  },
+  "anchor_bit_exact_after_both_live_loops": true,
+  "total_elapsed_sec": 2270.5,
+  "peak_vram_gb": 22.35
+}
