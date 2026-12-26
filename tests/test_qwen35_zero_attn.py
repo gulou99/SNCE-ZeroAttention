@@ -122,8 +122,11 @@ def test_exact_match_official_hf_qwen35_attention():
     snce_attn.load_state_dict(hf_attn.state_dict(), strict=True)
 
     x = torch.randn(2, 29, 256)
-    pos_ids = torch.arange(29).unsqueeze(0).expand(2, -1)
-    cos_sin = rotary(x, pos_ids)
+    pos_3d = torch.arange(29).view(1, 1, -1).expand(3, 2, -1)
+    try:
+        cos_sin = rotary(x, pos_3d)
+    except Exception:
+        cos_sin = rotary(x, torch.arange(29).unsqueeze(0).expand(2, -1))
     # Build causal mask for HF eager attention
     causal_mask = torch.triu(torch.full((1, 1, 29, 29), float("-inf")), diagonal=1)
     with torch.no_grad():
