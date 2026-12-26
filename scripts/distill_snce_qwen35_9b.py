@@ -690,9 +690,12 @@ def export_dual_package(
                 return (mod.base.weight.detach().float() + (mod.lora_b.detach().float() @ mod.lora_a.detach().float()) * mod.scaling).to(torch.bfloat16)
             return mod.weight.detach().to(torch.bfloat16)
 
-        # Quantize lm_head + all 32 layers' large linears (in_proj_qkv, in_proj_z, out_proj, gate/up/down)
-        lm_w = _merged_w(model.lm_head)
+        # Quantize lm_head on CPU (avoids +8 GB FP32 spike during mid-training milestone export!)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        lm_w = _merged_w(model.lm_head).cpu()
         w_u8, sz = quantize_weight_group_int4(lm_w, group_size=128)
+        del lm_w
         w4_t["lm_head.w_u8"] = w_u8.cpu().contiguous()
         w4_t["lm_head.scales_and_zeros"] = sz.cpu().to(torch.bfloat16).contiguous()
         quant_names.append("lm_head")
@@ -1224,7 +1227,7 @@ def main() -> None:
         dtype=torch.bfloat16,
         attach_teacher_attn=True,
         warm_start_replaced=True,
-        chunk_size=64,
+        chunk_size=32,
         use_triton=True,
         base_teacher=args.teacher_id,
     )

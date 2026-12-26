@@ -240,10 +240,12 @@ if HAS_TRITON:
             tl.store(dsi_ptrs, dS)
 
 
-def _select_bdv_tile(dv: int, dk: int) -> int:
-    """Pick largest power-of-2 value tile BDV <= dv such that BDV * DK <= 4096 (always fits <= 48 KB SMEM)."""
+def _select_bdv_tile(dv: int, dk: int, c: int = 16) -> int:
+    """Pick largest power-of-2 value tile BDV <= dv that stays strictly below 101 KB SMEM in BOTH fwd & bwd."""
     bdv = min(dv, 64)
-    while bdv > 16 and (bdv * dk > 4096):
+    # In backward, SMEM holds (C, DK), (C, BDV), (BDV, DK) tiles; keep total working set small!
+    max_s_elems = 2048 if (c >= 32 and dk >= 128) else 4096
+    while bdv > 16 and (bdv * dk > max_s_elems):
         bdv //= 2
     return bdv
 
@@ -263,7 +265,7 @@ class _TritonChunkStateRecurrence(torch.autograd.Function):
         B, H, NC, C, DK = k_c.shape
         DV = U_c.size(-1)
         BH = B * H
-        BDV = _select_bdv_tile(DV, DK)
+        BDV = _select_bdv_tile(DV, DK, C)
         NT = DV // BDV
         has_init = S_init is not None
 
@@ -362,7 +364,7 @@ def fused_chunk_state_recurrence(
         triton_available(k_c.device)
         and is_pow2(C) and is_pow2(DV) and is_pow2(DK)
         and 16 <= C <= 64 and 16 <= DV <= 256 and 16 <= DK <= 256
-        and (_select_bdv_tile(DV, DK) * DK <= 4096)
+        and (_select_bdv_tile(DV, DK, C) * DK <= 4096)
     ):
         return _TritonChunkStateRecurrence.apply(k_c, U_c, Wg_c, g, S_init)
 

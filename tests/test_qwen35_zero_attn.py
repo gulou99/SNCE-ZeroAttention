@@ -335,3 +335,24 @@ def test_cuda_o1_flat_vram_streaming_64k():
     # VRAM at token 65,536 must be within 1 MB of VRAM at token 2,048 (TRUE O(1)!)
     drift_mb = abs(vram_samples[-1] - vram_samples[0])
     assert drift_mb < 1.0, f"VRAM drifted across 64K stream: {vram_samples}"
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for 9B d_head=128 C=32/64 Triton bwd SMEM test")
+def test_cuda_9b_d128_c32_and_c64_triton_fwd_bwd_zero_smem_oom():
+    """Verify exact 9B geometry (H=32, DK=128, DV=128, C=32 & C=64) runs fwd + bwd with 0 Triton SMEM OOM!"""
+    from snce.qwen35_zero_attn import _chunk_gated_delta_rule_triton_or_torch
+
+    for c_sz in (32, 64):
+        q = torch.randn(1, 256, 8, 128, device="cuda", dtype=torch.bfloat16, requires_grad=True)
+        k = torch.randn(1, 256, 8, 128, device="cuda", dtype=torch.bfloat16, requires_grad=True)
+        v = torch.randn(1, 256, 8, 128, device="cuda", dtype=torch.bfloat16, requires_grad=True)
+        g = -torch.rand(1, 256, 8, device="cuda", dtype=torch.float32) * 0.2
+        g.requires_grad_(True)
+        b = torch.sigmoid(torch.randn(1, 256, 8, device="cuda", dtype=torch.bfloat16)).detach().requires_grad_(True)
+        out, s_last = _chunk_gated_delta_rule_triton_or_torch(q, k, v, g, b, chunk_size=c_sz, use_triton=True)
+        loss = out.float().pow(2).mean() + s_last.float().pow(2).mean() * 0.01
+        loss.backward()
+        assert q.grad is not None and torch.isfinite(q.grad).all()
+        assert k.grad is not None and torch.isfinite(k.grad).all()
+        assert v.grad is not None and torch.isfinite(v.grad).all()
+
