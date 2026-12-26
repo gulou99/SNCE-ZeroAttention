@@ -66,8 +66,9 @@ def _tiny_cfg(**overrides) -> SNCEQwen35Config:
 
 def test_exact_match_official_hf_qwen35_gated_deltanet():
     """Verify our `Qwen35GatedDeltaNet` matches HuggingFace's official `Qwen3_5GatedDeltaNet` bit-for-bit."""
+    hf_mod_pkg = pytest.importorskip("transformers.models.qwen3_5.modeling_qwen3_5")
     from transformers import Qwen3_5TextConfig
-    from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5GatedDeltaNet
+    Qwen3_5GatedDeltaNet = hf_mod_pkg.Qwen3_5GatedDeltaNet
 
     torch.manual_seed(42)
     hf_cfg = Qwen3_5TextConfig(
@@ -97,8 +98,10 @@ def test_exact_match_official_hf_qwen35_gated_deltanet():
 
 def test_exact_match_official_hf_qwen35_attention():
     """Verify our frozen `Qwen35TeacherAttention` matches HuggingFace `Qwen3_5Attention` (partial RoPE + gate)."""
+    hf_mod_pkg = pytest.importorskip("transformers.models.qwen3_5.modeling_qwen3_5")
     from transformers import Qwen3_5TextConfig
-    from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5Attention, Qwen3_5TextRotaryEmbedding
+    Qwen3_5Attention = hf_mod_pkg.Qwen3_5Attention
+    Qwen3_5TextRotaryEmbedding = hf_mod_pkg.Qwen3_5TextRotaryEmbedding
 
     torch.manual_seed(7)
     hf_cfg = Qwen3_5TextConfig(
