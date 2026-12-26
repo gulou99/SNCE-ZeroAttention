@@ -16,7 +16,7 @@ When Triton is unavailable (CPU or Windows), falls back bit-equivalently to true
 
 from __future__ import annotations
 
-from typing import Tuple
+from typing import Optional, Tuple
 
 import torch
 
@@ -46,24 +46,35 @@ if HAS_TRITON:
         S_bef_ptr,     # (BH, NC, DV, DK) fp32 output
         S_last_ptr,    # (BH, DV, DK) fp32 output
         U_out_ptr,     # (BH, NC, C, DV) fp32 output
+        S_init_ptr,    # (BH, DV, DK) fp32 optional initial state
         NC,
         C: tl.constexpr,
         BDV: tl.constexpr,
         DK: tl.constexpr,
+        HAS_INIT: tl.constexpr,
         stride_k_bh, stride_k_nc, stride_k_c, stride_k_d,
         stride_u_bh, stride_u_nc, stride_u_c, stride_u_d,
         stride_g_bh, stride_g_nc, stride_g_c,
         stride_sb_bh, stride_sb_nc, stride_sb_dv, stride_sb_dk,
         stride_sl_bh, stride_sl_dv, stride_sl_dk,
     ):
-        """2D Value-Tiled SRAM-resident inter-chunk forward recurrence (supports d_head up to 256!)."""
+        """2D Value-Tiled SRAM-resident inter-chunk forward recurrence (supports d_head up to 256 & streaming S_init!)."""
         bh = tl.program_id(0)
         tv = tl.program_id(1)
         offs_c = tl.arange(0, C)
         offs_dv = tv * BDV + tl.arange(0, BDV)
         offs_dk = tl.arange(0, DK)
 
-        S = tl.zeros((BDV, DK), dtype=tl.float32)
+        if HAS_INIT:
+            si_ptrs = (
+                S_init_ptr
+                + bh * stride_sl_bh
+                + offs_dv[:, None] * stride_sl_dv
+                + offs_dk[None, :] * stride_sl_dk
+            )
+            S = tl.load(si_ptrs)
+        else:
+            S = tl.zeros((BDV, DK), dtype=tl.float32)
 
         for nc in range(0, NC):
             sb_ptrs = (
@@ -118,10 +129,12 @@ if HAS_TRITON:
         dU_raw_ptr,      # (BH, NC, C, DV) exact full grad wrt U_c
         dWG_part_ptr,    # (BH, NT, NC, C, DK) deterministic partial grad wrt Wg_c
         dG_part_ptr,     # (BH, NT, NC, C) deterministic partial grad wrt g
+        dS_init_ptr,     # (BH, DV, DK) optional grad wrt S_init
         NC,
         C: tl.constexpr,
         BDV: tl.constexpr,
         DK: tl.constexpr,
+        HAS_INIT: tl.constexpr,
         stride_k_bh, stride_k_nc, stride_k_c, stride_k_d,
         stride_u_bh, stride_u_nc, stride_u_c, stride_u_d,
         stride_g_bh, stride_g_nc, stride_g_c,
@@ -217,6 +230,15 @@ if HAS_TRITON:
             # dS = dS_bef_in + exp_gl * dS - dU_tot^T @ wg_i : (BDV, C) @ (C, DK) -> (BDV, DK)
             dS = dS_bef_in + exp_gl * dS - tl.dot(tl.trans(dU_tot), wg_i, allow_tf32=False)
 
+        if HAS_INIT:
+            dsi_ptrs = (
+                dS_init_ptr
+                + bh * stride_sl_bh
+                + offs_dv[:, None] * stride_sl_dv
+                + offs_dk[None, :] * stride_sl_dk
+            )
+            tl.store(dsi_ptrs, dS)
+
 
 def _select_bdv_tile(dv: int, dk: int) -> int:
     """Pick largest power-of-2 value tile BDV <= dv such that BDV * DK <= 4096 (always fits <= 48 KB SMEM)."""
@@ -230,12 +252,20 @@ class _TritonChunkStateRecurrence(torch.autograd.Function):
     """Autograd wrapper around the 2D-Tiled SRAM-fused Triton chunk state recurrence (fwd + exact bwd)."""
 
     @staticmethod
-    def forward(ctx, k_c: torch.Tensor, U_c: torch.Tensor, Wg_c: torch.Tensor, g: torch.Tensor):
+    def forward(
+        ctx,
+        k_c: torch.Tensor,
+        U_c: torch.Tensor,
+        Wg_c: torch.Tensor,
+        g: torch.Tensor,
+        S_init: Optional[torch.Tensor] = None,
+    ):
         B, H, NC, C, DK = k_c.shape
         DV = U_c.size(-1)
         BH = B * H
         BDV = _select_bdv_tile(DV, DK)
         NT = DV // BDV
+        has_init = S_init is not None
 
         k_flat = k_c.contiguous().view(BH, NC, C, DK)
         u_flat = U_c.contiguous().view(BH, NC, C, DV)
@@ -245,11 +275,12 @@ class _TritonChunkStateRecurrence(torch.autograd.Function):
         S_bef = torch.empty((BH, NC, DV, DK), device=k_c.device, dtype=torch.float32)
         S_last = torch.empty((BH, DV, DK), device=k_c.device, dtype=torch.float32)
         u_saved = torch.empty((BH, NC, C, DV), device=k_c.device, dtype=torch.float32)
+        S_init_flat = S_init.contiguous().to(torch.float32).view(BH, DV, DK) if has_init else S_last
 
         fwd_stages = 2 if (DK <= 128) else 1
         _chunk_state_recurrence_tiled_fwd_kernel[(BH, NT)](
-            k_flat, u_flat, wg_flat, g_flat, S_bef, S_last, u_saved,
-            NC, C=C, BDV=BDV, DK=DK,
+            k_flat, u_flat, wg_flat, g_flat, S_bef, S_last, u_saved, S_init_flat,
+            NC, C=C, BDV=BDV, DK=DK, HAS_INIT=has_init,
             stride_k_bh=k_flat.stride(0), stride_k_nc=k_flat.stride(1), stride_k_c=k_flat.stride(2), stride_k_d=k_flat.stride(3),
             stride_u_bh=u_flat.stride(0), stride_u_nc=u_flat.stride(1), stride_u_c=u_flat.stride(2), stride_u_d=u_flat.stride(3),
             stride_g_bh=g_flat.stride(0), stride_g_nc=g_flat.stride(1), stride_g_c=g_flat.stride(2),
@@ -258,13 +289,13 @@ class _TritonChunkStateRecurrence(torch.autograd.Function):
             num_stages=fwd_stages,
         )
         ctx.save_for_backward(k_flat, wg_flat, g_flat, S_bef, u_saved)
-        ctx.meta = (B, H, NC, C, DV, DK, BDV, NT)
+        ctx.meta = (B, H, NC, C, DV, DK, BDV, NT, has_init)
         return S_bef.view(B, H, NC, DV, DK), S_last.view(B, H, DV, DK), u_saved.view(B, H, NC, C, DV)
 
     @staticmethod
     def backward(ctx, grad_S_bef: torch.Tensor, grad_S_last: torch.Tensor, grad_u_saved: torch.Tensor):
         k_flat, wg_flat, g_flat, S_bef, u_saved = ctx.saved_tensors
-        B, H, NC, C, DV, DK, BDV, NT = ctx.meta
+        B, H, NC, C, DV, DK, BDV, NT, has_init = ctx.meta
         BH = B * H
 
         dSb = (
@@ -287,13 +318,14 @@ class _TritonChunkStateRecurrence(torch.autograd.Function):
         dU_raw = torch.empty_like(u_saved)
         dWG_part = torch.empty((BH, NT, NC, C, DK), device=k_flat.device, dtype=torch.float32)
         dG_part = torch.empty((BH, NT, NC, C), device=k_flat.device, dtype=torch.float32)
+        dS_init_flat = torch.empty((BH, DV, DK), device=k_flat.device, dtype=torch.float32) if has_init else dSl
 
         # Keep backward SMEM strictly <= 66 KB (hardware limit 101 KB on Ada) for d_head=128 & 256!
         bwd_stages = 2 if (DK <= 64) else 1
         _chunk_state_recurrence_tiled_bwd_kernel[(BH, NT)](
             k_flat, wg_flat, g_flat, S_bef, u_saved, dSb, dUo, dSl,
-            dK_part, dU_raw, dWG_part, dG_part,
-            NC, C=C, BDV=BDV, DK=DK,
+            dK_part, dU_raw, dWG_part, dG_part, dS_init_flat,
+            NC, C=C, BDV=BDV, DK=DK, HAS_INIT=has_init,
             stride_k_bh=k_flat.stride(0), stride_k_nc=k_flat.stride(1), stride_k_c=k_flat.stride(2), stride_k_d=k_flat.stride(3),
             stride_u_bh=u_saved.stride(0), stride_u_nc=u_saved.stride(1), stride_u_c=u_saved.stride(2), stride_u_d=u_saved.stride(3),
             stride_g_bh=g_flat.stride(0), stride_g_nc=g_flat.stride(1), stride_g_c=g_flat.stride(2),
@@ -311,11 +343,16 @@ class _TritonChunkStateRecurrence(torch.autograd.Function):
             dU_raw.view(B, H, NC, C, DV),
             dWG.view(B, H, NC, C, DK),
             dG.view(B, H, NC, C),
+            dS_init_flat.view(B, H, DV, DK) if has_init else None,
         )
 
 
 def fused_chunk_state_recurrence(
-    k_c: torch.Tensor, U_c: torch.Tensor, Wg_c: torch.Tensor, g: torch.Tensor
+    k_c: torch.Tensor,
+    U_c: torch.Tensor,
+    Wg_c: torch.Tensor,
+    g: torch.Tensor,
+    S_init: Optional[torch.Tensor] = None,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Run 2D-Tiled SRAM-fused Triton chunk state recurrence for power-of-2 C >= 16 and DV, DK in [16, 256]."""
     C, DK = k_c.size(-2), k_c.size(-1)
@@ -327,11 +364,15 @@ def fused_chunk_state_recurrence(
         and 16 <= C <= 64 and 16 <= DV <= 256 and 16 <= DK <= 256
         and (_select_bdv_tile(DV, DK) * DK <= 4096)
     ):
-        return _TritonChunkStateRecurrence.apply(k_c, U_c, Wg_c, g)
+        return _TritonChunkStateRecurrence.apply(k_c, U_c, Wg_c, g, S_init)
 
     # Exact PyTorch fallback
     B, H, NC, _, _ = k_c.shape
-    S = torch.zeros(B, H, DV, DK, device=k_c.device, dtype=torch.float32)
+    S = (
+        torch.zeros(B, H, DV, DK, device=k_c.device, dtype=torch.float32)
+        if S_init is None
+        else S_init.to(device=k_c.device, dtype=torch.float32)
+    )
     S_before_list, u_list = [], []
     for c_idx in range(NC):
         S_before_list.append(S)

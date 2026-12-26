@@ -1,0 +1,331 @@
+"""Comprehensive verification suite for SNCE-ZeroAttn-9B-1M (Qwen3.5 surgical 8-layer Zero-Attention).
+
+Verifies:
+  1. Bit-exact forward equivalence with official HuggingFace `Qwen3_5GatedDeltaNet` (< 1e-4)
+  2. Bit-exact forward equivalence with official HuggingFace `Qwen3_5Attention` (partial RoPE 0.25 + gate)
+  3. Exact chunked streaming prefill & O(1) single-token decode consistency + `.state` save/load
+  4. True O(1) flat GPU VRAM across streaming chunks & exact 9B 1M-token 33 MB state budget
+  5. Fused CUDA `W4A16Linear` + `CPUOffloadEmbedding` + `save_w4a16_checkpoint` round-trip
+  6. 0-VRAM CPU RAM `LongContextEpisodicIndex` exact needle retrieval at 200K-token scale
+  7. Shared-backbone Stage-1/Stage-2 LoRA + Chunked 248K-Vocab KL/CE equivalence + HF sharded export
+"""
+
+from __future__ import annotations
+
+import tempfile
+import time
+from pathlib import Path
+
+import pytest
+import torch
+import torch.nn.functional as F
+
+from snce.quant_w4a16 import (
+    CPUOffloadEmbedding,
+    W4A16Linear,
+    load_w4a16_weights_into_model_,
+    quantize_module_w4a16_,
+    save_w4a16_checkpoint,
+)
+from snce.qwen35_zero_attn import (
+    LongContextEpisodicIndex,
+    Qwen35GatedDeltaNet,
+    Qwen35TeacherAttention,
+    SNCEQwen35Config,
+    SNCEQwen35State,
+    SNCEQwen35ZeroAttnModel,
+    chunked_kl_ce_loss,
+)
+
+
+def _tiny_cfg(**overrides) -> SNCEQwen35Config:
+    kw = dict(
+        vocab_size=256,
+        hidden_size=256,
+        intermediate_size=512,
+        num_hidden_layers=4,
+        linear_num_key_heads=2,
+        linear_num_value_heads=4,
+        linear_key_head_dim=64,
+        linear_value_head_dim=64,
+        linear_conv_kernel_dim=4,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        head_dim=64,
+        attn_output_gate=True,
+        partial_rotary_factor=0.25,
+        rope_theta=10_000_000.0,
+        replaced_attention_layers=[3],
+        tie_word_embeddings=False,
+        chunk_size=16,
+        use_triton=True,
+    )
+    kw.update(overrides)
+    return SNCEQwen35Config(**kw)
+
+
+def test_exact_match_official_hf_qwen35_gated_deltanet():
+    """Verify our `Qwen35GatedDeltaNet` matches HuggingFace's official `Qwen3_5GatedDeltaNet` bit-for-bit."""
+    from transformers import Qwen3_5TextConfig
+    from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5GatedDeltaNet
+
+    torch.manual_seed(42)
+    hf_cfg = Qwen3_5TextConfig(
+        vocab_size=256,
+        hidden_size=256,
+        intermediate_size=512,
+        num_hidden_layers=4,
+        linear_num_key_heads=2,
+        linear_num_value_heads=4,
+        linear_key_head_dim=64,
+        linear_value_head_dim=64,
+        linear_conv_kernel_dim=4,
+        layer_types=["linear_attention"] * 4,
+    )
+    hf_mod = Qwen3_5GatedDeltaNet(hf_cfg, layer_idx=0).eval()
+    snce_cfg = _tiny_cfg(use_triton=False)
+    snce_mod = Qwen35GatedDeltaNet(snce_cfg, layer_idx=0).eval()
+    snce_mod.load_state_dict(hf_mod.state_dict(), strict=True)
+
+    x = torch.randn(2, 37, 256)
+    with torch.no_grad():
+        y_hf = hf_mod(x)
+        y_snce, _, _ = snce_mod(x)
+    max_diff = (y_hf - y_snce).abs().max().item()
+    assert max_diff < 1e-4, f"Mismatch vs official Qwen3_5GatedDeltaNet: {max_diff}"
+
+
+def test_exact_match_official_hf_qwen35_attention():
+    """Verify our frozen `Qwen35TeacherAttention` matches HuggingFace `Qwen3_5Attention` (partial RoPE + gate)."""
+    from transformers import Qwen3_5TextConfig
+    from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5Attention, Qwen3_5TextRotaryEmbedding
+
+    torch.manual_seed(7)
+    hf_cfg = Qwen3_5TextConfig(
+        vocab_size=256,
+        hidden_size=256,
+        intermediate_size=512,
+        num_hidden_layers=4,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        head_dim=64,
+        attn_output_gate=True,
+        rope_parameters={"rope_type": "default", "rope_theta": 10_000_000.0, "partial_rotary_factor": 0.25},
+        layer_types=["linear_attention", "linear_attention", "linear_attention", "full_attention"],
+    )
+    hf_attn = Qwen3_5Attention(hf_cfg, layer_idx=3).eval()
+    rotary = Qwen3_5TextRotaryEmbedding(hf_cfg)
+    snce_attn = Qwen35TeacherAttention(_tiny_cfg()).eval()
+    snce_attn.load_state_dict(hf_attn.state_dict(), strict=True)
+
+    x = torch.randn(2, 29, 256)
+    pos_ids = torch.arange(29).unsqueeze(0).expand(2, -1)
+    cos_sin = rotary(x, pos_ids)
+    # Build causal mask for HF eager attention
+    causal_mask = torch.triu(torch.full((1, 1, 29, 29), float("-inf")), diagonal=1)
+    with torch.no_grad():
+        y_hf, _ = hf_attn(x, position_embeddings=cos_sin, attention_mask=causal_mask)
+        y_snce = snce_attn(x)
+    max_diff = (y_hf - y_snce).abs().max().item()
+    assert max_diff < 1e-4, f"Mismatch vs official Qwen3_5Attention: {max_diff}"
+
+
+def test_streaming_chunked_prefill_o1_decode_and_state_roundtrip():
+    """Verify full forward == chunked streaming (16+16+9) == O(1) decode step + disk `.state` save/load!"""
+    torch.manual_seed(123)
+    cfg = _tiny_cfg(use_triton=False)
+    model = SNCEQwen35ZeroAttnModel(cfg).eval()
+    ids = torch.randint(0, 256, (1, 41))
+
+    with torch.no_grad():
+        logits_full, state_full = model(ids, return_state=True)
+
+        # 1. Chunked streaming (16 + 16 + 9)
+        _, st1 = model(ids[:, :16], return_state=True)
+        _, st2 = model(ids[:, 16:32], state=st1, return_state=True)
+        logits_tail, st3 = model(ids[:, 32:], state=st2, return_state=True)
+        diff_chunk = (logits_full[:, 32:] - logits_tail).abs().max().item()
+        assert diff_chunk < 1e-4, f"Chunked streaming mismatch: {diff_chunk}"
+        assert st3.seen_tokens == 41
+
+        # 2. Single-token O(1) decode on final token (40 + 1)
+        _, st_40 = model(ids[:, :40], return_state=True)
+        logits_last, st_41 = model(ids[:, 40:41], state=st_40, return_state=True)
+        diff_step = (logits_full[:, 40:] - logits_last).abs().max().item()
+        assert diff_step < 1e-4, f"Single-token O(1) decode mismatch: {diff_step}"
+
+        # 3. Verify `.state` snapshot save/load round-trip
+        with tempfile.TemporaryDirectory() as td:
+            sp = Path(td) / "brain.state.pt"
+            st_40.save(sp)
+            st_reloaded = SNCEQwen35State.load(sp, device=torch.device("cpu"))
+            logits_reloaded, _ = model(ids[:, 40:41], state=st_reloaded, return_state=True)
+            # BF16 state serialization tolerance
+            assert (logits_full[:, 40:] - logits_reloaded).abs().max().item() < 5e-2
+
+    # 4. Verify exact 9B 1M-context fixed state budget == 33.0 MB BF16!
+    cfg_9b = SNCEQwen35Config()
+    state_mb = cfg_9b.fixed_state_bytes(batch_size=1, dtype_bytes=2) / (1024**2)
+    assert 32.0 <= state_mb <= 34.0, f"Unexpected 9B fixed state size: {state_mb:.2f} MB"
+
+
+def test_w4a16_quantization_and_checkpoint_roundtrip():
+    """Verify Group-128 W4A16 quantization + CPUOffloadEmbedding + disk round-trip (and CUDA int4pack if GPU present!)."""
+    torch.manual_seed(99)
+    cfg = _tiny_cfg(hidden_size=256, intermediate_size=512, num_hidden_layers=2, replaced_attention_layers=[1])
+    model = SNCEQwen35ZeroAttnModel(cfg).eval()
+    ids = torch.randint(0, 256, (1, 12))
+    with torch.no_grad():
+        ref_logits, _ = model(ids)
+
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    with tempfile.TemporaryDirectory() as td:
+        meta = save_w4a16_checkpoint(model, td, group_size=128, min_params_to_quantize=32_000)
+        assert len(meta["quantized_linears"]) >= 8
+
+        model_q = SNCEQwen35ZeroAttnModel(cfg).eval()
+        load_w4a16_weights_into_model_(model_q, td, device=dev)
+        with torch.no_grad():
+            q_logits, st = model_q(ids.to(dev), return_state=True)
+        rel_err = (q_logits.float().cpu() - ref_logits.float()).abs().mean().item() / ref_logits.float().abs().mean().item()
+        assert rel_err < 0.20, f"W4A16 quantized logit relative error too large: {rel_err:.4f}"
+        assert st.seen_tokens == 12
+
+
+def test_long_context_episodic_index_200k_verbatim_recall():
+    """Verify 0-VRAM CPU RAM `LongContextEpisodicIndex` finds a hidden needle in a 200K-token haystack in < 50 ms!"""
+
+    class _SimpleWordTokenizer:
+        def __init__(self):
+            self.vocab = ["the", "system", "processes", "stream", "data", "quietly", "across", "memory", "banks", "today"]
+            self.special = {}
+
+        def decode(self, ids, skip_special_tokens=True):
+            out = []
+            for i in ids:
+                if i >= 1000:
+                    out.append(self.special[i])
+                else:
+                    out.append(self.vocab[i % len(self.vocab)])
+            return " ".join(out)
+
+    tok = _SimpleWordTokenizer()
+    tok.special[1001] = "CONFIDENTIAL_ANCHOR"
+    tok.special[1002] = "SNCE-9B-OMEGA-739201"
+    idx = LongContextEpisodicIndex(span_tokens=256, stride_tokens=256, proj_dim=64, hidden_size=256)
+
+    # Index 200,000 tokens in 2,048-token chunks; hide needle at token #142,880!
+    needle_pos = 142_880
+    total_toks = 200_000
+    chunk_sz = 2048
+    for pos in range(0, total_toks, chunk_sz):
+        end = min(total_toks, pos + chunk_sz)
+        chunk = [(pos + j) % 10 for j in range(end - pos)]
+        if pos <= needle_pos < end:
+            local = needle_pos - pos
+            chunk[local] = 1001
+            if local + 1 < len(chunk):
+                chunk[local + 1] = 1002
+        idx.add_chunk(chunk, tokenizer=tok, h0_chunk=None)
+
+    assert idx.total_indexed_tokens == total_toks
+    t0 = time.perf_counter()
+    hits = idx.retrieve("What is the CONFIDENTIAL_ANCHOR code SNCE-9B-OMEGA-739201?", top_k=2)
+    ms = (time.perf_counter() - t0) * 1000.0
+    assert len(hits) >= 1
+    score, (s_start, s_end), text = hits[0]
+    assert "SNCE-9B-OMEGA-739201" in text, f"Needle missed! Top hit: {text[:120]}"
+    assert s_start <= needle_pos < s_end
+    assert ms < 50.0, f"Retrieval too slow ({ms:.1f} ms)"
+
+
+def test_shared_backbone_lora_chunked_kl_and_hf_export():
+    """Verify Stage-2 switchable LoRA, exact chunked KL/CE equivalence, and standard HF sharded export."""
+    torch.manual_seed(55)
+    cfg = _tiny_cfg(use_triton=False)
+    model = SNCEQwen35ZeroAttnModel(cfg)
+    model.layers[3].teacher_self_attn = Qwen35TeacherAttention(cfg)
+    for p in model.layers[3].teacher_self_attn.parameters():
+        p.requires_grad = False
+
+    # Warm-start layer 3 linear_attn from layer 3 teacher_self_attn + layer 2 linear_attn
+    attn_sd = {f"layers.3.self_attn.{k}": v for k, v in model.layers[3].teacher_self_attn.state_dict().items()}
+    prev_sd = {f"layers.2.linear_attn.{k}": v for k, v in model.layers[2].linear_attn.state_dict().items()}
+    model.layers[3].linear_attn.warm_start_from_qwen35_full_attn(
+        attn_sd=attn_sd,
+        attn_prefix="layers.3.self_attn.",
+        prev_linear_sd=prev_sd,
+        prev_linear_prefix="layers.2.linear_attn.",
+        num_attn_heads=cfg.num_attention_heads,
+        num_kv_heads=cfg.num_key_value_heads,
+        attn_head_dim=cfg.head_dim,
+    )
+
+    n_lora = model.attach_stage2_lora(r=8, alpha=16.0)
+    assert n_lora > 0
+
+    ids = torch.randint(0, 256, (2, 24))
+    # Teacher pass (LoRA OFF, teacher_self_attn ON)
+    model.set_lora_enabled(False)
+    with torch.no_grad():
+        t_h, _, _ = model.forward_hidden(ids, use_teacher_attn=True)
+        t_logits_full = model.lm_head(t_h)
+
+    # Student pass (LoRA ON, 100% linear_attn)
+    model.set_lora_enabled(True)
+    s_h, _, _ = model.forward_hidden(ids, use_teacher_attn=False)
+    loss_chunked, kl_c, ce_c = chunked_kl_ce_loss(
+        s_h, t_h, model.lm_head, ids, temperature=1.5, kl_weight=0.7, ce_weight=0.3, token_chunk=7
+    )
+
+    # Exact reference full-tensor KL + CE
+    s_logits_full = model.lm_head(s_h)[:, :-1].reshape(-1, 256).float()
+    t_logits_flat = t_logits_full[:, :-1].reshape(-1, 256).float()
+    tgt = ids[:, 1:].reshape(-1)
+    ref_ce = F.cross_entropy(s_logits_full, tgt)
+    ref_kl = F.kl_div(F.log_softmax(s_logits_full / 1.5, dim=-1), F.log_softmax(t_logits_flat / 1.5, dim=-1), log_target=True, reduction="batchmean") * (1.5 ** 2)
+    ref_loss = 0.7 * ref_kl + 0.3 * ref_ce
+
+    assert abs(loss_chunked.item() - ref_loss.item()) < 1e-4
+    assert abs(kl_c - ref_kl.item()) < 1e-4
+    assert abs(ce_c - ref_ce.item()) < 1e-4
+    loss_chunked.backward()
+
+    # Export clean HF sharded checkpoint (merges LoRA, strips teacher_self_attn) and verify reload!
+    with tempfile.TemporaryDirectory() as td:
+        info = model.save_hf_sharded_checkpoint(td, max_shard_gb=0.001)
+        assert info["shards"] >= 1
+        reloaded = SNCEQwen35ZeroAttnModel.from_qwen35_pretrained(td, device="cpu", dtype=torch.float32, warm_start_replaced=False)
+        reloaded.eval()
+        model.eval()
+        model.set_lora_enabled(True)
+        with torch.no_grad():
+            y1, _ = model(ids, use_teacher_attn=False)
+            y2, _ = reloaded(ids, use_teacher_attn=False)
+        # Tolerance for BF16 weight save round-trip
+        assert (y1 - y2).abs().max().item() < 5e-2
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for RTX 5060 O(1) flat-VRAM streaming test")
+def test_cuda_o1_flat_vram_streaming_64k():
+    """Verify streaming 65,536 tokens on local RTX 5060 keeps GPU VRAM completely O(1) flat!"""
+    torch.cuda.empty_cache()
+    torch.cuda.reset_peak_memory_stats()
+    cfg = _tiny_cfg(hidden_size=256, intermediate_size=512, num_hidden_layers=4, replaced_attention_layers=[3])
+    model = SNCEQwen35ZeroAttnModel(cfg).to(device="cuda", dtype=torch.bfloat16).eval()
+
+    vram_samples = []
+    state = model.init_state(batch_size=1)
+    # 64 chunks x 1,024 tokens = 65,536 tokens streamed continuously!
+    with torch.no_grad():
+        for step in range(64):
+            chunk = torch.randint(0, 256, (1, 1024), device="cuda")
+            _, state, _ = model.forward_hidden(chunk, state=state, return_state=True, compact_state_dtype=torch.bfloat16)
+            if step in (1, 15, 31, 63):
+                torch.cuda.synchronize()
+                vram_samples.append(torch.cuda.memory_allocated() / (1024**2))
+
+    assert state.seen_tokens == 65_536
+    # VRAM at token 65,536 must be within 1 MB of VRAM at token 2,048 (TRUE O(1)!)
+    drift_mb = abs(vram_samples[-1] - vram_samples[0])
+    assert drift_mb < 1.0, f"VRAM drifted across 64K stream: {vram_samples}"

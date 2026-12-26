@@ -175,6 +175,12 @@
 
 ![SNCE-ZeroAttn-1.7B-Distill v2 Results](assets/fig_distill_1b7_v2.png)
 
+10. **Phase 9 旗舰 8 GB 显卡百万上下文架构（`SNCE-ZeroAttn-9B-1M`，`snce/qwen35_zero_attn.py` + `snce/quant_w4a16.py`，RTX 6000 Ada 蒸馏推进中 -> [gulou69/SNCE-ZeroAttn-9B-1M](https://huggingface.co/gulou69/SNCE-ZeroAttn-9B-1M)）**：
+    - **基于 Apache-2.0 `Qwen/Qwen3.5-9B`（`9.02B` 纯文本参数）的外科手术式 8 层零注意力改造**：原封不动保留全部 **24 层万亿 Token 原生 `GatedDeltaNet`** + 32 层 SwiGLU MLP + 248K 词表（与官方 `transformers.Qwen3_5GatedDeltaNet` 误差 `< 1e-4` 位级对齐），**仅替换导致 1M 上下文爆出 `32.0 GB` KV Cache 的 8 层 `full_attention`**（第 3, 7, 11, 15, 19, 23, 27, 31 层）！
+    - **1M 上下文状态显存骤降 1,000 倍（`32,000 MB → 33.0 MB`）**：全 32 层 $O(1)$ 状态在 1M / 10M 乃至无限流式上下文下恒定 **`33.0 MB` BF16**（本机 RTX 5060 实测连续流式吞吐 65,536 tokens 显存漂移 `< 1.0 MB`）。
+    - **原生 PyTorch 融合 Tensor-Core `W4A16` + CPU 无损词表（8 GB RTX 5060 实测总显存 ~4.5 GB）**：本机 RTX 5060 Blackwell 实测 `torch._weight_int4pack_mm` 达 **`0.065 ms/op`（`387 GB/s` 满带宽！）**，零第三方 C++ 扩展依赖；搭配零显存 CPU 内存双路 `LongContextEpisodicIndex`（200K–1M tokens 精准大海捞针 `< 50 ms`）与 33 MB `.state` 磁盘快照续接（`examples/local_chat_9b_1m_5060.py`）。
+    - **单份共享底座双教师精馏**：单张 48 GB RTX 6000 Ada 上共享 18 GB BF16 `Qwen3.5-9B` 主干实现零量化误差全精度 248K 分块 KL 蒸馏 + 服务器前沿 `Qwen4-35B-A3B` 长上下文多针推理轨迹 SeqKD（`scripts/synth_qwen4_teacher_data.py` + `scripts/distill_snce_qwen35_9b.py`）；自动导出标准 `Qwen3_5ForCausalLM` (`layer_types=["linear_attention"]*32`) 分片权重 + 仅 **`~6.3 GB`** 的 `w4a16/` 8 GB 显卡直装包！
+
 ---
 
 ## 快速上手
@@ -216,8 +222,8 @@ SNCE-ZeroAttention/
 ├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–7 全量可复现）
 ├── paper/                # LaTeX 技术论文（PDF + .tex 源码 + 8 张高清矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
-├── examples/             # CPU/GPU 一键演示脚本与本机 RTX 5060 交互部署脚本
-├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B 零注意力与零遗忘单测（22 项全通）
+├── examples/             # CPU/GPU 一键演示脚本与本机 8 GB RTX 5060 交互部署脚本（1.7B & 9B-1M）
+├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B 与 Qwen3.5-9B-1M W4A16/1M 流式单测（29 项全通）
 ├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档

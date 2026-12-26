@@ -45,6 +45,22 @@ from .qwen3_zero_attn import (
     SNCEQwen3Config,
     SNCEQwen3ZeroAttnModel,
 )
+from .quant_w4a16 import (
+    CPUOffloadEmbedding,
+    W4A16Linear,
+    load_w4a16_weights_into_model_,
+    quantize_module_w4a16_,
+    save_w4a16_checkpoint,
+)
+from .qwen35_zero_attn import (
+    LongContextEpisodicIndex,
+    Qwen35GatedDeltaNet,
+    Qwen35TeacherAttention,
+    SNCEQwen35Config,
+    SNCEQwen35State,
+    SNCEQwen35ZeroAttnModel,
+    chunked_kl_ce_loss,
+)
 
 __all__ = [
     "RMSNorm",
@@ -85,4 +101,16 @@ __all__ = [
     "SNCEQwen3Config",
     "Qwen3DeltaProductMixer",
     "SNCEQwen3ZeroAttnModel",
+    "CPUOffloadEmbedding",
+    "W4A16Linear",
+    "quantize_module_w4a16_",
+    "save_w4a16_checkpoint",
+    "load_w4a16_weights_into_model_",
+    "SNCEQwen35Config",
+    "SNCEQwen35State",
+    "Qwen35GatedDeltaNet",
+    "Qwen35TeacherAttention",
+    "LongContextEpisodicIndex",
+    "SNCEQwen35ZeroAttnModel",
+    "chunked_kl_ce_loss",
 ]
