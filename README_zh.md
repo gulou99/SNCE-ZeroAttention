@@ -167,6 +167,14 @@
 
 ![Phase 7 All 5 Weaknesses Closed](assets/fig_phase7_all_weaknesses_closed.png)
 
+9. **Phase 8 高智商成品蒸馏突破（`SNCE-ZeroAttn-1.7B-Distill v2`，`results/snce_zeroattn_1b7_distill_v2_results.json`，单卡 RTX 6000 Ada 4.84h，`0 NaN`）**：
+   - **基于 Apache-2.0 `Qwen/Qwen3-1.7B` 的 MOHAWK/RADLADS 三阶段跨架构移植**：总参 **`1.871B`**、**100% 零注意力**、BF16 仅 **`3.48 GB`**、$O(1)$ 状态恒定 **`28 MB`**（8 GB 本机 RTX 5060 轻松部署！），100% 继承 Qwen3 Embedding / 28 层 SwiGLU MLP / LM Head，全部 28 层注意力替换为 2D-Tiled Triton 正交 `DeltaProduct (d_head=128)`。
+   - **51.2M 五域双语+数学+代码精馏曲线**：Stage 1（8.19M Token）28 层余弦相似度达 **`0.9429`**（WT2 `267,764 → 47.20`）；Stage 2（40.96M Token，151K 全词表分块 KL + `SIGReg(0.5)`，峰值仅 `18.99 GB`、`0 NaN`）将 WT2 PPL 单调压至 **`24.06`**（32-chunk 审计集 `21.72`，Teacher `19.13`），UltraChat 多轮对话 PPL 达 **`5.94`**（优于 Teacher `11.45`），Layer-0 `SIGReg` 降至 **`0.2305`**。
+   - **官方 100 题 GSM8K 实测（严格贪心 $O(1)$ 零 KV 生成）与双语编程**：精确匹配率较 417M 暴涨 **7.1×**（`7.0% → 26.0% [v1] →` **`50.0%`**，仅用 36T 教师 **0.0001%** 的语料即追回 **73.5%** 数学推理能力！）；6/6 中英文 Python 编程、数学与问答样例零复读全通，解码速度 **`46.8–48.3 tok/s`**！
+   - **1.87B 级 SNCE 零遗忘验收**：隔离 Bank 1 内化 2027 私有知识（PPL `112.57 → 2.03`），Base WT2 **`21.72 → 21.72`（精确 `0.00` 遗忘）**、**`AnchorBitExact = True`**，+$O(1)$ `EpisodicSpanStore` 达成 **`100.0%` (4K) / `66.67%` (16K)** 零注意力大海捞针。
+
+![SNCE-ZeroAttn-1.7B-Distill v2 Results](assets/fig_distill_1b7_v2.png)
+
 ---
 
 ## 快速上手
@@ -206,10 +214,10 @@ SNCE-ZeroAttention/
 ├── scripts/              # 预训练（含 1.5B 双轨）、零样本评测、SNCE-JEPA 消融、Route B 自由能验证、Phase 3–7 全量实测与远程 GPU 调度脚本
 ├── docs/                 # 阶段技术报告（SNCE_FREE_ENERGY_TECHNICAL_REPORT.md）与架构对比/弱项优化路线图（SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md）
 ├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–7 全量可复现）
-├── paper/                # LaTeX 技术论文（PDF + .tex 源码 + 7 张高清矢量图 + 绘图脚本）
+├── paper/                # LaTeX 技术论文（PDF + .tex 源码 + 8 张高清矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
-├── examples/             # CPU/GPU 一键可跑通演示脚本
-├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore 与零遗忘不变性单测（20 项全通）
+├── examples/             # CPU/GPU 一键演示脚本与本机 RTX 5060 交互部署脚本
+├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B 零注意力与零遗忘单测（22 项全通）
 ├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档

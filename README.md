@@ -167,6 +167,14 @@ Raw verified logs: `results/snce_jepa_ablation_results.json` (4 format-free Engl
 
 ![Phase 7 All 5 Weaknesses Closed](assets/fig_phase7_all_weaknesses_closed.png)
 
+9. **Phase 8 Flagship Distilled Release (`SNCE-ZeroAttn-1.7B-Distill v2`, `results/snce_zeroattn_1b7_distill_v2_results.json`, RTX 6000 Ada, 4.84h, 0 NaNs)**:
+   - **Cross-Architecture MOHAWK/RADLADS Transfer from Apache-2.0 `Qwen/Qwen3-1.7B`**: **`1.871B`** params, **100% Zero-Attention**, only **`3.48 GB` BF16** and **`28 MB` constant $O(1)$ state forever** (fits comfortably on consumer 8 GB RTX 5060!). Inherits 100% of Qwen3's Embedding, 28× SwiGLU MLPs, and LM Head while replacing all 28 attention layers with our 2D-Tiled Triton Orthogonal `DeltaProduct (d_head=128)`.
+   - **Stage 1 + Stage 2 Scaling (51.2M 5-Source Bilingual+Math+Code Tokens)**: Stage 1 (8.19M tok) aligns all 28 layers to **`0.9429` cosine similarity** (`rel_mse = 0.1183`), collapsing WT2 PPL `267,764 → 47.20`. Stage 2 (40.96M tok, exact 151K-vocab KL + `SIGReg(0.5)`, `18.99 GB` VRAM, `0 NaNs`) drives WT2 PPL down monotonically **`47.20 → 26.62 → 26.24 → 24.54 → 24.09 → 24.06`** (`21.72` on 32-chunk audit vs Teacher `19.13`), UltraChat PPL to **`5.94`** (beating Teacher `11.45`), and Layer-0 `SIGReg` to **`0.2305`**.
+   - **Official GSM8K (`N=100` Greedy $O(1)$ Generation) & Bilingual Coding**: Jumps **7.1×** over 417M (`7.0% → 26.0% [v1] →`) **`50.0%` Exact Match** (**73.5%** of 36T Full-Attention Teacher `68.0%` using only **0.0001%** of the tokens!), with 6/6 clean bilingual Python coding, Chinese/English math, and QA generations at **`46.8–48.3 tok/s`**!
+   - **SNCE Zero-Forgetting Audit on 1.87B**: Isolated Domain Bank 1 internalizes 2027 private knowledge (`112.57 → 2.03` PPL) with **exact `0.00` forgetting** on Base WT2 (`21.72 → 21.72`), **`AnchorBitExact = True`**, and **`100.0%` (4K) / `66.67%` (16K)** zero-attention NIAH via $O(1)$ `EpisodicSpanStore`.
+
+![SNCE-ZeroAttn-1.7B-Distill v2 Results](assets/fig_distill_1b7_v2.png)
+
 ---
 
 ## Quickstart
@@ -206,10 +214,10 @@ SNCE-ZeroAttention/
 ├── scripts/              # Pretraining (incl. 1.5B dual-track), zero-shot eval, SNCE-JEPA ablation, Route B Free-Energy bench, Phase 3–7 suites, remote GPU harness
 ├── docs/                 # Technical report (SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) & Architecture Comparison / Optimization Roadmap
 ├── results/              # All raw verified JSON benchmark outputs and logs (Phases 1–7)
-├── paper/                # LaTeX technical report (PDF + .tex + 7 vector figures + plot script)
+├── paper/                # LaTeX technical report (PDF + .tex + 8 vector figures + plot script)
 ├── assets/               # Rendered PNG figures for README
-├── examples/             # Runnable CPU/GPU quickstart demo
-├── tests/                # Pytest numerical equivalence, System 2, LiveEvolve, KDA, Hybrid 3:1, FastWeightTTT, SpanStore & zero-forgetting tests (20 passing)
+├── examples/             # Runnable CPU/GPU quickstart demo & local RTX 5060 chat runner
+├── tests/                # Pytest numerical equivalence, System 2, LiveEvolve, KDA, Hybrid 3:1, FastWeightTTT, SpanStore, Qwen3-1.7B Zero-Attn & zero-forgetting tests (22 passing)
 ├── pyproject.toml        # Editable pip package configuration
 ├── README.md             # English documentation
 ├── README_zh.md          # Chinese documentation

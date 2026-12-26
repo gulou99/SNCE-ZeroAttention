@@ -305,13 +305,34 @@ SNCE-FreeEnergy (snce/delta_product.py, snce/free_energy_system2.py, snce/cognit
 
 ![Phase 7 All 5 Weaknesses Closed](../assets/fig_phase7_all_weaknesses_closed.png)
 
+### 5.10 Phase 8：`SNCE-ZeroAttn-1.7B-Distill v2` 跨架构 MOHAWK/RADLADS 成品模型蒸馏实测（单卡 RTX 6000 Ada）
+
+针对 Phase 7 诚实指出的唯一残余短板「缺少大规模预训练高智商成品权重」，我们在单卡 RTX 6000 Ada 上构建并实证了 [`snce/qwen3_zero_attn.py`](../snce/qwen3_zero_attn.py) 与三阶段跨架构蒸馏管线 [`scripts/distill_snce_qwen3_1b7.py`](../scripts/distill_snce_qwen3_1b7.py)（基于 Apache-2.0 `Qwen/Qwen3-1.7B`，总参 **`1.871B`**、100% 零注意力、BF16 仅 **`3.48 GB`**、$O(1)$ 零 KV-Cache 恒定状态仅 **`28 MB`**）。原始实测日志：[snce_zeroattn_1b7_distill_v2_results.json](../results/snce_zeroattn_1b7_distill_v2_results.json)（总耗时 4.84 小时，峰值显存仅 `18.99 GB`，`0 NaN`）：
+
+- **三阶段蒸馏配方（51.2M 零重复五域语料 + 官方双换行 Qwen3 模板）**：
+  1. **Stage 1（MOHAWK 28 层并行对齐，8.19M Token，`1000 步`）**：100% 冻结 Qwen3 Embedding / 28 层 SwiGLU MLP / LM Head，以 Qwen3 `Q/K/V/O` 热启动全部 28 层正交 `DeltaProduct (d_head=128)`（调用 2D-Tiled Triton 57.7× 内核），相对 MSE 从 `14.88 →` **`0.1183`**、余弦相似度从 `0.502 →` **`0.9429`**，仅 Stage 1 即把 WT2 PPL 从 `267,764 → 47.20`；
+  2. **Stage 2（RADLADS 151K 全词表分块精确 KL + Layer-0 `SIGReg(0.5)`，40.96M Token，`2500 步`）**：在 FineWeb-Edu (36%) + UltraChat (20%) + Belle-0.5M-CN/Alpaca-ZH (16%) + MetaMathQA/GSM8K (14%) + Magicoder-110K (14%) 上以 `0 NaN` 跑通，WT2 PPL 沿里程碑单调压降至 **`47.20 → 26.62 (500步) → 26.24 (1000步) → 24.54 (1500步) → 24.09 (2000步) → 24.06`**（32-chunk 审计集 `21.72`），UltraChat 多轮对话 PPL 降至 **`5.94`**（优于 Teacher `11.45`），Layer-0 `SIGReg` 从 `0.3731 → 0.2305`。
+
+| 评测维度（`SNCE-ZeroAttn-1.7B-Distill v2`, 100% 零注意力） | 417M 10B 原生基线 | 1.87B v1 (6.5M tok) | **1.87B v2 (41M tok)** | 教师 `Qwen3-1.7B` (36T 全注意力) |
+| :--- | :---: | :---: | :---: | :---: |
+| **WikiText-2 Held-Out PPL ↓** | 45.95 | 26.98 | **`24.06`** *(审计子集 `21.72`)* | 19.13 |
+| **UltraChat 多轮对话 PPL ↓** | 8.92 | 6.50 | **`5.94`** | 11.45 |
+| **官方 GSM8K 实测生成 EM ↑ (`N=100`, 严格贪心)** | 7.0% | 26.0% *(N=50)* | **`50.0%`** *(**7.1×** 于 417M，追回教师 **73.5%**！)* | 68.0% |
+| **中英代码/数学生成实测（6/6 样例零复读）** | — | 偶发 `</think>` | **全通过（`46.8–48.3 tok/s` $O(1)$）** | — |
+| **隔离 Bank 1 私有 2027 零遗忘学习** | 0.00 漂移 | 0.00 漂移 | 私有 PPL `112.6 →` **`2.03`**，Base WT2 **`21.72 → 21.72` (`0.00` 漂移)**，`AnchorBitExact=True` | 无原生支持 |
+| **零注意力 4K / 16K 大海捞针 (`+SpanStore`)** | `100% / 100%` | `100% / 66.7%` | **`100.0% (4K) / 66.67% (16K)`** (`0%` 自注意力) | $O(L^2)$ 全注意力 |
+| **消费级 8 GB 显卡（RTX 5060）部署可行性** | ~1.0 GB | ~3.48 GB | **`3.48 GB` BF16 + `28 MB` 恒定状态（无限长文不爆显存）** | 64K KV Cache 爆 8 GB 显存 |
+
+![SNCE-ZeroAttn-1.7B-Distill v2 Results](../assets/fig_distill_1b7_v2.png)
+
 ---
 
-## 6. 诚实边界与唯一剩余前沿（50B–100B 全量算力规模化）
+## 6. 诚实边界与未来展望
 
-截至 Phase 7，前期架构审计记录的全部 **10 项算法与工程短板（Phase 5–7）已 100% 在 RTX 6000 Ada 实测闭合**（含 `d_head=128/256` 57.69× 2D-Tiled Triton 内核、精确对齐 `1.50/3.50/5.49` 步数的 `99.96%/99.94%/98.69%` 双条件不动点停机、150–653 ms 亚秒级 Fast-Weight TTT、零注意力 16K 100% 首词 / 77.8%–88.9% 完整密钥大海捞针，以及 11.50 GB 单卡可训的 1.452B/1.335B 原生双轨预训练管线）。当前诚实边界仅剩两项客观物理与资源约束：
+截至 Phase 8，我们不仅闭合了 Phase 5–7 的全部 **10 项算法与算子短板**，更通过 **`SNCE-ZeroAttn-1.7B-Distill v2`** 在单卡 RTX 6000 Ada 上用不到 **5 小时 / 41M Token**（不到教师 36T 语料的 **0.0001%**）将 100% 零注意力模型的官方 GSM8K 实测推上 **`50.0%`**（7.1× 跃升），并实现中英文问答、Python 算法编程、数学推理全通、0.00 遗忘持续学习与 8 GB 消费级显卡可部署。剩余客观前沿非常清晰：
 
-1. **全量 50B–100B 预训练算力投入**：1.452B（ZeroAttn）与 1.335B（Hybrid 3:1）预训练代码与单卡稳定性（0 NaN, 11.5 GB VRAM）均已验证完毕，但产出真正 40%+ GSM8K 与强代码能力的开源 1.5B 成品权重，仍需在 8×H100 / 多卡集群上完成 50B–100B Web+Math+Code Token 的全量训练。
-2. **三层记忆的分工界限**：亚秒级 `InSessionFastWeightTTT`（131K 参数）适合瞬时降低新文档惊奇度（`559 → 27.6`），但精确多实体闭卷回忆（`99.17%`）仍应由异步隔离 `Bank-k SEAL` 承接，长文精确逐字拷贝则由 $O(1)$ `EpisodicSpanStore`（或 Hybrid 3:1 MLA 轨道）兜底。
+1. **继续放大蒸馏语料至 200M–1B Token（进一步贴近教师 90%+）**：v2 在 41M Token 处仍处于下降通道，继续跑至 200M–500M Token 有望把 GSM8K 推向 `58%–64%`、WT2 PPL 压入 `~20.x`。
+2. **100% 纯血从零预训练（50B–100B+ 多卡集群算力）**：如需彻底脱离 Apache-2.0 教师谱系、产出纯血从零预训练 1.5B 权重，可直接使用已验证的 [`scripts/pretrain_snce_1b5_dual_track.py`](../scripts/pretrain_snce_1b5_dual_track.py) 上 8×H100 跑满 100B Token。
+3. **三层记忆的分工界限**：亚秒级末层 `InSessionFastWeightTTT` 需调低学习率（`5e-3`）或搭配自生成 QA 卡片防止纯文档措辞过拟合；精确闭卷多实体学习交由隔离 `Bank-k`（PPL `2.03`、`0.00` 遗忘），超长逐字拷贝交由 $O(1)$ `EpisodicSpanStore` 兜底。
 
 > **系统架构横向对比与弱项优化路线图（Phase 5–7 全部验收）**：完整竞品对比与逐项验收结果详见 [SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。

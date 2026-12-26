@@ -1,0 +1,591 @@
+{
+  "version": "v2-50M-bilingual-math-code",
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "teacher_id": "Qwen/Qwen3-1.7B",
+  "student_params_b": 1.871,
+  "triton_enabled": true,
+  "corpus_seqs": 50000,
+  "corpus_tokens_m": 51.2,
+  "teacher_baseline": {
+    "wt2_ppl": 19.13,
+    "uc_ppl": 11.45
+  },
+  "pre_distill_student_wt2_ppl": 267763.85,
+  "stage1_mohawk_align": {
+    "steps": 1000,
+    "tokens_m": 8.19,
+    "elapsed_sec": 1428.2,
+    "avg_tok_s": 5735.9,
+    "init_rel_mse": 14.8774,
+    "final_rel_mse": 0.1183,
+    "init_cos_sim": 0.5017,
+    "final_cos_sim": 0.9429,
+    "history": [
+      {
+        "step": 1,
+        "rel_mse": 14.8774,
+        "cos_sim": 0.5017,
+        "tok_s": 3461.0,
+        "vram_gb": 10.38
+      },
+      {
+        "step": 25,
+        "rel_mse": 1.5026,
+        "cos_sim": 0.6742,
+        "tok_s": 5851.0,
+        "vram_gb": 12.26
+      },
+      {
+        "step": 50,
+        "rel_mse": 0.4339,
+        "cos_sim": 0.7618,
+        "tok_s": 5875.0,
+        "vram_gb": 12.26
+      },
+      {
+        "step": 100,
+        "rel_mse": 0.2814,
+        "cos_sim": 0.8547,
+        "tok_s": 5835.0,
+        "vram_gb": 12.26
+      },
+      {
+        "step": 200,
+        "rel_mse": 0.195,
+        "cos_sim": 0.9026,
+        "tok_s": 5779.0,
+        "vram_gb": 12.26
+      },
+      {
+        "step": 300,
+        "rel_mse": 0.1575,
+        "cos_sim": 0.9221,
+        "tok_s": 5757.0,
+        "vram_gb": 12.26
+      },
+      {
+        "step": 400,
+        "rel_mse": 0.1407,
+        "cos_sim": 0.9293,
+        "tok_s": 5749.0,
+        "vram_gb": 12.26
+      },
+      {
+        "step": 500,
+        "rel_mse": 0.1329,
+        "cos_sim": 0.9342,
+        "tok_s": 5745.0,
+        "vram_gb": 12.26
+      },
+      {
+        "step": 600,
+        "rel_mse": 0.1203,
+        "cos_sim": 0.941,
+        "tok_s": 5741.0,
+        "vram_gb": 12.26
+      },
+      {
+        "step": 700,
+        "rel_mse": 0.1177,
+        "cos_sim": 0.9424,
+        "tok_s": 5738.0,
+        "vram_gb": 12.26
+      },
+      {
+        "step": 800,
+        "rel_mse": 0.1348,
+        "cos_sim": 0.9346,
+        "tok_s": 5737.0,
+        "vram_gb": 12.26
+      },
+      {
+        "step": 900,
+        "rel_mse": 0.1271,
+        "cos_sim": 0.9391,
+        "tok_s": 5736.0,
+        "vram_gb": 12.26
+      },
+      {
+        "step": 1000,
+        "rel_mse": 0.1183,
+        "cos_sim": 0.9429,
+        "tok_s": 5736.0,
+        "vram_gb": 12.26
+      }
+    ]
+  },
+  "post_stage1_eval": {
+    "wt2_ppl": 47.2,
+    "uc_ppl": 17.05
+  },
+  "stage2_kl_sigreg": {
+    "steps": 2500,
+    "tokens_m": 40.96,
+    "elapsed_sec": 14205.2,
+    "avg_tok_s": 2883.5,
+    "peak_vram_gb": 18.99,
+    "nan_steps": 0,
+    "init_kl": 0.6401,
+    "final_kl": 0.2847,
+    "init_ce": 3.1556,
+    "final_ce": 1.6407,
+    "final_sigreg": 0.2305,
+    "val_milestones": [
+      {
+        "step": 500,
+        "tokens_m": 8.19,
+        "wt2_ppl": 26.62,
+        "uc_ppl": 6.34
+      },
+      {
+        "step": 1000,
+        "tokens_m": 16.38,
+        "wt2_ppl": 26.24,
+        "uc_ppl": 6.16
+      },
+      {
+        "step": 1500,
+        "tokens_m": 24.58,
+        "wt2_ppl": 24.54,
+        "uc_ppl": 6.03
+      },
+      {
+        "step": 2000,
+        "tokens_m": 32.77,
+        "wt2_ppl": 24.09,
+        "uc_ppl": 5.95
+      }
+    ],
+    "history": [
+      {
+        "step": 1,
+        "tokens_m": 0.02,
+        "kl": 0.6401,
+        "ce": 3.1556,
+        "sigreg": 0.3731,
+        "lr": 5e-06,
+        "tok_s": 2901.0,
+        "vram_gb": 16.62
+      },
+      {
+        "step": 25,
+        "tokens_m": 0.41,
+        "kl": 0.4207,
+        "ce": 2.4144,
+        "sigreg": 0.3732,
+        "lr": 6.5e-05,
+        "tok_s": 2915.0,
+        "vram_gb": 17.78
+      },
+      {
+        "step": 50,
+        "tokens_m": 0.82,
+        "kl": 0.3974,
+        "ce": 1.9646,
+        "sigreg": 0.3721,
+        "lr": 0.0001275,
+        "tok_s": 2916.0,
+        "vram_gb": 17.78
+      },
+      {
+        "step": 100,
+        "tokens_m": 1.64,
+        "kl": 0.4022,
+        "ce": 2.2579,
+        "sigreg": 0.3662,
+        "lr": 0.00025,
+        "tok_s": 2914.0,
+        "vram_gb": 17.78
+      },
+      {
+        "step": 200,
+        "tokens_m": 3.28,
+        "kl": 0.3954,
+        "ce": 2.3759,
+        "sigreg": 0.3564,
+        "lr": 0.000249,
+        "tok_s": 2915.0,
+        "vram_gb": 17.78
+      },
+      {
+        "step": 300,
+        "tokens_m": 4.92,
+        "kl": 0.3291,
+        "ce": 1.6185,
+        "sigreg": 0.351,
+        "lr": 0.000246,
+        "tok_s": 2915.0,
+        "vram_gb": 17.78
+      },
+      {
+        "step": 400,
+        "tokens_m": 6.55,
+        "kl": 0.3812,
+        "ce": 2.2729,
+        "sigreg": 0.3407,
+        "lr": 0.0002411,
+        "tok_s": 2916.0,
+        "vram_gb": 17.78
+      },
+      {
+        "step": 500,
+        "tokens_m": 8.19,
+        "kl": 0.3572,
+        "ce": 2.2906,
+        "sigreg": 0.3092,
+        "lr": 0.0002343,
+        "tok_s": 2914.0,
+        "vram_gb": 17.78
+      },
+      {
+        "step": 600,
+        "tokens_m": 9.83,
+        "kl": 0.3619,
+        "ce": 1.8884,
+        "sigreg": 0.2615,
+        "lr": 0.0002257,
+        "tok_s": 2894.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 700,
+        "tokens_m": 11.47,
+        "kl": 0.3086,
+        "ce": 2.2854,
+        "sigreg": 0.2578,
+        "lr": 0.0002156,
+        "tok_s": 2896.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 800,
+        "tokens_m": 13.11,
+        "kl": 0.3525,
+        "ce": 2.1572,
+        "sigreg": 0.2384,
+        "lr": 0.000204,
+        "tok_s": 2897.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 900,
+        "tokens_m": 14.75,
+        "kl": 0.3154,
+        "ce": 2.4764,
+        "sigreg": 0.2356,
+        "lr": 0.0001912,
+        "tok_s": 2898.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 1000,
+        "tokens_m": 16.38,
+        "kl": 0.313,
+        "ce": 2.128,
+        "sigreg": 0.234,
+        "lr": 0.0001775,
+        "tok_s": 2898.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 1100,
+        "tokens_m": 18.02,
+        "kl": 0.3296,
+        "ce": 1.9926,
+        "sigreg": 0.2272,
+        "lr": 0.0001629,
+        "tok_s": 2888.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 1200,
+        "tokens_m": 19.66,
+        "kl": 0.2621,
+        "ce": 2.1168,
+        "sigreg": 0.2266,
+        "lr": 0.0001478,
+        "tok_s": 2889.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 1300,
+        "tokens_m": 21.3,
+        "kl": 0.2788,
+        "ce": 1.521,
+        "sigreg": 0.2246,
+        "lr": 0.0001325,
+        "tok_s": 2891.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 1400,
+        "tokens_m": 22.94,
+        "kl": 0.2715,
+        "ce": 1.5893,
+        "sigreg": 0.2312,
+        "lr": 0.0001172,
+        "tok_s": 2891.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 1500,
+        "tokens_m": 24.58,
+        "kl": 0.259,
+        "ce": 1.7602,
+        "sigreg": 0.2273,
+        "lr": 0.0001021,
+        "tok_s": 2892.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 1600,
+        "tokens_m": 26.21,
+        "kl": 0.2759,
+        "ce": 1.9914,
+        "sigreg": 0.2307,
+        "lr": 8.75e-05,
+        "tok_s": 2886.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 1700,
+        "tokens_m": 27.85,
+        "kl": 0.2565,
+        "ce": 1.7678,
+        "sigreg": 0.2204,
+        "lr": 7.38e-05,
+        "tok_s": 2886.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 1800,
+        "tokens_m": 29.49,
+        "kl": 0.2276,
+        "ce": 2.1477,
+        "sigreg": 0.2319,
+        "lr": 6.1e-05,
+        "tok_s": 2887.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 1900,
+        "tokens_m": 31.13,
+        "kl": 0.2133,
+        "ce": 2.0183,
+        "sigreg": 0.2148,
+        "lr": 4.94e-05,
+        "tok_s": 2887.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 2000,
+        "tokens_m": 32.77,
+        "kl": 0.2459,
+        "ce": 1.8794,
+        "sigreg": 0.2241,
+        "lr": 3.93e-05,
+        "tok_s": 2887.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 2100,
+        "tokens_m": 34.41,
+        "kl": 0.2554,
+        "ce": 1.7471,
+        "sigreg": 0.2341,
+        "lr": 3.07e-05,
+        "tok_s": 2882.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 2200,
+        "tokens_m": 36.04,
+        "kl": 0.2406,
+        "ce": 2.3964,
+        "sigreg": 0.2285,
+        "lr": 2.39e-05,
+        "tok_s": 2883.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 2300,
+        "tokens_m": 37.68,
+        "kl": 0.2901,
+        "ce": 2.1416,
+        "sigreg": 0.2175,
+        "lr": 1.9e-05,
+        "tok_s": 2883.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 2400,
+        "tokens_m": 39.32,
+        "kl": 0.2666,
+        "ce": 2.0331,
+        "sigreg": 0.2222,
+        "lr": 1.6e-05,
+        "tok_s": 2883.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 2500,
+        "tokens_m": 40.96,
+        "kl": 0.2847,
+        "ce": 1.6407,
+        "sigreg": 0.2305,
+        "lr": 1.5e-05,
+        "tok_s": 2883.0,
+        "vram_gb": 18.99
+      }
+    ]
+  },
+  "checkpoint_dir": "/workspace/snce_qwen3_1b7_distill_v2/snce_zeroattn_1b7_distill_v2_ckpt",
+  "checkpoint_size_gb": 3.48,
+  "post_stage2_eval": {
+    "wt2_ppl": 24.06,
+    "uc_ppl": 5.94,
+    "teacher_gsm8k": {
+      "n_eval": 100,
+      "em_pct": 68.0,
+      "elapsed_sec": 318.3,
+      "samples": [
+        {
+          "gt": "18",
+          "pred": "18",
+          "ok": true,
+          "text": "Let's break down the problem step by step.  ### Step 1: Determine how many eggs Janet uses daily Janet's ducks lay **16 eggs per day**.  ### Step 2: Determine how many eggs Janet e"
+        },
+        {
+          "gt": "3",
+          "pred": "3",
+          "ok": true,
+          "text": "Let's break this down step by step.  1. **A robe takes 2 bolts of blue fiber.**      So, blue fiber = 2 bolts.  2. **It takes half that much white fiber.**      Half of 2 bolts = 1"
+        },
+        {
+          "gt": "70000",
+          "pred": "70000",
+          "ok": true,
+          "text": "Let's solve the problem step by step.  ---  ### **Step 1: Initial Cost of the House** Josh buys the house for: $$ \\$80,000 $$  ---  ### **Step 2: Cost of Repairs** He spends: $$ \\$"
+        },
+        {
+          "gt": "540",
+          "pred": "540",
+          "ok": true,
+          "text": "James runs 3 sprints 3 times a week.   Each sprint is 60 meters.    Step 1: Calculate the total distance per week   $$ 3 \\text{ sprints} \\times 60 \\text{ meters/sprint} = 180 \\text"
+        },
+        {
+          "gt": "20",
+          "pred": "20",
+          "ok": true,
+          "text": "We are given the following information:  - Wendi has **20 chickens**. - Each chicken is given **3 cups** of feed **every day**. - The feed is divided into **3 meals** a day. - In t"
+        },
+        {
+          "gt": "64",
+          "pred": "64",
+          "ok": true,
+          "text": "Let's break this down step by step.  ### Step 1: Understand the pricing - **First glass**: $5 - **Second glass**: 60% of $5 = $3 - **Third glass**: $5 again - **Fourth glass**: $3 "
+        }
+      ]
+    },
+    "student_gsm8k": {
+      "n_eval": 100,
+      "em_pct": 50.0,
+      "elapsed_sec": 447.6,
+      "samples": [
+        {
+          "gt": "18",
+          "pred": "6",
+          "ok": false,
+          "text": "Let's break down the problem step by step.  ---  ### Step 1: Calculate the number of eggs laid per day Janet's ducks lay **16 eggs per day**.  ---  ### Step 2: Subtract the number "
+        },
+        {
+          "gt": "3",
+          "pred": "3",
+          "ok": true,
+          "text": "Let's break it down step by step.  1. **Blue Fiber**: The robe takes 2 bolts of blue fiber. 2. **White Fiber**: The robe takes half that amount, which is:    $$    \\frac{2}{2} = 1 "
+        },
+        {
+          "gt": "70000",
+          "pred": "70000",
+          "ok": true,
+          "text": "Let's break down the problem step by step.  ---  ### Step 1: Calculate the total cost of the house Josh buys the house for $80,000 and spends $50,000 on repairs.   Total cost = $80"
+        },
+        {
+          "gt": "540",
+          "pred": "180",
+          "ok": false,
+          "text": "James runs 3 sprints per week, and each sprint is 60 meters.   So, the total distance he runs in a week is:  $$ 3 \\text{ sprints/week} \\times 60 \\text{ meters/sprint} = 180 \\text{ "
+        },
+        {
+          "gt": "20",
+          "pred": "20",
+          "ok": true,
+          "text": "We are given that:  - Wendi gives her flock of chickens **15 cups** of feed in the morning. - She gives her flock **25 cups** of feed in the afternoon.  So, the total amount of fee"
+        },
+        {
+          "gt": "64",
+          "pred": "64",
+          "ok": true,
+          "text": "Let's break down the problem step by step.  ---  ### Step 1: Understand the cost of each glass  - The first glass costs **$5**. - Every second glass costs **60% of the price of the"
+        }
+      ]
+    },
+    "qualitative_samples": {
+      "zh_qa": {
+        "tok_s": 48.0,
+        "text": "零注意力大模型（Zero-shot Learning）是一种无需显存的深度学习模型，它通过在训练时使用少量或无任何显存来完成任务。它通过参数共享和知识蒸馏等技术，在有限的计算资源下实现高效推理。\n\n**原因如下：**\n\n1. **参数共享**：模型在训练过程中会共享参数，减少内存占用。\n2. **知识蒸馏**：通过教师模型（已知正确答案的模型）指导学生模型学习，减少显存需求。\n3. **推理时省显存**：在推理阶段，模型可以利用已有的知识和参数，无需显存进行计算。"
+      },
+      "en_code_prime": {
+        "tok_s": 48.2,
+        "text": "Sure! Here's a concise and efficient Python function `is_prime(n: int) -> bool` with **O(sqrt(n)) complexity**:\n\n```python\nimport math\n\ndef is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for i in range(2, int(math.isqrt(n)) + 1):\n        if n % i == 0:\n            return False\n    return True\n```\n\n### Explanation:\n\n- The function `is_prime` checks whether a number `n` is prime.\n- It handles the edge case where `n < 2` (since 0 and 1 are not primes).\n- It uses a loop that runs from 2 up to the square root of `n`, checking if any number in this range divides `n`.\n- The complexity is **O(sqrt(n))**, which is efficient for large values of `n`.\n\nLet me know if you want it to return a boolean or handle edge cases like `n = 0` or `n = 1`."
+      },
+      "en_code_lru": {
+        "tok_s": 46.8,
+        "text": "Sure! Here's a Python function that merges two sorted lists into one sorted list in **O(n + m)** time without using the built-in `sort()` method:\n\n```python\ndef merge_sorted_lists(list1, list2):\n    # Initialize pointers for both lists\n    i = j = 0\n\n    # Create a new list to store the merged result\n    merged_list = []\n\n    while i < len(list1) and j < len(list2):\n        if list1[i] < list2[j]:\n            merged_list.append(list1[i])\n            i += 1\n        else:\n            merged_list.append(list2[j])\n            j += 1\n\n    # Add any remaining elements from either list\n    while i < len(list1):\n        merged_list.append(list1[i])\n        i += 1\n    while j < len(list2):\n        merged_list.append(list2[j])\n        j += 1\n\n    return merged_list\n```\n\n### Example usage:\n\n```python\nlist1 = [1, 3, 5]\nlist2 ="
+      },
+      "zh_math": {
+        "tok_s": 47.8,
+        "text": "我们一步一步来计算小明现在一共有多少个苹果。\n\n---\n\n### 第一步：小明一开始有15个苹果\n\n---\n\n### 第二步：小明给了小红4个苹果\n\n- 小明现在有：15 - 4 = **11**个苹果\n\n---\n\n### 第三步：小明买了2盒，每盒6个苹果\n\n- 每盒有6个苹果，所以总共买了：2 × 6 = **12个苹果**\n\n---\n\n### 第四步：现在小明一共有多少个苹果？\n\n- 小明现在有：11 + 12 = **23个苹果**\n\n---\n\n### 最终答案：\n\n小明现在一共有 **23** 个苹果。"
+      },
+      "en_reason": {
+        "tok_s": 48.2,
+        "text": "To find the **average speed**, we use the formula:\n\n$$\n\\text{Average Speed} = \\frac{\\text{Distance}}{\\text{Time}}\n$$\n\n### Given:\n- Distance = 120 km  \n- Time = 1.5 hours\n\n---\n\n### Step-by-step Calculation:\n\n1. **Divide the distance by the time:**\n   $$\n   \\text{Average Speed} = \\frac{120 \\, \\text{km}}{1.5 \\, \\text{h}} = \\frac{120}{1.5}\n   $$\n\n2. **Simplify the division:**\n   $$\n   120 \\div 1.5 = 80\n   $$\n\n### Final Answer:\n$$\n\\boxed{80} \\text{ km/h}\n$$"
+      },
+      "zh_code": {
+        "tok_s": 48.3,
+        "text": "当然可以，下面是一个简单的 Python 实现的 `binary_search` 函数，用于在排序好的数组中查找目标值 `target`。如果找不到，则返回 `-1`。\n\n### 说明：\n- `nums` 是一个已排序的列表。\n- `target` 是要查找的目标值。\n- 如果找到，返回其索引；否则返回 -1。\n\n---\n\n### 示例代码：\n\n```python\ndef binary_search(nums, target):\n    left = 0\n    right = len(nums) - 1\n\n    while left <= right:\n        mid = (left + right) // 2\n        if nums[mid] == target:\n            return mid\n        elif nums[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n\n    return -1\n```\n\n---\n\n### 示例用法：\n\n```python\nnums = [1, 3, 5, 7, 9]\ntarget = 5\nprint(binary_search(nums, target))  # 输出: 2\n```\n\n###"
+      }
+    }
+  },
+  "stage3_snce_cognitive_audit": {
+    "fast_ttt": {
+      "pre_ppl": 112.57,
+      "post_doc_ttt_ppl": 163.27,
+      "reset_ppl": 112.57,
+      "stats": {
+        "ttt_steps": 10,
+        "fast_params_k": 262.1,
+        "init_session_nll": 4.3261,
+        "post_ttt_session_nll": 2.2488,
+        "elapsed_ms": 399.45
+      }
+    },
+    "isolated_bank1_private_2027_ppl": 2.03,
+    "base_wt2_before_after": [
+      21.72,
+      21.72
+    ],
+    "anchor_bit_exact": true,
+    "niah_4k_16k": {
+      "L=4096": {
+        "pure_zero_attn_tok1_pct": 0.0,
+        "zero_attn_plus_span_store_tok1_pct": 100.0
+      },
+      "L=16384": {
+        "pure_zero_attn_tok1_pct": 0.0,
+        "zero_attn_plus_span_store_tok1_pct": 66.67
+      }
+    }
+  },
+  "total_elapsed_sec": 17411.2
+}
