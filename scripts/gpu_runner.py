@@ -306,10 +306,20 @@ def run_full_remote_experiment(args: argparse.Namespace) -> None:
                 "--max-train-chunks", str(args.max_train_chunks),
                 "--max-val-chunks", str(args.max_val_chunks),
             ]
+        hf_tok_val = os.environ.get("HF_UPLOAD_TOKEN", "").strip()
+        hf_setup_snippet = ""
+        if hf_tok_val:
+            hf_setup_snippet = (
+                f"tok_p = Path('/workspace/.hf_token')\n"
+                f"tok_p.write_text({json.dumps(hf_tok_val)}, encoding='utf-8')\n"
+                f"os.chmod(tok_p, 0o600)\n"
+                f"print('[HF Auth] Provisioned /workspace/.hf_token (0600)')\n"
+            )
         launch_code = f"""
 import os, subprocess, sys, time, zipfile
 from pathlib import Path
 
+{hf_setup_snippet}
 job_dir = Path("{job_dir}")
 src_dir = job_dir / "repo"
 src_dir.mkdir(parents=True, exist_ok=True)
