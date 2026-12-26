@@ -88,9 +88,11 @@ def load_9b_on_8gb_gpu(ckpt_dir: Path, device: torch.device):
 
     t0 = time.time()
     if (w4_dir / "w4a16_meta.json").exists():
-        print(f"[Boot] Stream-loading pre-quantized W4A16 weights from {w4_dir}...", flush=True)
-        model = SNCEQwen35ZeroAttnModel(cfg).eval()
+        print(f"[Boot] Zero-RAM meta-device stream-loading W4A16 weights from {w4_dir}...", flush=True)
+        with torch.device("meta"):
+            model = SNCEQwen35ZeroAttnModel(cfg)
         load_w4a16_weights_into_model_(model, str(w4_dir), device=device, drop_u8_after_cuda_pack=True)
+        model.eval()
     else:
         print(f"[Boot] Loading BF16 checkpoint on CPU & quantizing layer-by-layer to W4A16 on {device}...", flush=True)
         model = SNCEQwen35ZeroAttnModel.from_qwen35_pretrained(ckpt_dir, device="cpu", dtype=torch.bfloat16, warm_start_replaced=False).eval()

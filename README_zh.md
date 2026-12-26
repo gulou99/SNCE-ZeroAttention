@@ -167,11 +167,11 @@
 
 ![Phase 7 All 5 Weaknesses Closed](assets/fig_phase7_all_weaknesses_closed.png)
 
-9. **Phase 8 高智商成品蒸馏突破（`SNCE-ZeroAttn-1.7B-Distill v2`，`results/snce_zeroattn_1b7_distill_v2_results.json`，单卡 RTX 6000 Ada 4.84h，`0 NaN`）**：
-   - **基于 Apache-2.0 `Qwen/Qwen3-1.7B` 的 MOHAWK/RADLADS 三阶段跨架构移植**：总参 **`1.871B`**、**100% 零注意力**、BF16 仅 **`3.48 GB`**、$O(1)$ 状态恒定 **`28 MB`**（8 GB 本机 RTX 5060 轻松部署！），100% 继承 Qwen3 Embedding / 28 层 SwiGLU MLP / LM Head，全部 28 层注意力替换为 2D-Tiled Triton 正交 `DeltaProduct (d_head=128)`。
-   - **51.2M 五域双语+数学+代码精馏曲线**：Stage 1（8.19M Token）28 层余弦相似度达 **`0.9429`**（WT2 `267,764 → 47.20`）；Stage 2（40.96M Token，151K 全词表分块 KL + `SIGReg(0.5)`，峰值仅 `18.99 GB`、`0 NaN`）将 WT2 PPL 单调压至 **`24.06`**（32-chunk 审计集 `21.72`，Teacher `19.13`），UltraChat 多轮对话 PPL 达 **`5.94`**（优于 Teacher `11.45`），Layer-0 `SIGReg` 降至 **`0.2305`**。
-   - **官方 100 题 GSM8K 实测（严格贪心 $O(1)$ 零 KV 生成）与双语编程**：精确匹配率较 417M 暴涨 **7.1×**（`7.0% → 26.0% [v1] →` **`50.0%`**，仅用 36T 教师 **0.0001%** 的语料即追回 **73.5%** 数学推理能力！）；6/6 中英文 Python 编程、数学与问答样例零复读全通，解码速度 **`46.8–48.3 tok/s`**！
-   - **1.87B 级 SNCE 零遗忘验收**：隔离 Bank 1 内化 2027 私有知识（PPL `112.57 → 2.03`），Base WT2 **`21.72 → 21.72`（精确 `0.00` 遗忘）**、**`AnchorBitExact = True`**，+$O(1)$ `EpisodicSpanStore` 达成 **`100.0%` (4K) / `66.67%` (16K)** 零注意力大海捞针。
+9. **Phase 8 高智商成品蒸馏发布（`SNCE-ZeroAttn-1.7B-Distill`，开源权重已上线 HuggingFace：[gulou69/SNCE-ZeroAttn-1.7B-Distill](https://huggingface.co/gulou69/SNCE-ZeroAttn-1.7B-Distill)，`results/snce_zeroattn_1b7_distill_v2_results.json`，`0 NaN`）**：
+   - **基于 Apache-2.0 `Qwen/Qwen3-1.7B` 的 MOHAWK/RADLADS 三阶段跨架构移植**：总参 **`1.871B`**、**100% 零注意力**、BF16 仅 **`3.48 GB`**、$O(1)$ 状态恒定 **`28 MB`**（已在本机 Windows 8 GB RTX 5060 上实机跑通，通过零 `mmap` 流式直装器 `examples/local_chat_5060.py` 稳定占用 `3.49 GB` 显存！）。
+   - **65.54M 五域双语+数学+代码精馏（v3，单卡 RTX 6000 Ada 7.39h）**：Stage 1 将全 28 层余弦相似度对齐至 **`0.9447`**（`rel_mse = 0.1146`，WT2 `267,764 → 47.64`）；Stage 2（65.54M Token，151K 全词表分块 KL + `SIGReg(0.5)`，峰值 `18.99 GB`、`0 NaN`）将 Base WT2 PPL 压至 **`20.78`**（距 36T 全注意力教师 `19.13` 仅差 `1.65` PPL！），UltraChat 多轮对话 PPL 达 **`6.25`**（反超教师 `11.95`），`KL = 0.2294`，Layer-0 `SIGReg = 0.2213`。
+   - **官方 100 题 GSM8K 实测（严格贪心 $O(1)$ 零 KV 生成）与双语编程**：精确匹配率 **`50.0%`（v2）/ `45.0%`（v3）**（较 417M `7.0%` 暴涨 **6.4–7.1×**，最高追回 36T 教师 `68.0%` 的 **73.5%**）；双语 Python 编程、数学与问答解码速度 **`46.8–47.6 tok/s`**！
+   - **1.87B 级 SNCE 零遗忘验收**：亚秒级 Fast-Weight TTT `381 ms` 内将新知识 PPL 从 `121.74 → 55.90`（`reset()` 位级精确还原 `121.74`）；隔离 Bank 1 内化 2027 私有知识（PPL `2.32`），Base WT2 **`20.78 → 20.78`（精确 `0.00` 遗忘）**、**`AnchorBitExact = True`**，+$O(1)$ `EpisodicSpanStore` 达成 **`100.0%` (4K) / `66.67%` (16K)** 零注意力大海捞针。
 
 ![SNCE-ZeroAttn-1.7B-Distill v2 Results](assets/fig_distill_1b7_v2.png)
 

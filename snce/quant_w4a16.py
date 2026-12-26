@@ -17,11 +17,77 @@ Blackwell!) with zero third-party C++ extensions (`bitsandbytes` / `AutoAWQ` not
 
 from __future__ import annotations
 
-from typing import Iterable, Optional, Set, Tuple
+import json
+import struct
+from pathlib import Path
+from typing import Dict, Iterable, Iterator, Optional, Set, Tuple
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
+
+_SAFETENSORS_DTYPE_MAP: Dict[str, torch.dtype] = {
+    "BF16": torch.bfloat16,
+    "F16": torch.float16,
+    "F32": torch.float32,
+    "F64": torch.float64,
+    "U8": torch.uint8,
+    "I8": torch.int8,
+    "I16": torch.int16,
+    "I32": torch.int32,
+    "I64": torch.int64,
+    "BOOL": torch.bool,
+}
+
+
+class StreamingSafeTensorsReader:
+    """Zero-mmap, O(1)-RAM streaming `.safetensors` reader immune to Windows `os error 1455` (pagefile too small).
+
+    Reads only the JSON header + seeks/reads one tensor at a time via standard file I/O instead
+    of Win32 `CreateFileMapping`, cutting Windows virtual commit charge from gigabytes to ~20 MB.
+    """
+
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+        self._fp = self.path.open("rb")
+        hlen = struct.unpack("<Q", self._fp.read(8))[0]
+        hdr = json.loads(self._fp.read(hlen).decode("utf-8"))
+        self._data_base = 8 + hlen
+        self._meta: Dict[str, Dict] = {k: v for k, v in hdr.items() if k != "__metadata__"}
+
+    def __enter__(self) -> "StreamingSafeTensorsReader":
+        return self
+
+    def __exit__(self, *args) -> None:
+        self.close()
+
+    def close(self) -> None:
+        if self._fp is not None:
+            self._fp.close()
+            self._fp = None
+
+    def keys(self) -> Iterable[str]:
+        return self._meta.keys()
+
+    def get_tensor(self, key: str) -> torch.Tensor:
+        info = self._meta[key]
+        dt = _SAFETENSORS_DTYPE_MAP[info["dtype"]]
+        shape = tuple(info["shape"])
+        start, end = info["data_offsets"]
+        nbytes = end - start
+        if nbytes == 0:
+            return torch.empty(shape, dtype=dt)
+        self._fp.seek(self._data_base + start)
+        buf = bytearray(nbytes)
+        mv = memoryview(buf)
+        read_total = 0
+        while read_total < nbytes:
+            n = self._fp.readinto(mv[read_total:])
+            if not n:
+                raise EOFError(f"Unexpected EOF reading tensor '{key}' from {self.path}")
+            read_total += n
+        return torch.frombuffer(buf, dtype=dt).view(shape)
 
 
 def _can_use_cuda_int4pack(device: torch.device, out_features: int, in_features: int, group_size: int) -> bool:
@@ -203,11 +269,16 @@ class W4A16Linear(nn.Module):
 class CPUOffloadEmbedding(nn.Module):
     """Lossless BF16 CPU-resident embedding table (saves 2.03 GB VRAM on Qwen3.5-9B at <0.05 ms cost)."""
 
-    def __init__(self, embedding: nn.Embedding):
+    def __init__(self, embedding: Optional[nn.Embedding] = None, weight: Optional[torch.Tensor] = None):
         super().__init__()
-        self.num_embeddings = embedding.num_embeddings
-        self.embedding_dim = embedding.embedding_dim
-        self.weight = nn.Parameter(embedding.weight.detach().to(device="cpu", dtype=torch.bfloat16), requires_grad=False)
+        if weight is not None:
+            w = weight.detach().to(device="cpu", dtype=torch.bfloat16)
+        elif embedding is not None:
+            w = embedding.weight.detach().to(device="cpu", dtype=torch.bfloat16)
+        else:
+            raise ValueError("Provide either `embedding` or `weight`")
+        self.num_embeddings, self.embedding_dim = int(w.size(0)), int(w.size(1))
+        self.weight = nn.Parameter(w, requires_grad=False)
 
     def to(self, *args, **kwargs):
         # Intentionally keep weight pinned on CPU regardless of parent model `.to("cuda")` calls!
@@ -388,19 +459,17 @@ def load_w4a16_weights_into_model_(
             cur = getattr(cur, p)
         return cur
 
-    # 1. Load CPU-offloaded embedding directly in CPU RAM (0 bytes VRAM!)
+    # 1. Load CPU-offloaded embedding directly in CPU RAM (zero-mmap streaming; immune to Windows error 1455!)
     embed_file = ckpt_path / "embed_tokens_bf16.safetensors"
     if embed_file.exists():
-        with safe_open(str(embed_file), framework="pt", device="cpu") as f:
+        with StreamingSafeTensorsReader(embed_file) as f:
             for k in f.keys():
                 mod_name = k[: -len(".weight")]
-                emb = _get_by_path(model, mod_name)
-                if isinstance(emb, nn.Embedding):
-                    emb.weight.data = f.get_tensor(k).to("cpu", torch.bfloat16)
-                    _set_by_path(model, mod_name, CPUOffloadEmbedding(emb))
+                emb_w = f.get_tensor(k).to("cpu", torch.bfloat16)
+                _set_by_path(model, mod_name, CPUOffloadEmbedding(weight=emb_w))
 
     # 2. Stream-load W4A16 linear layers directly onto target GPU and bake CUDA int4pack on the fly!
-    with safe_open(str(ckpt_path / "model_w4a16.safetensors"), framework="pt", device="cpu") as f:
+    with StreamingSafeTensorsReader(ckpt_path / "model_w4a16.safetensors") as f:
         avail = set(f.keys())
         for qname in quant_set:
             old_lin = _get_by_path(model, qname)
@@ -419,26 +488,31 @@ def load_w4a16_weights_into_model_(
                 w4._bake_cuda_pack(drop_u8=drop_u8_after_cuda_pack)
             _set_by_path(model, qname, w4)
 
-        # 3. Load remaining small norms / conv1d / A_log / dt_bias / in_proj_a / in_proj_b
-        param_map = dict(model.named_parameters())
-        buf_map = dict(model.named_buffers())
-        for k in avail:
-            if k in param_map:
-                t = f.get_tensor(k)
-                param_map[k].data = t.to(device=device, dtype=param_map[k].dtype)
-            elif k in buf_map:
-                t = f.get_tensor(k)
-                buf_map[k].data = t.to(device=device, dtype=buf_map[k].dtype)
-
-    # Ensure all remaining small params & buffers are on target device (skipping CPUOffloadEmbedding & W4A16Linear)
-    for m in model.modules():
-        if isinstance(m, (CPUOffloadEmbedding, W4A16Linear)):
-            continue
-        for _, p in m.named_parameters(recurse=False):
-            p.data = p.data.to(device=device)
-        for bname, b in m.named_buffers(recurse=False):
-            if b is not None:
-                m._buffers[bname] = b.to(device=device)
+        # 3. Load remaining small norms / conv1d / A_log / dt_bias / in_proj_a / in_proj_b (supports meta tensors!)
+        for mname, m in model.named_modules():
+            if isinstance(m, (CPUOffloadEmbedding, W4A16Linear)):
+                continue
+            for pname, p in list(m.named_parameters(recurse=False)):
+                full_k = f"{mname}.{pname}" if mname else pname
+                if full_k in avail:
+                    t = f.get_tensor(full_k)
+                    tgt_dtype = torch.float32 if ("A_log" in full_k or "linear_attn.norm.weight" in full_k) else t.dtype
+                    setattr(m, pname, nn.Parameter(t.to(device=device, dtype=tgt_dtype), requires_grad=False))
+                elif p.is_meta:
+                    setattr(m, pname, nn.Parameter(torch.zeros(p.shape, device=device, dtype=torch.bfloat16), requires_grad=False))
+                else:
+                    p.data = p.data.to(device=device)
+            for bname, b in list(m.named_buffers(recurse=False)):
+                if b is None:
+                    continue
+                full_k = f"{mname}.{bname}" if mname else bname
+                if full_k in avail:
+                    t = f.get_tensor(full_k)
+                    m._buffers[bname] = t.to(device=device)
+                elif b.is_meta:
+                    m._buffers[bname] = torch.zeros(b.shape, device=device, dtype=b.dtype)
+                else:
+                    m._buffers[bname] = b.to(device=device)
 
     if device.type == "cuda":
         torch.cuda.empty_cache()

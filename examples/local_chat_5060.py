@@ -34,16 +34,41 @@ from snce import (  # noqa: E402
 
 def load_distilled_checkpoint(ckpt_dir: Path, device: torch.device):
     from transformers import AutoTokenizer
+    from snce.quant_w4a16 import StreamingSafeTensorsReader
 
     cfg_dict = json.loads((ckpt_dir / "snce_config.json").read_text(encoding="utf-8"))
     cfg = SNCEQwen3Config(**cfg_dict)
-    # Windows native PyTorch automatically falls back cleanly when Triton is absent
-    model = SNCEQwen3ZeroAttnModel(cfg)
-    sd = safetensors_load_file(str(ckpt_dir / "model.safetensors"), device="cpu")
-    model.load_state_dict(sd, strict=False)
+    # Construct on meta device (0 bytes CPU RAM!) then materialize directly in BF16 on target GPU!
+    # Uses zero-mmap StreamingSafeTensorsReader so Windows never hits os error 1455 (pagefile limit).
+    with torch.device("meta"):
+        model = SNCEQwen3ZeroAttnModel(cfg)
+    model = model.to_empty(device=device)
+    model = model.to(dtype=torch.bfloat16)
+
+    # Re-initialize small non-persisted SNCE buffers cleanly
+    with torch.no_grad():
+        model.domain_active.zero_()
+        model.domain_active[0] = True
+        model.domain_mu.zero_()
+        model.domain_var.fill_(1.0)
+        from snce.jepa import SIGRegLoss
+        fresh_sig = SIGRegLoss(num_slices=model.sigreg.num_slices, num_knots=len(model.sigreg.t_grid) * 2 - 1)
+        model.sigreg.load_state_dict(fresh_sig.state_dict())
+        model.sigreg.to(device=device)
+
+    param_map = dict(model.named_parameters())
+    buf_map = dict(model.named_buffers())
+    with torch.no_grad(), StreamingSafeTensorsReader(ckpt_dir / "model.safetensors") as f:
+        for k in f.keys():
+            t = f.get_tensor(k)
+            if k in param_map and param_map[k].shape == t.shape:
+                param_map[k].copy_(t.to(device=device, dtype=param_map[k].dtype))
+            elif k in buf_map and buf_map[k].shape == t.shape:
+                buf_map[k].copy_(t.to(device=device, dtype=buf_map[k].dtype))
+
     if cfg.tie_word_embeddings:
         model.lm_head.weight = model.embed_tokens.weight
-    model = model.to(device=device, dtype=torch.bfloat16).eval()
+    model.eval()
     tok = AutoTokenizer.from_pretrained(str(ckpt_dir), trust_remote_code=False)
     return model, tok
 
@@ -62,7 +87,7 @@ def main() -> None:
     ap.add_argument("--ckpt-dir", type=str, default="checkpoints/snce_zeroattn_1b7_distill")
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--temperature", type=float, default=0.6)
-    ap.add_argument("--repetition-penalty", type=float, default=1.08)
+    ap.add_argument("--repetition-penalty", type=float, default=1.05)
     ap.add_argument("--smoke-test", action="store_true", help="Run non-interactive bilingual + Fast-TTT smoke test on local GPU")
     args = ap.parse_args()
 
@@ -109,12 +134,16 @@ def main() -> None:
             print(ans)
             print()
 
-        # Live sub-second Fast-Weight TTT verification right on local RTX 5060!
+        # Live sub-second Fast-Weight TTT verification right on local RTX 5060 (BF16 autocast -> < 4.5 GB VRAM!)
         brief = "Project Hyperion-2027 is led by Chief Architect Dr. Elena Rostova at Arctic Node 9. The emergency access code is HX-942."
         ids_b = tok.encode(brief, add_special_tokens=False)
-        st = ttt.ingest_session_stream(
-            model, torch.tensor([ids_b], dtype=torch.long), device=device, domain_id=0, ttt_steps=10, lr=2.0e-2, pad_id=tok.eos_token_id
-        )
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+            torch.cuda.reset_peak_memory_stats(device)
+        with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=(device.type == "cuda")):
+            st = ttt.ingest_session_stream(
+                model, torch.tensor([ids_b], dtype=torch.long), device=device, domain_id=0, ttt_steps=10, lr=2.0e-2, pad_id=tok.eos_token_id
+            )
         ttt.reset()
         peak_gb = torch.cuda.max_memory_allocated(device) / (1024 ** 3) if device.type == "cuda" else 0.0
         print(f"=== [Local 5060 Fast-Weight TTT] {st} | Peak VRAM={peak_gb:.2f} GB ===")

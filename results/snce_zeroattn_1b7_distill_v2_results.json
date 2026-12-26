@@ -4,450 +4,619 @@
   "teacher_id": "Qwen/Qwen3-1.7B",
   "student_params_b": 1.871,
   "triton_enabled": true,
-  "corpus_seqs": 50000,
-  "corpus_tokens_m": 51.2,
+  "corpus_seqs": 68000,
+  "corpus_tokens_m": 69.63,
   "teacher_baseline": {
     "wt2_ppl": 19.13,
-    "uc_ppl": 11.45
+    "uc_ppl": 11.95
   },
   "pre_distill_student_wt2_ppl": 267763.85,
   "stage1_mohawk_align": {
     "steps": 1000,
     "tokens_m": 8.19,
-    "elapsed_sec": 1428.2,
-    "avg_tok_s": 5735.9,
-    "init_rel_mse": 14.8774,
-    "final_rel_mse": 0.1183,
-    "init_cos_sim": 0.5017,
-    "final_cos_sim": 0.9429,
+    "elapsed_sec": 1437.7,
+    "avg_tok_s": 5698.0,
+    "init_rel_mse": 14.9533,
+    "final_rel_mse": 0.1146,
+    "init_cos_sim": 0.5079,
+    "final_cos_sim": 0.9447,
     "history": [
       {
         "step": 1,
-        "rel_mse": 14.8774,
-        "cos_sim": 0.5017,
-        "tok_s": 3461.0,
+        "rel_mse": 14.9533,
+        "cos_sim": 0.5079,
+        "tok_s": 3457.0,
         "vram_gb": 10.38
       },
       {
         "step": 25,
-        "rel_mse": 1.5026,
-        "cos_sim": 0.6742,
-        "tok_s": 5851.0,
+        "rel_mse": 1.5961,
+        "cos_sim": 0.6809,
+        "tok_s": 5834.0,
         "vram_gb": 12.26
       },
       {
         "step": 50,
-        "rel_mse": 0.4339,
-        "cos_sim": 0.7618,
-        "tok_s": 5875.0,
+        "rel_mse": 0.4471,
+        "cos_sim": 0.7518,
+        "tok_s": 5853.0,
         "vram_gb": 12.26
       },
       {
         "step": 100,
-        "rel_mse": 0.2814,
-        "cos_sim": 0.8547,
-        "tok_s": 5835.0,
+        "rel_mse": 0.2843,
+        "cos_sim": 0.852,
+        "tok_s": 5812.0,
         "vram_gb": 12.26
       },
       {
         "step": 200,
-        "rel_mse": 0.195,
-        "cos_sim": 0.9026,
-        "tok_s": 5779.0,
+        "rel_mse": 0.2029,
+        "cos_sim": 0.8985,
+        "tok_s": 5758.0,
         "vram_gb": 12.26
       },
       {
         "step": 300,
-        "rel_mse": 0.1575,
-        "cos_sim": 0.9221,
-        "tok_s": 5757.0,
+        "rel_mse": 0.1469,
+        "cos_sim": 0.926,
+        "tok_s": 5736.0,
         "vram_gb": 12.26
       },
       {
         "step": 400,
-        "rel_mse": 0.1407,
-        "cos_sim": 0.9293,
-        "tok_s": 5749.0,
+        "rel_mse": 0.1541,
+        "cos_sim": 0.9243,
+        "tok_s": 5723.0,
         "vram_gb": 12.26
       },
       {
         "step": 500,
-        "rel_mse": 0.1329,
-        "cos_sim": 0.9342,
-        "tok_s": 5745.0,
+        "rel_mse": 0.1241,
+        "cos_sim": 0.9386,
+        "tok_s": 5714.0,
         "vram_gb": 12.26
       },
       {
         "step": 600,
-        "rel_mse": 0.1203,
-        "cos_sim": 0.941,
-        "tok_s": 5741.0,
+        "rel_mse": 0.1325,
+        "cos_sim": 0.9349,
+        "tok_s": 5708.0,
         "vram_gb": 12.26
       },
       {
         "step": 700,
-        "rel_mse": 0.1177,
-        "cos_sim": 0.9424,
-        "tok_s": 5738.0,
+        "rel_mse": 0.1087,
+        "cos_sim": 0.9466,
+        "tok_s": 5704.0,
         "vram_gb": 12.26
       },
       {
         "step": 800,
-        "rel_mse": 0.1348,
-        "cos_sim": 0.9346,
-        "tok_s": 5737.0,
+        "rel_mse": 0.1164,
+        "cos_sim": 0.9433,
+        "tok_s": 5701.0,
         "vram_gb": 12.26
       },
       {
         "step": 900,
-        "rel_mse": 0.1271,
-        "cos_sim": 0.9391,
-        "tok_s": 5736.0,
+        "rel_mse": 0.1249,
+        "cos_sim": 0.9397,
+        "tok_s": 5699.0,
         "vram_gb": 12.26
       },
       {
         "step": 1000,
-        "rel_mse": 0.1183,
-        "cos_sim": 0.9429,
-        "tok_s": 5736.0,
+        "rel_mse": 0.1146,
+        "cos_sim": 0.9447,
+        "tok_s": 5698.0,
         "vram_gb": 12.26
       }
     ]
   },
   "post_stage1_eval": {
-    "wt2_ppl": 47.2,
-    "uc_ppl": 17.05
+    "wt2_ppl": 47.64,
+    "uc_ppl": 18.55
   },
   "stage2_kl_sigreg": {
-    "steps": 2500,
-    "tokens_m": 40.96,
-    "elapsed_sec": 14205.2,
-    "avg_tok_s": 2883.5,
+    "steps": 4000,
+    "tokens_m": 65.54,
+    "elapsed_sec": 22975.6,
+    "avg_tok_s": 2852.4,
     "peak_vram_gb": 18.99,
     "nan_steps": 0,
-    "init_kl": 0.6401,
-    "final_kl": 0.2847,
-    "init_ce": 3.1556,
-    "final_ce": 1.6407,
-    "final_sigreg": 0.2305,
+    "init_kl": 0.5868,
+    "final_kl": 0.2294,
+    "init_ce": 3.0982,
+    "final_ce": 2.2795,
+    "final_sigreg": 0.2213,
     "val_milestones": [
       {
         "step": 500,
         "tokens_m": 8.19,
-        "wt2_ppl": 26.62,
-        "uc_ppl": 6.34
+        "wt2_ppl": 28.25,
+        "uc_ppl": 7.07
       },
       {
         "step": 1000,
         "tokens_m": 16.38,
-        "wt2_ppl": 26.24,
-        "uc_ppl": 6.16
+        "wt2_ppl": 26.73,
+        "uc_ppl": 6.7
       },
       {
         "step": 1500,
         "tokens_m": 24.58,
-        "wt2_ppl": 24.54,
-        "uc_ppl": 6.03
+        "wt2_ppl": 25.39,
+        "uc_ppl": 6.61
       },
       {
         "step": 2000,
         "tokens_m": 32.77,
-        "wt2_ppl": 24.09,
-        "uc_ppl": 5.95
+        "wt2_ppl": 24.58,
+        "uc_ppl": 6.39
+      },
+      {
+        "step": 2500,
+        "tokens_m": 40.96,
+        "wt2_ppl": 22.8,
+        "uc_ppl": 6.29
+      },
+      {
+        "step": 3000,
+        "tokens_m": 49.15,
+        "wt2_ppl": 23.2,
+        "uc_ppl": 6.27
+      },
+      {
+        "step": 3500,
+        "tokens_m": 57.34,
+        "wt2_ppl": 23.23,
+        "uc_ppl": 6.25
       }
     ],
     "history": [
       {
         "step": 1,
         "tokens_m": 0.02,
-        "kl": 0.6401,
-        "ce": 3.1556,
+        "kl": 0.5868,
+        "ce": 3.0982,
         "sigreg": 0.3731,
         "lr": 5e-06,
-        "tok_s": 2901.0,
+        "tok_s": 2891.0,
         "vram_gb": 16.62
       },
       {
         "step": 25,
         "tokens_m": 0.41,
-        "kl": 0.4207,
-        "ce": 2.4144,
-        "sigreg": 0.3732,
+        "kl": 0.4234,
+        "ce": 2.1897,
+        "sigreg": 0.3738,
         "lr": 6.5e-05,
-        "tok_s": 2915.0,
+        "tok_s": 2908.0,
         "vram_gb": 17.78
       },
       {
         "step": 50,
         "tokens_m": 0.82,
-        "kl": 0.3974,
-        "ce": 1.9646,
+        "kl": 0.3686,
+        "ce": 1.7551,
         "sigreg": 0.3721,
         "lr": 0.0001275,
-        "tok_s": 2916.0,
+        "tok_s": 2908.0,
         "vram_gb": 17.78
       },
       {
         "step": 100,
         "tokens_m": 1.64,
-        "kl": 0.4022,
-        "ce": 2.2579,
-        "sigreg": 0.3662,
+        "kl": 0.3594,
+        "ce": 2.1755,
+        "sigreg": 0.3685,
         "lr": 0.00025,
-        "tok_s": 2914.0,
+        "tok_s": 2909.0,
         "vram_gb": 17.78
       },
       {
         "step": 200,
         "tokens_m": 3.28,
-        "kl": 0.3954,
-        "ce": 2.3759,
-        "sigreg": 0.3564,
-        "lr": 0.000249,
-        "tok_s": 2915.0,
+        "kl": 0.379,
+        "ce": 2.3137,
+        "sigreg": 0.3574,
+        "lr": 0.0002496,
+        "tok_s": 2910.0,
         "vram_gb": 17.78
       },
       {
         "step": 300,
         "tokens_m": 4.92,
-        "kl": 0.3291,
-        "ce": 1.6185,
-        "sigreg": 0.351,
-        "lr": 0.000246,
-        "tok_s": 2915.0,
+        "kl": 0.3857,
+        "ce": 2.3829,
+        "sigreg": 0.3517,
+        "lr": 0.0002485,
+        "tok_s": 2911.0,
         "vram_gb": 17.78
       },
       {
         "step": 400,
         "tokens_m": 6.55,
-        "kl": 0.3812,
-        "ce": 2.2729,
-        "sigreg": 0.3407,
-        "lr": 0.0002411,
-        "tok_s": 2916.0,
+        "kl": 0.3544,
+        "ce": 2.1702,
+        "sigreg": 0.3454,
+        "lr": 0.0002466,
+        "tok_s": 2911.0,
         "vram_gb": 17.78
       },
       {
         "step": 500,
         "tokens_m": 8.19,
-        "kl": 0.3572,
-        "ce": 2.2906,
-        "sigreg": 0.3092,
-        "lr": 0.0002343,
-        "tok_s": 2914.0,
+        "kl": 0.3304,
+        "ce": 2.1368,
+        "sigreg": 0.3252,
+        "lr": 0.000244,
+        "tok_s": 2911.0,
         "vram_gb": 17.78
       },
       {
         "step": 600,
         "tokens_m": 9.83,
-        "kl": 0.3619,
-        "ce": 1.8884,
-        "sigreg": 0.2615,
-        "lr": 0.0002257,
-        "tok_s": 2894.0,
+        "kl": 0.3753,
+        "ce": 1.8684,
+        "sigreg": 0.2662,
+        "lr": 0.0002406,
+        "tok_s": 2893.0,
         "vram_gb": 18.99
       },
       {
         "step": 700,
         "tokens_m": 11.47,
-        "kl": 0.3086,
-        "ce": 2.2854,
-        "sigreg": 0.2578,
-        "lr": 0.0002156,
+        "kl": 0.3645,
+        "ce": 2.1439,
+        "sigreg": 0.2538,
+        "lr": 0.0002365,
         "tok_s": 2896.0,
         "vram_gb": 18.99
       },
       {
         "step": 800,
         "tokens_m": 13.11,
-        "kl": 0.3525,
-        "ce": 2.1572,
-        "sigreg": 0.2384,
-        "lr": 0.000204,
-        "tok_s": 2897.0,
+        "kl": 0.3133,
+        "ce": 2.0173,
+        "sigreg": 0.2379,
+        "lr": 0.0002318,
+        "tok_s": 2898.0,
         "vram_gb": 18.99
       },
       {
         "step": 900,
         "tokens_m": 14.75,
-        "kl": 0.3154,
-        "ce": 2.4764,
-        "sigreg": 0.2356,
-        "lr": 0.0001912,
-        "tok_s": 2898.0,
+        "kl": 0.373,
+        "ce": 2.3665,
+        "sigreg": 0.2401,
+        "lr": 0.0002264,
+        "tok_s": 2900.0,
         "vram_gb": 18.99
       },
       {
         "step": 1000,
         "tokens_m": 16.38,
-        "kl": 0.313,
-        "ce": 2.128,
-        "sigreg": 0.234,
-        "lr": 0.0001775,
-        "tok_s": 2898.0,
+        "kl": 0.307,
+        "ce": 1.8121,
+        "sigreg": 0.2421,
+        "lr": 0.0002205,
+        "tok_s": 2902.0,
         "vram_gb": 18.99
       },
       {
         "step": 1100,
         "tokens_m": 18.02,
-        "kl": 0.3296,
-        "ce": 1.9926,
-        "sigreg": 0.2272,
-        "lr": 0.0001629,
-        "tok_s": 2888.0,
+        "kl": 0.328,
+        "ce": 2.0158,
+        "sigreg": 0.2273,
+        "lr": 0.0002139,
+        "tok_s": 2848.0,
         "vram_gb": 18.99
       },
       {
         "step": 1200,
         "tokens_m": 19.66,
-        "kl": 0.2621,
-        "ce": 2.1168,
-        "sigreg": 0.2266,
-        "lr": 0.0001478,
-        "tok_s": 2889.0,
+        "kl": 0.3024,
+        "ce": 1.7293,
+        "sigreg": 0.2275,
+        "lr": 0.0002068,
+        "tok_s": 2854.0,
         "vram_gb": 18.99
       },
       {
         "step": 1300,
         "tokens_m": 21.3,
-        "kl": 0.2788,
-        "ce": 1.521,
-        "sigreg": 0.2246,
-        "lr": 0.0001325,
-        "tok_s": 2891.0,
+        "kl": 0.3395,
+        "ce": 2.0309,
+        "sigreg": 0.2277,
+        "lr": 0.0001992,
+        "tok_s": 2859.0,
         "vram_gb": 18.99
       },
       {
         "step": 1400,
         "tokens_m": 22.94,
-        "kl": 0.2715,
-        "ce": 1.5893,
-        "sigreg": 0.2312,
-        "lr": 0.0001172,
-        "tok_s": 2891.0,
+        "kl": 0.3271,
+        "ce": 2.0312,
+        "sigreg": 0.2307,
+        "lr": 0.0001912,
+        "tok_s": 2862.0,
         "vram_gb": 18.99
       },
       {
         "step": 1500,
         "tokens_m": 24.58,
-        "kl": 0.259,
-        "ce": 1.7602,
-        "sigreg": 0.2273,
-        "lr": 0.0001021,
-        "tok_s": 2892.0,
+        "kl": 0.3458,
+        "ce": 1.9296,
+        "sigreg": 0.2297,
+        "lr": 0.0001829,
+        "tok_s": 2865.0,
         "vram_gb": 18.99
       },
       {
         "step": 1600,
         "tokens_m": 26.21,
-        "kl": 0.2759,
-        "ce": 1.9914,
-        "sigreg": 0.2307,
-        "lr": 8.75e-05,
-        "tok_s": 2886.0,
+        "kl": 0.2863,
+        "ce": 2.5207,
+        "sigreg": 0.2305,
+        "lr": 0.0001742,
+        "tok_s": 2861.0,
         "vram_gb": 18.99
       },
       {
         "step": 1700,
         "tokens_m": 27.85,
-        "kl": 0.2565,
-        "ce": 1.7678,
-        "sigreg": 0.2204,
-        "lr": 7.38e-05,
-        "tok_s": 2886.0,
+        "kl": 0.3541,
+        "ce": 2.0594,
+        "sigreg": 0.2193,
+        "lr": 0.0001652,
+        "tok_s": 2863.0,
         "vram_gb": 18.99
       },
       {
         "step": 1800,
         "tokens_m": 29.49,
-        "kl": 0.2276,
-        "ce": 2.1477,
-        "sigreg": 0.2319,
-        "lr": 6.1e-05,
-        "tok_s": 2887.0,
+        "kl": 0.2885,
+        "ce": 2.5215,
+        "sigreg": 0.2327,
+        "lr": 0.000156,
+        "tok_s": 2865.0,
         "vram_gb": 18.99
       },
       {
         "step": 1900,
         "tokens_m": 31.13,
-        "kl": 0.2133,
-        "ce": 2.0183,
-        "sigreg": 0.2148,
-        "lr": 4.94e-05,
-        "tok_s": 2887.0,
+        "kl": 0.2898,
+        "ce": 2.5062,
+        "sigreg": 0.2188,
+        "lr": 0.0001467,
+        "tok_s": 2866.0,
         "vram_gb": 18.99
       },
       {
         "step": 2000,
         "tokens_m": 32.77,
-        "kl": 0.2459,
-        "ce": 1.8794,
-        "sigreg": 0.2241,
-        "lr": 3.93e-05,
-        "tok_s": 2887.0,
+        "kl": 0.3052,
+        "ce": 1.9448,
+        "sigreg": 0.2267,
+        "lr": 0.0001372,
+        "tok_s": 2867.0,
         "vram_gb": 18.99
       },
       {
         "step": 2100,
         "tokens_m": 34.41,
-        "kl": 0.2554,
-        "ce": 1.7471,
-        "sigreg": 0.2341,
-        "lr": 3.07e-05,
-        "tok_s": 2882.0,
+        "kl": 0.2876,
+        "ce": 1.9967,
+        "sigreg": 0.2273,
+        "lr": 0.0001278,
+        "tok_s": 2827.0,
         "vram_gb": 18.99
       },
       {
         "step": 2200,
         "tokens_m": 36.04,
-        "kl": 0.2406,
-        "ce": 2.3964,
-        "sigreg": 0.2285,
-        "lr": 2.39e-05,
-        "tok_s": 2883.0,
+        "kl": 0.2785,
+        "ce": 2.1975,
+        "sigreg": 0.2301,
+        "lr": 0.0001183,
+        "tok_s": 2830.0,
         "vram_gb": 18.99
       },
       {
         "step": 2300,
         "tokens_m": 37.68,
-        "kl": 0.2901,
-        "ce": 2.1416,
-        "sigreg": 0.2175,
-        "lr": 1.9e-05,
-        "tok_s": 2883.0,
+        "kl": 0.2723,
+        "ce": 2.1018,
+        "sigreg": 0.2173,
+        "lr": 0.000109,
+        "tok_s": 2833.0,
         "vram_gb": 18.99
       },
       {
         "step": 2400,
         "tokens_m": 39.32,
-        "kl": 0.2666,
-        "ce": 2.0331,
-        "sigreg": 0.2222,
-        "lr": 1.6e-05,
-        "tok_s": 2883.0,
+        "kl": 0.2389,
+        "ce": 1.6808,
+        "sigreg": 0.2198,
+        "lr": 9.98e-05,
+        "tok_s": 2835.0,
         "vram_gb": 18.99
       },
       {
         "step": 2500,
         "tokens_m": 40.96,
-        "kl": 0.2847,
-        "ce": 1.6407,
-        "sigreg": 0.2305,
+        "kl": 0.2574,
+        "ce": 1.8018,
+        "sigreg": 0.2248,
+        "lr": 9.08e-05,
+        "tok_s": 2838.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 2600,
+        "tokens_m": 42.6,
+        "kl": 0.2532,
+        "ce": 1.9274,
+        "sigreg": 0.2082,
+        "lr": 8.21e-05,
+        "tok_s": 2836.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 2700,
+        "tokens_m": 44.24,
+        "kl": 0.2651,
+        "ce": 2.0631,
+        "sigreg": 0.2212,
+        "lr": 7.38e-05,
+        "tok_s": 2838.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 2800,
+        "tokens_m": 45.88,
+        "kl": 0.2488,
+        "ce": 2.0785,
+        "sigreg": 0.2251,
+        "lr": 6.58e-05,
+        "tok_s": 2840.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 2900,
+        "tokens_m": 47.51,
+        "kl": 0.247,
+        "ce": 1.8596,
+        "sigreg": 0.2149,
+        "lr": 5.82e-05,
+        "tok_s": 2842.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 3000,
+        "tokens_m": 49.15,
+        "kl": 0.2512,
+        "ce": 2.2319,
+        "sigreg": 0.2229,
+        "lr": 5.11e-05,
+        "tok_s": 2844.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 3100,
+        "tokens_m": 50.79,
+        "kl": 0.2188,
+        "ce": 1.8768,
+        "sigreg": 0.2097,
+        "lr": 4.45e-05,
+        "tok_s": 2842.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 3200,
+        "tokens_m": 52.43,
+        "kl": 0.2777,
+        "ce": 1.9812,
+        "sigreg": 0.2124,
+        "lr": 3.86e-05,
+        "tok_s": 2844.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 3300,
+        "tokens_m": 54.07,
+        "kl": 0.2779,
+        "ce": 2.1933,
+        "sigreg": 0.2219,
+        "lr": 3.32e-05,
+        "tok_s": 2845.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 3400,
+        "tokens_m": 55.71,
+        "kl": 0.3348,
+        "ce": 2.015,
+        "sigreg": 0.2161,
+        "lr": 2.85e-05,
+        "tok_s": 2847.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 3500,
+        "tokens_m": 57.34,
+        "kl": 0.2822,
+        "ce": 1.9641,
+        "sigreg": 0.2271,
+        "lr": 2.44e-05,
+        "tok_s": 2849.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 3600,
+        "tokens_m": 58.98,
+        "kl": 0.2703,
+        "ce": 1.8816,
+        "sigreg": 0.205,
+        "lr": 2.1e-05,
+        "tok_s": 2848.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 3700,
+        "tokens_m": 60.62,
+        "kl": 0.2301,
+        "ce": 2.0507,
+        "sigreg": 0.2202,
+        "lr": 1.84e-05,
+        "tok_s": 2849.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 3800,
+        "tokens_m": 62.26,
+        "kl": 0.2881,
+        "ce": 2.0353,
+        "sigreg": 0.2238,
+        "lr": 1.65e-05,
+        "tok_s": 2850.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 3900,
+        "tokens_m": 63.9,
+        "kl": 0.2312,
+        "ce": 1.7596,
+        "sigreg": 0.2227,
+        "lr": 1.54e-05,
+        "tok_s": 2851.0,
+        "vram_gb": 18.99
+      },
+      {
+        "step": 4000,
+        "tokens_m": 65.54,
+        "kl": 0.2294,
+        "ce": 2.2795,
+        "sigreg": 0.2213,
         "lr": 1.5e-05,
-        "tok_s": 2883.0,
+        "tok_s": 2852.0,
         "vram_gb": 18.99
       }
     ]
   },
-  "checkpoint_dir": "/workspace/snce_qwen3_1b7_distill_v2/snce_zeroattn_1b7_distill_v2_ckpt",
+  "checkpoint_dir": "/workspace/snce_qwen3_1b7_distill_v3/snce_zeroattn_1b7_distill_v2_ckpt",
   "checkpoint_size_gb": 3.48,
+  "hf_upload_stage2_ok": true,
   "post_stage2_eval": {
-    "wt2_ppl": 24.06,
-    "uc_ppl": 5.94,
+    "wt2_ppl": 23.11,
+    "uc_ppl": 6.25,
     "teacher_gsm8k": {
       "n_eval": 100,
       "em_pct": 68.0,
-      "elapsed_sec": 318.3,
+      "elapsed_sec": 323.6,
       "samples": [
         {
           "gt": "18",
@@ -489,91 +658,91 @@
     },
     "student_gsm8k": {
       "n_eval": 100,
-      "em_pct": 50.0,
-      "elapsed_sec": 447.6,
+      "em_pct": 45.0,
+      "elapsed_sec": 458.1,
       "samples": [
         {
           "gt": "18",
           "pred": "6",
           "ok": false,
-          "text": "Let's break down the problem step by step.  ---  ### Step 1: Calculate the number of eggs laid per day Janet's ducks lay **16 eggs per day**.  ---  ### Step 2: Subtract the number "
+          "text": "Let's break down the problem step by step.  ---  ### Step 1: Calculate the number of eggs laid per day Janet's ducks lay **16** eggs per day.  ---  ### Step 2: Determine how many e"
         },
         {
           "gt": "3",
           "pred": "3",
           "ok": true,
-          "text": "Let's break it down step by step.  1. **Blue Fiber**: The robe takes 2 bolts of blue fiber. 2. **White Fiber**: The robe takes half that amount, which is:    $$    \\frac{2}{2} = 1 "
+          "text": "Let's break it down step by step.  ---  ### Step 1: Understand the problem We are told that a robe takes **2 bolts of blue fiber** and half that much white fiber.   So, we can writ"
         },
         {
           "gt": "70000",
-          "pred": "70000",
-          "ok": true,
-          "text": "Let's break down the problem step by step.  ---  ### Step 1: Calculate the total cost of the house Josh buys the house for $80,000 and spends $50,000 on repairs.   Total cost = $80"
+          "pred": "140000",
+          "ok": false,
+          "text": "Let's break down the problem step by step.  ---  ### Step 1: Calculate the total cost of the house Josh buys a house for $80,000 and spends $50,000 in repairs.   Total cost = $80,0"
         },
         {
           "gt": "540",
-          "pred": "180",
-          "ok": false,
-          "text": "James runs 3 sprints per week, and each sprint is 60 meters.   So, the total distance he runs in a week is:  $$ 3 \\text{ sprints/week} \\times 60 \\text{ meters/sprint} = 180 \\text{ "
+          "pred": "540",
+          "ok": true,
+          "text": "James runs 3 sprints each time, and he runs 60 meters per sprint. So, the total distance he runs in one session is:  $$ 3 \\text{ sprints} \\times 60 \\text{ meters/sprint} = 180 \\tex"
         },
         {
           "gt": "20",
-          "pred": "20",
-          "ok": true,
-          "text": "We are given that:  - Wendi gives her flock of chickens **15 cups** of feed in the morning. - She gives her flock **25 cups** of feed in the afternoon.  So, the total amount of fee"
+          "pred": "360",
+          "ok": false,
+          "text": "Let's break down the problem step by step.  ---  ### Step 1: Determine how much feed is given in each meal - Each chicken gets **3 cups** of feed in the morning. - In the afternoon"
         },
         {
           "gt": "64",
-          "pred": "64",
-          "ok": true,
-          "text": "Let's break down the problem step by step.  ---  ### Step 1: Understand the cost of each glass  - The first glass costs **$5**. - Every second glass costs **60% of the price of the"
+          "pred": "176",
+          "ok": false,
+          "text": "Let's break down the problem step by step.  ---  ### Step 1: Understand the cost of each glass  - The **first** glass costs $5. - Every **second** glass costs **60%** of the first "
         }
       ]
     },
     "qualitative_samples": {
       "zh_qa": {
-        "tok_s": 48.0,
-        "text": "零注意力大模型（Zero-shot Learning）是一种无需显存的深度学习模型，它通过在训练时使用少量或无任何显存来完成任务。它通过参数共享和知识蒸馏等技术，在有限的计算资源下实现高效推理。\n\n**原因如下：**\n\n1. **参数共享**：模型在训练过程中会共享参数，减少内存占用。\n2. **知识蒸馏**：通过教师模型（已知正确答案的模型）指导学生模型学习，减少显存需求。\n3. **推理时省显存**：在推理阶段，模型可以利用已有的知识和参数，无需显存进行计算。"
+        "tok_s": 47.0,
+        "text": "零注意力大模型（Zero-shot Learning）是一种无需显存的深度学习模型，它通过在训练过程中不显式地存储任何权重或参数，而是通过模型的结构和数据本身来学习特征。这种设计使得模型在处理新任务时能够快速适应，而无需额外的计算资源。"
       },
       "en_code_prime": {
-        "tok_s": 48.2,
-        "text": "Sure! Here's a concise and efficient Python function `is_prime(n: int) -> bool` with **O(sqrt(n)) complexity**:\n\n```python\nimport math\n\ndef is_prime(n: int) -> bool:\n    if n < 2:\n        return False\n    for i in range(2, int(math.isqrt(n)) + 1):\n        if n % i == 0:\n            return False\n    return True\n```\n\n### Explanation:\n\n- The function `is_prime` checks whether a number `n` is prime.\n- It handles the edge case where `n < 2` (since 0 and 1 are not primes).\n- It uses a loop that runs from 2 up to the square root of `n`, checking if any number in this range divides `n`.\n- The complexity is **O(sqrt(n))**, which is efficient for large values of `n`.\n\nLet me know if you want it to return a boolean or handle edge cases like `n = 0` or `n = 1`."
+        "tok_s": 47.3,
+        "text": "Sure! Here's a concise and efficient Python function to check if a number is prime using the **sqrt(n) complexity**:\n\n```python\nimport math\n\ndef is_prime(n: int) -> bool:\n    \"\"\"Check if n is a prime number with O(sqrt(n)) complexity.\"\"\"\n    if n <= 1:\n        return False\n    if n == 2:\n        return True\n    if n % 2 == 0:\n        return False\n    for i in range(3, int(math.isqrt(n)) + 1, 2):\n        if n % i == 0:\n            return False\n    return True\n```\n\n### Explanation:\n\n- The function first checks if `n` is less than or equal to 1: **not prime**.\n- If `n` is 2, it's a prime number: **prime**.\n- If `n` is even and greater than 2, it's not prime: **not prime**.\n- It then checks for odd divisors from 3 up to the square root of `"
       },
       "en_code_lru": {
-        "tok_s": 46.8,
-        "text": "Sure! Here's a Python function that merges two sorted lists into one sorted list in **O(n + m)** time without using the built-in `sort()` method:\n\n```python\ndef merge_sorted_lists(list1, list2):\n    # Initialize pointers for both lists\n    i = j = 0\n\n    # Create a new list to store the merged result\n    merged_list = []\n\n    while i < len(list1) and j < len(list2):\n        if list1[i] < list2[j]:\n            merged_list.append(list1[i])\n            i += 1\n        else:\n            merged_list.append(list2[j])\n            j += 1\n\n    # Add any remaining elements from either list\n    while i < len(list1):\n        merged_list.append(list1[i])\n        i += 1\n    while j < len(list2):\n        merged_list.append(list2[j])\n        j += 1\n\n    return merged_list\n```\n\n### Example usage:\n\n```python\nlist1 = [1, 3, 5]\nlist2 ="
+        "tok_s": 47.3,
+        "text": "Sure! Here's a Python function that merges two sorted lists into one sorted list **without using the `sort()` method** and in **O(n + m)` time complexity:\n\n```python\ndef merge_sorted_lists(list1, list2):\n    # Initialize pointers for both lists\n    i = j = 0\n    merged = []\n\n    while i < len(list1) and j < len(list2):\n        if list1[i] < list2[j]:\n            merged.append(list1[i])\n            i += 1\n        else:\n            merged.append(list2[j])\n            j += 1\n\n    # Add remaining elements from either list\n    while i < len(list1):\n        merged.append(list1[i])\n        i += 1\n    while j < len(list2):\n        merged.append(list2[j])\n        j += 1\n\n    return merged\n```\n\n### Example usage:\n\n```python\nlist1 = [1, 3, 5]\nlist2 = [2, 4, 6]\n\nprint(merge_sorted_lists(list1,"
       },
       "zh_math": {
-        "tok_s": 47.8,
-        "text": "我们一步一步来计算小明现在一共有多少个苹果。\n\n---\n\n### 第一步：小明一开始有15个苹果\n\n---\n\n### 第二步：小明给了小红4个苹果\n\n- 小明现在有：15 - 4 = **11**个苹果\n\n---\n\n### 第三步：小明买了2盒，每盒6个苹果\n\n- 每盒有6个苹果，所以总共买了：2 × 6 = **12个苹果**\n\n---\n\n### 第四步：现在小明一共有多少个苹果？\n\n- 小明现在有：11 + 12 = **23个苹果**\n\n---\n\n### 最终答案：\n\n小明现在一共有 **23** 个苹果。"
+        "tok_s": 47.4,
+        "text": "我们来一步步计算小明现在一共有多少个苹果。\n\n---\n\n### 第一步：小明一开始有 15 个苹果。\n\n---\n\n### 第二步：小明给了小红 4 个苹果。\n\n- 小明现在有：15 - 4 = **11** 个苹果。\n\n---\n\n### 第三步：小明又买了 2 盒，每盒 6 个苹果。\n\n- 小明现在有：11 + (2 × 6) = 11 + 12 = **23** 个苹果。\n\n---\n\n### 最终答案：\n\n小明现在一共有 **23** 个苹果。"
       },
       "en_reason": {
-        "tok_s": 48.2,
-        "text": "To find the **average speed**, we use the formula:\n\n$$\n\\text{Average Speed} = \\frac{\\text{Distance}}{\\text{Time}}\n$$\n\n### Given:\n- Distance = 120 km  \n- Time = 1.5 hours\n\n---\n\n### Step-by-step Calculation:\n\n1. **Divide the distance by the time:**\n   $$\n   \\text{Average Speed} = \\frac{120 \\, \\text{km}}{1.5 \\, \\text{h}} = \\frac{120}{1.5}\n   $$\n\n2. **Simplify the division:**\n   $$\n   120 \\div 1.5 = 80\n   $$\n\n### Final Answer:\n$$\n\\boxed{80} \\text{ km/h}\n$$"
+        "tok_s": 47.6,
+        "text": "To find the **average speed**, we use the formula:\n\n$$\n\\text{Average Speed} = \\frac{\\text{Distance}}{\\text{Time}}\n$$\n\n### Given:\n- Distance = 120 km  \n- Time = 1.5 hours\n\n---\n\n### Step-by-step Calculation:\n\n1. **Divide the distance by the time:**\n   $$\n   \\text{Average Speed} = \\frac{120 \\text{ km}}{1.5 \\text{ hours}}\n   $$\n\n2. **Simplify the division:**\n   $$\n   \\text{Average Speed} = 80 \\text{ km/h}\n   $$\n\n### Final Answer:\nThe average speed is $\\boxed{80}$ km/h."
       },
       "zh_code": {
-        "tok_s": 48.3,
-        "text": "当然可以，下面是一个简单的 Python 实现的 `binary_search` 函数，用于在排序好的数组中查找目标值 `target`。如果找不到，则返回 `-1`。\n\n### 说明：\n- `nums` 是一个已排序的列表。\n- `target` 是要查找的目标值。\n- 如果找到，返回其索引；否则返回 -1。\n\n---\n\n### 示例代码：\n\n```python\ndef binary_search(nums, target):\n    left = 0\n    right = len(nums) - 1\n\n    while left <= right:\n        mid = (left + right) // 2\n        if nums[mid] == target:\n            return mid\n        elif nums[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n\n    return -1\n```\n\n---\n\n### 示例用法：\n\n```python\nnums = [1, 3, 5, 7, 9]\ntarget = 5\nprint(binary_search(nums, target))  # 输出: 2\n```\n\n###"
+        "tok_s": 46.8,
+        "text": "当然可以！下面是一个用 Python 编写的 `binary_search` 函数，用于在有序列表中查找目标值 `target`。如果找不到目标值，返回 `-1`。\n\n```python\ndef binary_search(nums, target):\n    left = 0\n    right = len(nums) - 1\n\n    while left <= right:\n        mid = (left + right) // 2\n\n        if nums[mid] == target:\n            return mid  # 找到目标值，返回索引\n        elif nums[mid] < target:\n            left = mid + 1  # 调整左边界\n        else:\n            right = mid - 1  # 调整右边界\n\n    return -1  # 没有找到目标值\n```\n\n### 示例用法：\n```python\nnums = [1, 3, 5, 7, 9]\ntarget = 5\nprint(binary_search(nums, target))  # 输出: 2\n```\n\n### 说明：\n- `nums` 是"
       }
     }
   },
   "stage3_snce_cognitive_audit": {
     "fast_ttt": {
-      "pre_ppl": 112.57,
-      "post_doc_ttt_ppl": 163.27,
-      "reset_ppl": 112.57,
+      "pre_ppl": 121.74,
+      "post_doc_ttt_ppl": 55.9,
+      "reset_ppl": 121.74,
       "stats": {
         "ttt_steps": 10,
         "fast_params_k": 262.1,
-        "init_session_nll": 4.3261,
-        "post_ttt_session_nll": 2.2488,
-        "elapsed_ms": 399.45
+        "init_session_nll": 4.427,
+        "post_ttt_session_nll": 2.8043,
+        "elapsed_ms": 381.07
       }
     },
-    "isolated_bank1_private_2027_ppl": 2.03,
+    "isolated_bank1_private_2027_ppl": 2.32,
     "base_wt2_before_after": [
-      21.72,
-      21.72
+      20.78,
+      20.78
     ],
     "anchor_bit_exact": true,
     "niah_4k_16k": {
@@ -587,5 +756,6 @@
       }
     }
   },
-  "total_elapsed_sec": 17411.2
+  "total_elapsed_sec": 26526.8,
+  "hf_upload_final_ok": true
 }
