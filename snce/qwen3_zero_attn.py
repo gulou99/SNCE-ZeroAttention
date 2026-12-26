@@ -624,6 +624,7 @@ class SNCEQwen3ZeroAttnModel(nn.Module):
         max_new_tokens: int = 128,
         temperature: float = 0.0,
         top_p: float = 0.9,
+        repetition_penalty: float = 1.0,
         force_domain: Optional[int] = None,
         eos_token_id: Optional[int] = None,
         fast_ttt: Optional[nn.Module] = None,
@@ -665,7 +666,11 @@ class SNCEQwen3ZeroAttnModel(nn.Module):
         gen: List[int] = []
 
         for _ in range(max_new_tokens):
-            lg = cur_logits[0].float()
+            lg = cur_logits[0].float().clone()
+            if repetition_penalty != 1.0 and gen:
+                seen = torch.tensor(list(set(gen[-64:])), device=dev, dtype=torch.long)
+                vals = lg[seen]
+                lg[seen] = torch.where(vals < 0, vals * repetition_penalty, vals / repetition_penalty)
             if span_store is not None:
                 lg = span_store.apply_logit_boost(lg, full_seq, boost=span_boost)
             if temperature <= 0.0:

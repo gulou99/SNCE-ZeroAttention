@@ -1,0 +1,403 @@
+{
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "teacher_id": "Qwen/Qwen3-1.7B",
+  "student_params_b": 1.871,
+  "triton_enabled": true,
+  "teacher_baseline": {
+    "wt2_ppl": 19.13,
+    "uc_ppl": 10.02
+  },
+  "pre_distill_student_wt2_ppl": 267763.85,
+  "stage1_mohawk_align": {
+    "steps": 600,
+    "tokens_m": 4.92,
+    "elapsed_sec": 795.9,
+    "avg_tok_s": 6175.7,
+    "init_rel_mse": 15.2791,
+    "final_rel_mse": 0.1196,
+    "init_cos_sim": 0.503,
+    "final_cos_sim": 0.9406,
+    "history": [
+      {
+        "step": 1,
+        "rel_mse": 15.2791,
+        "cos_sim": 0.503,
+        "tok_s": 3569.0,
+        "vram_gb": 9.58
+      },
+      {
+        "step": 10,
+        "rel_mse": 1.8182,
+        "cos_sim": 0.6316,
+        "tok_s": 6016.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 25,
+        "rel_mse": 0.5312,
+        "cos_sim": 0.7046,
+        "tok_s": 6263.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 50,
+        "rel_mse": 0.3757,
+        "cos_sim": 0.7944,
+        "tok_s": 6310.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 100,
+        "rel_mse": 0.2446,
+        "cos_sim": 0.8733,
+        "tok_s": 6283.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 150,
+        "rel_mse": 0.2039,
+        "cos_sim": 0.8968,
+        "tok_s": 6252.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 200,
+        "rel_mse": 0.1765,
+        "cos_sim": 0.912,
+        "tok_s": 6230.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 250,
+        "rel_mse": 0.1542,
+        "cos_sim": 0.9224,
+        "tok_s": 6214.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 300,
+        "rel_mse": 0.1481,
+        "cos_sim": 0.9266,
+        "tok_s": 6203.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 350,
+        "rel_mse": 0.1495,
+        "cos_sim": 0.9264,
+        "tok_s": 6196.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 400,
+        "rel_mse": 0.1294,
+        "cos_sim": 0.9358,
+        "tok_s": 6191.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 450,
+        "rel_mse": 0.128,
+        "cos_sim": 0.9366,
+        "tok_s": 6186.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 500,
+        "rel_mse": 0.1272,
+        "cos_sim": 0.938,
+        "tok_s": 6183.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 550,
+        "rel_mse": 0.1292,
+        "cos_sim": 0.9371,
+        "tok_s": 6180.0,
+        "vram_gb": 10.89
+      },
+      {
+        "step": 600,
+        "rel_mse": 0.1196,
+        "cos_sim": 0.9406,
+        "tok_s": 6176.0,
+        "vram_gb": 10.89
+      }
+    ]
+  },
+  "post_stage1_eval": {
+    "wt2_ppl": 61.42,
+    "uc_ppl": 15.18
+  },
+  "stage2_kl_sigreg": {
+    "steps": 800,
+    "tokens_m": 6.55,
+    "elapsed_sec": 2361.5,
+    "avg_tok_s": 2775.2,
+    "peak_vram_gb": 16.6,
+    "nan_steps": 0,
+    "init_kl": 0.5955,
+    "final_kl": 0.3944,
+    "init_ce": 2.85,
+    "final_ce": 2.4844,
+    "final_sigreg": 0.3375,
+    "history": [
+      {
+        "step": 1,
+        "kl": 0.5955,
+        "ce": 2.85,
+        "sigreg": 0.3761,
+        "tok_s": 2852.0,
+        "vram_gb": 16.02
+      },
+      {
+        "step": 10,
+        "kl": 0.6919,
+        "ce": 2.5836,
+        "sigreg": 0.3772,
+        "tok_s": 2765.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 25,
+        "kl": 0.5655,
+        "ce": 2.1167,
+        "sigreg": 0.3663,
+        "tok_s": 2766.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 50,
+        "kl": 0.5398,
+        "ce": 2.2043,
+        "sigreg": 0.3652,
+        "tok_s": 2766.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 100,
+        "kl": 0.4512,
+        "ce": 2.2563,
+        "sigreg": 0.3614,
+        "tok_s": 2768.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 150,
+        "kl": 0.4454,
+        "ce": 2.7705,
+        "sigreg": 0.3572,
+        "tok_s": 2768.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 200,
+        "kl": 0.3729,
+        "ce": 2.3825,
+        "sigreg": 0.3565,
+        "tok_s": 2769.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 250,
+        "kl": 0.3505,
+        "ce": 2.167,
+        "sigreg": 0.3535,
+        "tok_s": 2771.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 300,
+        "kl": 0.4224,
+        "ce": 2.2077,
+        "sigreg": 0.3492,
+        "tok_s": 2772.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 350,
+        "kl": 0.3636,
+        "ce": 2.1871,
+        "sigreg": 0.3493,
+        "tok_s": 2773.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 400,
+        "kl": 0.2943,
+        "ce": 1.6885,
+        "sigreg": 0.3467,
+        "tok_s": 2773.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 450,
+        "kl": 0.3097,
+        "ce": 1.8689,
+        "sigreg": 0.3448,
+        "tok_s": 2774.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 500,
+        "kl": 0.3258,
+        "ce": 2.1308,
+        "sigreg": 0.3459,
+        "tok_s": 2774.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 550,
+        "kl": 0.2882,
+        "ce": 1.9481,
+        "sigreg": 0.3424,
+        "tok_s": 2774.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 600,
+        "kl": 0.2576,
+        "ce": 1.5068,
+        "sigreg": 0.3422,
+        "tok_s": 2775.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 650,
+        "kl": 0.3071,
+        "ce": 2.2267,
+        "sigreg": 0.3369,
+        "tok_s": 2775.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 700,
+        "kl": 0.3388,
+        "ce": 2.5361,
+        "sigreg": 0.3398,
+        "tok_s": 2775.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 750,
+        "kl": 0.3309,
+        "ce": 2.5886,
+        "sigreg": 0.3388,
+        "tok_s": 2775.0,
+        "vram_gb": 16.6
+      },
+      {
+        "step": 800,
+        "kl": 0.3944,
+        "ce": 2.4844,
+        "sigreg": 0.3375,
+        "tok_s": 2775.0,
+        "vram_gb": 16.6
+      }
+    ]
+  },
+  "post_stage2_eval": {
+    "wt2_ppl": 26.98,
+    "uc_ppl": 6.5,
+    "teacher_gsm8k": {
+      "n_eval": 50,
+      "em_pct": 42.0,
+      "elapsed_sec": 161.6,
+      "samples": [
+        {
+          "gt": "18",
+          "pred": "26",
+          "ok": false,
+          "text": "</think>  Let's break down the problem step by step.  ---  ### **Step 1: Determine how many eggs Janet uses daily**  Janet's ducks lay **16 eggs per day**.  She"
+        },
+        {
+          "gt": "3",
+          "pred": "3",
+          "ok": true,
+          "text": "</think>  Let's break this down step by step.  1. **Blue fiber**: The robe takes 2 bolts of blue fiber.  2. **White fiber**: The robe takes half that much white"
+        },
+        {
+          "gt": "70000",
+          "pred": "50000",
+          "ok": false,
+          "text": "</think>  Let's solve the problem step by step.  ---  ### **Step 1: Initial Cost of the House** Josh buys the house for: $$ \\$80,000 $$  ---  ### **Step 2: Cost"
+        },
+        {
+          "gt": "540",
+          "pred": "180",
+          "ok": false,
+          "text": "</think>  James runs 3 sprints 3 times a week. Each sprint is 60 meters.  First, calculate the total distance per week:  $$ 3 \\text{ sprints/week} \\times 60 \\te"
+        }
+      ]
+    },
+    "student_gsm8k": {
+      "n_eval": 50,
+      "em_pct": 26.0,
+      "elapsed_sec": 233.5,
+      "samples": [
+        {
+          "gt": "18",
+          "pred": "4",
+          "ok": false,
+          "text": "Okay, let's see. Janet's ducks lay 16 eggs every day. She eats three for breakfast and bakes four for the farmers' market. So, the number of eggs she uses for b"
+        },
+        {
+          "gt": "3",
+          "pred": "3",
+          "ok": true,
+          "text": "</think>  </think>  A robe takes 2 bolts of blue fiber and half that amount of white fiber. So, the total number of bolts needed is:  2 (blue) + 1 (white) = 3 ("
+        },
+        {
+          "gt": "70000",
+          "pred": "120000",
+          "ok": false,
+          "text": "</think>  </think>  </think>  </think>  </think>  </think>  </think>  To find the profit, we need to calculate the total value of the house after the repairs an"
+        },
+        {
+          "gt": "540",
+          "pred": "540",
+          "ok": true,
+          "text": "</think>  James runs 3 sprints each week, and each sprint is 60 meters.  So, the total distance he runs in a week is 3 sprints * 3 sprints per week * 60 meters "
+        }
+      ]
+    },
+    "qualitative_samples": {
+      "zh_qa": "</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>",
+      "en_code": "</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>\n\n</think>",
+      "zh_math": "</think>\n\n好的，让我来一步步地解决这个问题。首先，小明一开始有15个苹果。然后他给了小红4个苹果，所以现在他剩下的苹果数量是15减去4，也就是11个苹果。\n\n接着，小明又买了2盒苹果，每盒有6个苹果。所以，他买了2×6=12个苹果。现在，他一共有11个苹果加上12个苹果，总共是11+12=23个苹果。\n\n所以，小明现在一共有23个苹果。"
+    }
+  },
+  "stage3_snce_cognitive_audit": {
+    "fast_ttt": {
+      "pre_ppl": 116.52,
+      "post_doc_ttt_ppl": 83.32,
+      "reset_ppl": 116.52,
+      "stats": {
+        "ttt_steps": 10,
+        "fast_params_k": 262.1,
+        "init_session_nll": 4.4502,
+        "post_ttt_session_nll": 2.6998,
+        "elapsed_ms": 377.87
+      }
+    },
+    "isolated_bank1_private_2027_ppl": 2.12,
+    "base_wt2_before_after": [
+      24.32,
+      24.32
+    ],
+    "anchor_bit_exact": true,
+    "niah_4k_16k": {
+      "L=4096": {
+        "pure_zero_attn_tok1_pct": 0.0,
+        "zero_attn_plus_span_store_tok1_pct": 100.0
+      },
+      "L=16384": {
+        "pure_zero_attn_tok1_pct": 0.0,
+        "zero_attn_plus_span_store_tok1_pct": 66.67
+      }
+    }
+  },
+  "checkpoint_dir": "/workspace/snce_qwen3_1b7_distill/snce_zeroattn_1b7_distill_ckpt",
+  "checkpoint_size_gb": 3.48,
+  "total_elapsed_sec": 3783.1
+}
