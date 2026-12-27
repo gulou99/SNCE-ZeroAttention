@@ -178,6 +178,7 @@ class W4A16Linear(nn.Module):
         # Runtime CUDA-only packed cache (rebuilt automatically on device transfer)
         self._w_packed_cuda: Optional[torch.Tensor] = None
         self._packed_device: Optional[torch.device] = None
+        self._use_cuda_packed: bool = False
 
     @classmethod
     def from_linear(
@@ -219,6 +220,7 @@ class W4A16Linear(nn.Module):
             return
         self._w_packed_cuda = torch._convert_weight_to_int4pack(self.w_u8.to(dev), self.inner_k_tiles)
         self._packed_device = dev
+        self._use_cuda_packed = True
         if drop_u8:
             # Free duplicate uint8 copy so we NEVER hold 2x quantized weights in 8 GB VRAM!
             self.w_u8 = torch.empty((0,), dtype=torch.uint8, device="cpu")
@@ -252,10 +254,21 @@ class W4A16Linear(nn.Module):
         orig_dtype = x.dtype
         x_2d = x.reshape(-1, self.in_features)
 
+        # Ultra-fast zero-overhead CUDA Graph hot path (skips hasattr/device checks!)
+        if self._use_cuda_packed and x.is_cuda:
+            x_bf16 = x_2d if orig_dtype == torch.bfloat16 else x_2d.to(torch.bfloat16)
+            if self.inv_act_scale is not None:
+                x_bf16 = x_bf16 * self.inv_act_scale
+            out = torch._weight_int4pack_mm(x_bf16, self._w_packed_cuda, self.group_size, self.scales_and_zeros)
+            if self.bias is not None:
+                out = out + self.bias
+            out = out.view(*orig_shape[:-1], self.out_features)
+            return out if orig_dtype == torch.bfloat16 else out.to(orig_dtype)
+
         if _can_use_cuda_int4pack(x.device, self.out_features, self.in_features, self.group_size):
             if self._w_packed_cuda is None or self._packed_device != x.device:
                 self.ensure_packed_for_device(x.device, drop_u8=True)
-            x_bf16 = x_2d if x_2d.dtype == torch.bfloat16 else x_2d.to(torch.bfloat16)
+            x_bf16 = x_2d if orig_dtype == torch.bfloat16 else x_2d.to(torch.bfloat16)
             if self.inv_act_scale is not None:
                 x_bf16 = x_bf16 * self.inv_act_scale
             out = torch._weight_int4pack_mm(x_bf16, self._w_packed_cuda, self.group_size, self.scales_and_zeros)

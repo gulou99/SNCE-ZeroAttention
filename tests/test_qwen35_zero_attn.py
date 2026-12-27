@@ -432,3 +432,26 @@ def test_awq_scaled_w4a16_reduces_outlier_error_and_roundtrips():
         assert st.seen_tokens == 12
 
 
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for CUDA Graph decode test")
+def test_cuda_graph_o1_decoder_matches_eager_and_compacts_window():
+    """Verify SNCECudaGraphDecoder matches eager Hybrid-SWA bit-consistently, exports state, and compacts past W."""
+    torch.manual_seed(77)
+    dev = torch.device("cuda")
+    cfg = _tiny_cfg(hybrid_swa_layers=[3], swa_window_size=32, swa_sink_tokens=4, use_triton=False)
+    m = SNCEQwen35ZeroAttnModel(cfg).to(device=dev, dtype=torch.bfloat16).eval()
+
+    prompt = torch.randint(0, 256, (16,)).tolist()
+    e_ids, e_st = m.generate_o1(prompt, max_new_tokens=10, temperature=0.0, repetition_penalty=1.0, use_cuda_graph=False)
+    cg_ids, cg_st = m.generate_o1(prompt, max_new_tokens=10, temperature=0.0, repetition_penalty=1.0, use_cuda_graph=True)
+    assert cg_ids == e_ids, f"CUDA Graph tokens differed from Eager: {cg_ids} vs {e_ids}"
+    assert cg_st.seen_tokens == e_st.seen_tokens == 26
+    assert cg_st.conv_states[3].shape == e_st.conv_states[3].shape
+
+    # Also verify window compaction past W=32 stays bounded at <= 32 without crashing!
+    long_prompt = torch.randint(0, 256, (30,)).tolist()
+    g2, st2 = m.generate_o1(long_prompt, max_new_tokens=12, temperature=0.0, repetition_penalty=1.0, use_cuda_graph=True)
+    assert len(g2) == 12
+    assert st2.seen_tokens == 42
+    assert st2.conv_states[3].size(2) <= 32
+
+
