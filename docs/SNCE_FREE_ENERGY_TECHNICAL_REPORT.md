@@ -376,24 +376,36 @@ SNCE-FreeEnergy (snce/delta_product.py, snce/free_energy_system2.py, snce/cognit
 | **Naive Sequential Single-LoRA (`D1 → D2` 顺序覆盖)** | `16.566` *(+0.690)* | — | **`36.67%` *(惨忘 63.3%!)*** | — | `100.0%` | — |
 | **`SNCE-9B-Continual`（三域无任务 ID 自动路由，0 回放）** | **`15.876` *(0.000 漂移!)*** | **`83.33%` *(0.00% 掉点!)*** | **`100.0%` *(30/30, 路由 100%)*** | `23.33%` *(路由 100%)* | **`100.0%` *(18/18, 路由 100%)*** | **`72.22%` *(13/18, 路由 100%)*** |
 
-- **关键诚实机理发现（撞名预训练强先验现象）**：`Orion-2027` 与 `Helios-2028` 的未见改写句均以 **`100.0%`** 精准路由进各自隔离 Bank；但 `Orion-2027` 中 `Kestrel` / `Valkyrie` 撞名知名游戏与电影（*The Division 2* / *The Martian*），导致仅用单模板训练顶层 8 层时，未见改写句被冻结前 24 层里原厂 9B 的强 RLHF 知识先验覆盖（输出 *"is a fictional cluster bomb from The Division 2"*），改写闭卷仅 `23.33%`；而无撞名先验的 `Helios-2028` 改写闭卷直接达到 **`72.22%`**。这清晰指出：**在 9B 级冻结前缀上压制预训练冲突先验、将闭卷改写泛化推上 `95%+`，必须搭配 SEAL 多视角陈述自增强（每事实生成 3–4 句异构陈述与隐含推理笔记）。**
+- **Phase 10a 机理诊断 → Phase 10b (`SNCE-9B-Continual v2`) 彻底攻克（四步严格受控消融，零偷看测试改写、零 RAG、全本机 8 GB RTX 5060 实测）**：
+  - Phase 10a 诚实暴露：`Orion-2027` 与 `Helios-2028` 的未见改写句均以 `100.0%` 精准路由进各自隔离 Bank，但 `Orion-2027` 中 `Kestrel`/`Valkyrie` 撞名知名游戏与电影（*The Division 2* / *The Martian*），当仅训练顶层 8 层（`Layers 24..31`）时，未见改写句在冻结前 24 层里就被原厂强预训练/RLHF 实体先验提前锁死，致闭卷改写仅 `23.33%`；
+  - **Phase 10b 双引擎解药（[scripts/bench_9b_continual_seal_v2_5060.py](../scripts/bench_9b_continual_seal_v2_5060.py)，原始日志 [local_5060_9b_continual_seal_v2_bench.json](../results/local_5060_9b_continual_seal_v2_bench.json)）**：
+    1. **MEMIT 对齐中高层事实皮层（`Layers 16..31`，`rank=48`，`9.437M`/域，冻结锚点下移至 `Layer 15`）**：在保持 `Layers 0..15` **100.000% 位级冻结**（`AnchorBitExact=True`，`L0=0.000000, L15=0.000000`）与 `100.0%` 三域自动路由的同时，让隔离图式库覆盖 Transformer/Hybrid 模型的真实实体召回中高层（`Layers 16..23`），在先验撞名固化之前拦截并改写实体表征；
+    2. **真·自主 9B SEAL 多视角自学闪卡 + 自由能自校验（`generate_seal_self_study_pack`）**：由冻结的 9B 底座自身（`39.5 tok/s` CUDA Graph）仅阅读原始 2 句简报、零偷看任何测试改写句，自主合成多视角 Q&A 闪卡（`Orion` **`40/40`** + `Helios` **`24/24`**，共 `64` 条，平均 SEAL 惊异度 `2.146 / 1.939`，**`0` 条幻觉误拒**）并经 Top-20% 实体尾部惊奇度自过滤后立即丢弃原始简报。
 
-![SNCE-9B-Continual Zero-Forgetting on Local 8 GB RTX 5060](../assets/fig_9b_continual_zero_forgetting.png)
+| Phase 10a → 10b 四步严格受控消融（全部本机 8 GB RTX 5060，0 回放，0 RAG） | 峰值训练显存 | Base PPL 漂移 | Base GSM8K | **Orion 精确 / 未见改写** ↑ | **Helios 精确 / 未见改写** ↑ | **双域未见改写均值** ↑ | 3 域自动路由 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| ① Phase 10a 基线（Top-8 `L24..31`，单模板） | `5.37 GB` | **`0.000`** | `83.33%` | `100.0%` / `23.33%` | `100.0%` / `72.22%` | `47.78%` | `100.0%` |
+| ② Config 1（Top-8 `L24..31` + 声明锚点，无 SEAL） | `5.43 GB` | **`0.000`** | `83.33%` | `100.0%` / `63.33%` | `94.44%` / `16.67%` | `40.00%` | `100.0%` |
+| ③ Config 2（**MEMIT `L16..31`** + 声明锚点，无 SEAL） | `5.48 GB` | **`0.000`** | `83.33%` | `100.0%` / **`93.33%`** *(+70.0%!)* | `88.89%` / `44.44%` | `68.89%` | `100.0%` |
+| ④ **Config 3（完整自主 9B SEAL + MEMIT `L16..31`）** | **`5.47 GB`** | **`0.000`** | **`83.33%`** *(0.00% 掉点!)* | **`100.0%` / `100.00%`** *(30/30, **+76.67%!**)* | **`94.44%` / `83.33%`** *(15/18, **+38.89%!**)* | **`91.67%`** *(+43.89%!)* | **`100.0%`** |
+
+- **核心结论**：单靠 MEMIT 事实皮层扩展（`L24..31 → L16..31`）直接把强先验冲突的 `Orion-2027` 改写闭卷拉升 **`+70.0%`（`23.33% → 93.33%`）**；再叠加真正的 **自主 9B SEAL 多视角闪卡** 后，`Orion-2027` 冲顶 **完美 `100.00%`（30/30）**，`Helios-2028` 从 `44.44%` 暴涨 `+38.89%` 至 **`83.33%`（15/18）**，双域未见改写均值从 `47.78%` 翻倍跃升至 **`91.67%`**，同时 **`AnchorBitExact = True`（`L0=0.000000, L15=0.000000`）**、**Base 散文 `0.000` 漂移**、**Base GSM8K `0.00%` 掉点**、双域图式库落盘仅 **`36.28 MB`**（`0` 原始文本）、峰值训练显存锁死在 **`5.47 GB`**！
+
+![SNCE-9B-Continual v2 Zero-Forgetting on Local 8 GB RTX 5060](../assets/fig_9b_continual_zero_forgetting.png)
 
 ---
 
 ## 6. 诚实边界与下一阶段核心研究方向
 
-截至 **Phase 9**，SNCE 项目已在单卡/8 GB 消费级硬件上系统性地攻克了：
+截至 **Phase 10b**，SNCE 项目已在单卡/8 GB 消费级硬件上系统性地攻克了：
 - **O(1) 零注意力/极低状态百万上下文**（1.7B `28 MB` / 9B ZeroAttn `34 MB` / 9B Hybrid-SWA `153.5 MB`，`0.000 GB` 漂移，3.13× `CUDA Graph` 达 `39.5 tok/s`）；
-- **零回放持续学习与无遗忘进化**（冻结 Layer-0 SIGReg + 马氏隔离 + 尾部惊奇度零边界自动建库 + SEAL 闭卷 `99.17%` + KL-RLVR/PRM + KL 保护睡眠 `+0.64%` + 亚秒级 Fast-Weight TTT）；
+- **9B 级本地 8 GB 消费卡零回放、无任务 ID、严格 0.00 遗忘持续学习（Phase 10a + 10b）**（冻结 `Layers 0..15` 位级不变 + MEMIT `Layers 16..31` 隔离图式库 + 自主 9B SEAL 闪卡，峰值训练显存 **`5.47 GB`**，Naive 单 LoRA 惨忘 `63.3%`，而 `SNCE-9B-Continual v2` 实现 Base `0.000` 漂移 / `0.00%` 掉点 + 双域未见改写闭卷均值 **`91.67%`**，其中强先验冲突域 `Orion-2027` 达 **`100.0%` (30/30)**）；
 - **零注意力 System 2 自由能推理与双条件不动点停机**（`99.96%/99.94%/98.69%` 精准对齐理论深度 `1.50/3.50/5.50`）；
 - **消费级 8 GB 显卡满血 9B 智商与精确召回闭环**（`94.0%` GSM8K + `100.0%` 1M 逐字 NIAH + 原生 Tools + 硬思考预算收束）。
 
-当前最值得深挖的 **4 个高价值前沿研究方向**：
-1. **将 SNCE 认知引擎全套嫁接到 `SNCE-HybridSWA-9B-1M`（9B 级真·终身在线进化）**：此前在线 SEAL、KL-RLVR/PRM、System 2 自由能验证器与亚秒级 Fast-Weight TTT 仅在 `417M` / `1.87B` 上跑通；现在我们手里有了 **94% GSM8K 的 9B 满血底座**，把 `InSessionFastWeightTTT`、隔离 `DomainSchemaBank`（0 遗忘闭卷学私有文档/代码库）与**过程级自由能 PRM 验证器**直接装配到 9B-1M 上，能够把“边聊边学、越用越聪明”从 417M 科研原型推进到真正实用的 9B 个人持续进化智能体。
-2. **用 `System 2` 自由能验证器取代人工静态 `Thinking Budget`（自适应思考强度）**：目前 5 档思考预算由用户手动选择；结合 Phase 7 的**双条件不动点收敛停机 + 过程级能量 PRM**，可以让 9B 模型在 `<think>` 过程中自己感知“推理已收敛”自动提前 `</think>`、在“能量突刺/算错”时自动多想并回溯修正。
-3. **100 万上下文的“深层跨段综合推理”而非仅单针检索**：目前 `LongContextEpisodicIndex` 已做到单针 100% 召回，但面对跨 50 万字的多文档对比/多跳聚合问题（Multi-Hop Global Synthesis over 1M），可研究**层次化图式摘要树 + 24 层 `GatedDeltaNet` 全局状态与 SWA 4K 局部窗口的双向门控融合**。
-4. **纯零注意力 `Induction Head` 机理补齐（理论突破方向）**：Phase 9 实证表明，彻底移除 8 层局部注意力会导致 6 位数字串拷贝换位错；深入研究如何用极小秩的局部卷积/正交多反射 `DeltaProduct (n_h=4)` 或可微哈希寻址在不引入注意力矩阵的前提下恢复 100% 精确逐字拷贝，仍是极具发表价值的底层架构难题。
+当前最值得深挖的 **3 个高价值前沿研究方向**：
+1. **用 `System 2` 自由能验证器取代人工静态 `Thinking Budget`（自适应 9B `<think>` 提前停机与回溯）**：将 Phase 7 的**双条件不动点收敛停机 + 过程级能量 PRM** 接入 `SNCE-HybridSWA-9B-1M`，让 9B 模型在 `<think>` 推理过程中自己感知“答案已收敛”自动提前 `</think>`（省 50%–70% 无效废话 Token）、在“能量突刺/算错”时自动回溯修正。
+2. **100 万上下文的“深层跨段综合推理”而非仅单针检索**：面对跨 50 万字的多文档对比/多跳聚合问题（Multi-Hop Global Synthesis over 1M），研究**层次化图式摘要树 + 24 层 `GatedDeltaNet` 全局状态与 SWA 4K 局部窗口的双向门控融合**。
+3. **纯零注意力 `Induction Head` 机理补齐（理论突破方向）**：Phase 9 实证表明，彻底移除 8 层局部注意力会导致 6 位数字串拷贝换位错；深入研究如何用极小秩局部卷积/正交多反射 `DeltaProduct (n_h=4)` 或可微哈希寻址在不引入注意力矩阵的前提下恢复 100% 精确逐字拷贝，仍是极具发表价值的底层架构难题。
 
-> **系统架构横向对比与弱项优化路线图（Phase 5–9 全部验收）**：完整竞品对比与逐项验收结果详见 [SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。
+> **系统架构横向对比与弱项优化路线图（Phase 5–10b 全部验收）**：完整竞品对比与逐项验收结果详见 [SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。

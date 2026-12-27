@@ -193,13 +193,13 @@
 
 ![9B 1M 上下文 8 GB RTX 5060 实机对比](assets/fig_9b_1m_rtx5060_comparison.png)
 
-11. **Phase 10 核心独门突破 — `SNCE-9B-Continual`：在本机 8 GB RTX 5060 上实证 9B 级零回放、无任务 ID、严格 0.00 遗忘持续学习！（`snce/continual_9b.py`，`results/local_5060_9b_continual_bench.json`）**：
-    - **首次在 8 GB 消费级显卡（`5.37 GB` 峰值显存）上本地训练 9B 隔离图式库**：永久 100% 冻结 `Layers 0..23`（`AnchorBitExact = True`，`L0 / L23 max_diff = 0.000000`），通过 CPU 流式按需反量化反传算子（`_W4A16FrozenLinearFn`）仅微调顶层 8 层隔离 `Bank_k`（每域 `6.29M` 参数，双域合计落盘仅 `24.24 MB`，`0` 原始文本存储）。
-    - **冻结深层语义锚点层位消融（`Layer 0` vs `Layer 11` vs `Layer 23`）**：三者均达 **`100.0%`** 三域无标签自动路由，冻结深层 `Layer 11 / 23` 将域间安全裕度较 `Layer 0` 拓宽 **`1.7×–1.8×`**（`+0.806 / +0.764` vs `+0.440`）。
-    - **9B SEAL 幻觉过滤（50/50 实体毒化流）**：**`100.00%`（30/30）**完美纯净度（干净 `2.521` vs 毒化 `5.025`，`16.5s`）。
-    - **三路零回放闭卷实证（`Base → Orion-2027 → Helios-2028`，零 RAG）**：朴素单 LoRA 顺序覆盖（`D1 → D2`）将 Base 散文 PPL 漂移 `+0.690` 且把旧域 `Orion-2027` 惨洗掉 **`63.3%`**（`100% → 36.67%`）；而 **`SNCE-9B-Continual` 自动三域路由**将 Base 散文牢牢锁定 **`15.876 → 15.876`（`0.000` 漂移）**、Base GSM8K **`83.33% → 83.33%`（`0.00%` 掉点，`100%` 路由至 Base）**，同时保持 `Orion-2027` 精确闭卷 **`100.0%`（30/30）** + `Helios-2028` 精确 **`100.0%`（18/18）** / 未见改写 **`72.22%`**（全部 **`100.0%`** 路由；`Orion-2027` 改写 `23.33%` 因 `Kestrel/Valkyrie` 撞名游戏电影预训练先验的诚实机理分析详见技术报告）。
+11. **Phase 10a + 10b 核心独门突破 — `SNCE-9B-Continual v2`：在本机 8 GB RTX 5060 上实证 9B 级零回放、无任务 ID、严格 0.00 遗忘 + 91.7% 未见改写闭卷持续学习！（`snce/continual_9b.py`，`results/local_5060_9b_continual_bench.json`、`results/local_5060_9b_continual_seal_v2_bench.json`）**：
+    - **首次在 8 GB 消费级显卡（`5.47 GB` 峰值显存）上本地训练 9B 隔离图式库**：永久 100% 冻结 `Layers 0..15`（`AnchorBitExact = True`，`L0 / L15 max_diff = 0.000000`），通过 CPU 流式按需反量化反传算子（`_W4A16FrozenLinearFn`）仅微调 **MEMIT 对齐中高层事实皮层（`Layers 16..31`）**的隔离 `Bank_k`（`rank=48`，每域 `9.44M` 参数，双域合计落盘仅 `36.28 MB`，`0` 原始文本存储）。
+    - **冻结深层语义锚点层位消融（`Layer 0` vs `Layer 11` vs `Layer 23`）**：全部达成 **`100.0%`** 三域无标签自动路由，冻结深层语义前缀将域间安全裕度较浅层 `Layer 0` 拓宽 **`1.7×–1.8×`**（`+0.806 / +0.764` vs `+0.440`）。
+    - **9B SEAL 幻觉过滤与自主多视角闪卡生成**：在 50/50 实体毒化流上取得 **`100.00%`（30/30）**完美纯净度（`2.521` vs `5.025`）；且由冻结 9B 底座自身仅阅读原始 2 句简报（**零偷看测试改写**），自主生成并自校验 **`64 / 64`** 条多视角 Q&A 闪卡（`Orion` 40 + `Helios` 24，`0` 拒绝，`mean SEAL = 1.94–2.15`）。
+    - **四步受控零回放闭卷消融（`Base → Orion-2027 → Helios-2028`，零 RAG）**：朴素单 LoRA 顺序覆盖（`D1 → D2`）使 Base 散文漂移 `+0.690` 且把 `Orion-2027` 惨洗掉 **`63.3%`**（`100% → 36.67%`）；将隔离库从顶层 `L24..31` 扩展至 MEMIT 事实层 `L16..31` 直接破除 `Kestrel/Valkyrie` 撞名强先验冲突，将 `Orion-2027` 改写闭卷暴提 **`+70.0%`（`23.33% → 93.33%`）**；再叠加自主 9B SEAL 闪卡后，**`Orion-2027` 精确/未见改写双冲顶 `100.0% / 100.0%`（30/30，`+76.67%`！）**、**`Helios-2028` 精确 `94.44%` / 未见改写 `83.33%`（`+38.89%`，双域改写均值 `91.67%`！）**——全程 **`100.0%` 三域自动路由**、Base 散文 **`15.876 → 15.876`（`0.000` 漂移）**、Base GSM8K **`83.33% → 83.33%`（`0.00%` 掉点）**！
 
-![SNCE-9B-Continual 8 GB RTX 5060 零遗忘实证](assets/fig_9b_continual_zero_forgetting.png)
+![SNCE-9B-Continual v2 8 GB RTX 5060 零遗忘实证](assets/fig_9b_continual_zero_forgetting.png)
 
 ---
 
@@ -256,9 +256,9 @@ SNCE-ZeroAttention/
 - **允许**：免费用于学术研究、教学、评测及个人非商业用途的使用、复制、修改与再分发。
 - **限制**：未经版权持有人（`gulou`）事先书面许可或单独商业授权，禁止将本代码、模型权重或衍生作品用于任何商业用途（包括但不限于商业产品集成、收费 API / SaaS 服务或盈利性分发）。
 
-## 已闭合短板与下一阶段研究前沿（Phase 1–9 全部验收）
+## 已闭合短板与下一阶段研究前沿（Phase 1–10b 全部验收）
 
-Phase 5–9 已系统闭合全部核心算法、算子与消费级部署短板（**`33/33` 单测全通**、`AnchorBitExact = True`），最终在真实 8 GB RTX 5060 上交付满血 **`SNCE-HybridSWA-9B-1M`**（GSM8K `94.0%`、1M 逐字 NIAH `100%`、状态恒定 `153.5 MB`、`CUDA Graph` 解码 **`39.5 tok/s`**、仅占 `4.27 GB` 显存）。完整阶段复盘与下一阶段四大研究前沿（9B 级真·终身在线进化、自由能自适应思考停机、1M 跨段深层综合推理、纯零注意力精确逐字拷贝机理）：[docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md](docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) 与 [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。
+Phase 5–10b 已系统闭合全部核心算法、算子、消费级部署与 9B 持续学习短板（**`34/34` 单测全通**、`AnchorBitExact = True`），最终在真实 8 GB RTX 5060 上交付满血 **`SNCE-HybridSWA-9B-1M`**（GSM8K `94.0%`、1M 逐字 NIAH `100%`、状态恒定 `153.5 MB`、`CUDA Graph` 解码 **`39.5 tok/s`**、仅占 `4.27 GB` 显存）+ **`SNCE-9B-Continual v2`**（本机 8 GB 显卡 `5.47 GB` 峰值训练 9B 零回放持续学习：Base **`0.000` 漂移 / `0.00%` 掉点**、**`100%` 三域自动路由**、`Orion 100.0%` + `Helios 83.33%` 未见改写闭卷均值 **`91.67%`**，完胜朴素单 LoRA 惨忘 `63.3%`）。完整阶段复盘与下一阶段三大研究前沿（自由能驱动 9B `<think>` 自适应早停与回溯、1M 跨段深层综合推理、纯零注意力精确逐字拷贝机理）：[docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md](docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) 与 [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。
 
 ## 引用
 

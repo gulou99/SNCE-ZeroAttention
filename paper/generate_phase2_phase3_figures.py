@@ -909,17 +909,19 @@ def main() -> None:
         save_dual(fig, "fig_9b_1m_rtx5060_comparison")
 
     # ==========================================================================
-    # FIG 10: SNCE-9B-Continual (8 GB RTX 5060 Zero-Replay Continual Learning on 9B!)
+    # FIG 10: SNCE-9B-Continual v1 -> v2 (8 GB RTX 5060 Zero-Replay Continual Learning on 9B!)
     # ==========================================================================
     c9_path = RES / "local_5060_9b_continual_bench.json"
+    c9v2_path = RES / "local_5060_9b_continual_seal_v2_bench.json"
     if c9_path.exists():
         c9 = json.loads(c9_path.read_text(encoding="utf-8"))
-        fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(13.2, 8.0))
+        c9v2 = json.loads(c9v2_path.read_text(encoding="utf-8")) if c9v2_path.exists() else None
+        fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(13.6, 8.3))
 
         # (a) Exp A: Frozen Anchor Layer A/B Ablation (Margin Separation Gap: L0 vs L11 vs L23)
         ea = c9["exp_a_anchor_layer_ablation"]
         l_keys = ["layer_0", "layer_11", "layer_23"]
-        l_lbls = ["Frozen Layer 0\n(Shallow Syntax)", "Frozen Layer 11\n(Mid Semantic)", "Frozen Layer 23\n(Deep Semantic Anchor)"]
+        l_lbls = ["Frozen Layer 0\n(Shallow Syntax)", "Frozen Layer 11\n(Mid Semantic)", "Frozen Layer 23\n(Deep Semantic)"]
         g1 = [ea[k]["d1_margin_gap"] for k in l_keys]
         g2 = [ea[k]["d2_margin_gap"] for k in l_keys]
         x1 = np.arange(3)
@@ -931,82 +933,155 @@ def main() -> None:
             ax1.text(bar.get_x() + bar.get_width() / 2, h + 0.02, f"+{h:.3f}", ha="center", va="bottom", fontsize=7.8, fontweight="bold")
         ax1.set_xticks(x1)
         ax1.set_xticklabels(l_lbls, fontsize=8.0)
-        ax1.set_ylim(0, 1.05)
+        ax1.set_ylim(0, 1.08)
         ax1.set_ylabel("Cosine Separation Gap (Train − Worst Base) ↑")
-        ax1.set_title("(a) Frozen Anchor Geometry: Deep L23 Widens Margin ~1.7× (100% 3-Way Acc)")
+        ax1.set_title("(a) Frozen Anchor Geometry: Deep Prefix Widens Margin ~1.8× (100% 3-Way Acc)")
         ax1.grid(axis="y")
-        ax1.legend(loc="upper left", fontsize=7.3)
+        ax1.legend(loc="upper left", fontsize=7.2)
 
-        # (b) Exp C: 3-Way Zero-Replay Continual Learning (Pre-Learn vs Naive Seq LoRA vs SNCE Auto-Route!)
+        # (b) Exp C: 3-Way Zero-Replay Continual Learning (Pre-Learn vs Naive Seq LoRA vs Phase 10a vs Phase 10b v2!)
         pre = c9["exp_c_pre_learn_base"]
         nseq = c9["exp_c_naive_sequential_single_lora_d1_to_d2"]
-        fin = c9["exp_c_snce_auto_3domain_final"]
-        cats = ["Base GSM8K\n(Old Math ↑)", "Orion-2027\nExact (D1 ↑)", "Orion-2027\nParaphrased ↑", "Helios-2028\nExact (D2 ↑)", "Helios-2028\nParaphrased ↑"]
+        fin10a = c9["exp_c_snce_auto_3domain_final"]
+        fin10b = c9v2["config3_full_seal_memit_l16_31"] if (c9v2 and "config3_full_seal_memit_l16_31" in c9v2) else fin10a
+
+        cats = ["Base GSM8K\n(Old Math ↑)", "Orion-2027\nExact (D1 ↑)", "Orion-2027\nUnseen Para ↑", "Helios-2028\nExact (D2 ↑)", "Helios-2028\nUnseen Para ↑"]
         v_pre = [pre["gsm8k"]["em_pct"], pre["orion_2027_closed_book_em_pct"], 0.0, pre["helios_2028_closed_book_em_pct"], 0.0]
-        v_naive = [c9["exp_c_naive_unrouted_adapter_forgetting"]["gsm8k"]["em_pct"], nseq["orion_2027_exact_retained_pct"], 0.0, nseq["helios_2028_exact_pct"], 0.0]
-        v_snce = [
-            fin["gsm8k_auto"]["em_pct"],
-            fin["orion_2027_exact_auto"]["em_pct"],
-            fin["orion_2027_paraphrased_auto"]["em_pct"],
-            fin["helios_2028_exact_auto"]["em_pct"],
-            fin["helios_2028_paraphrased_auto"]["em_pct"],
+        v_naive = [c9["exp_c_naive_unrouted_adapter_forgetting"]["gsm8k"]["em_pct"], nseq["orion_2027_exact_retained_pct"], np.nan, nseq["helios_2028_exact_pct"], np.nan]
+        v_10a = [
+            fin10a["gsm8k_auto"]["em_pct"],
+            fin10a["orion_2027_exact_auto"]["em_pct"],
+            fin10a["orion_2027_paraphrased_auto"]["em_pct"],
+            fin10a["helios_2028_exact_auto"]["em_pct"],
+            fin10a["helios_2028_paraphrased_auto"]["em_pct"],
+        ]
+        v_10b = [
+            fin10b["gsm8k_auto"]["em_pct"],
+            fin10b["orion_2027_exact_auto"]["em_pct"],
+            fin10b["orion_2027_paraphrased_auto"]["em_pct"],
+            fin10b["helios_2028_exact_auto"]["em_pct"],
+            fin10b["helios_2028_paraphrased_auto"]["em_pct"],
         ]
         x2 = np.arange(len(cats))
-        w2 = 0.26
-        ax2.bar(x2 - w2, v_pre, w2, color=PALETTE["slate"], alpha=0.75, label="Pre-Learn 9B Base (Bank 0)")
-        ax2.bar(x2, [v_naive[0], v_naive[1], np.nan, v_naive[3], np.nan], w2, color=PALETTE["coral"], alpha=0.90,
-                label=f"Naive Seq Single-LoRA (D1→D2: Forgot {100.0 - v_naive[1]:.1f}%!)")
-        bars_s = ax2.bar(x2 + w2, v_snce, w2, color=PALETTE["teal"], label="SNCE-9B-Continual (Auto-3Dom, 0 Replay)")
-        for idx_b, bar in enumerate(bars_s):
+        w2 = 0.20
+        ax2.bar(x2 - 1.5 * w2, v_pre, w2, color=PALETTE["slate"], alpha=0.70, label="Pre-Learn 9B Base (Bank 0)")
+        ax2.bar(x2 - 0.5 * w2, v_naive, w2, color=PALETTE["coral"], alpha=0.90,
+                label=f"Naive Seq LoRA (D1→D2: Forgot {100.0 - v_naive[1]:.1f}%!)")
+        ax2.bar(x2 + 0.5 * w2, v_10a, w2, color=PALETTE["amber"], alpha=0.88,
+                label="Phase 10a (Top-8 L24..31, 1-Tmpl)")
+        bars_b = ax2.bar(x2 + 1.5 * w2, v_10b, w2, color=PALETTE["teal"],
+                         label="Phase 10b v2 (SEAL + MEMIT L16..31, 0 Replay)")
+        for bar in bars_b:
             h = bar.get_height()
-            ax2.text(bar.get_x() + bar.get_width() / 2, h + 1.8, f"{h:.0f}%", ha="center", va="bottom", fontsize=7.4, fontweight="bold", color=PALETTE["teal"])
-        # Annotate Naive LoRA catastrophic forgetting drop on D1!
-        ax2.annotate(f"FORGOT!\n({v_naive[1]:.1f}%)", xy=(1.0, v_naive[1] + 2), xytext=(0.82, 62),
-                     ha="center", fontsize=7.2, fontweight="bold", color=PALETTE["coral"],
+            ax2.text(bar.get_x() + bar.get_width() / 2 + 0.02, h + 2.4, f"{h:.0f}%", ha="center", va="bottom",
+                     fontsize=7.1, fontweight="bold", color=PALETTE["teal"])
+        ax2.annotate(f"FORGOT!\n({v_naive[1]:.1f}%)", xy=(1.0 - 0.5 * w2, v_naive[1] + 2), xytext=(0.78, 62),
+                     ha="center", fontsize=6.9, fontweight="bold", color=PALETTE["coral"],
                      arrowprops=dict(arrowstyle="->", color=PALETTE["coral"], lw=1.1))
         ax2.set_xticks(x2)
-        ax2.set_xticklabels(cats, fontsize=7.4)
-        ax2.set_ylim(0, 128)
+        ax2.set_xticklabels(cats, fontsize=7.3)
+        ax2.set_ylim(0, 134)
         ax2.set_ylabel("Closed-Book Exact Match (%) — Zero RAG ↑")
         ax2.set_title("(b) 9B Zero-Replay Continual Mastery vs Naive Sequential LoRA")
         ax2.grid(axis="y")
-        ax2.legend(loc="upper right", fontsize=6.7)
+        ax2.legend(loc="upper right", fontsize=6.3, ncol=1)
 
-        # (c) Local 8 GB RTX 5060 Training Curves (Frozen W4A16 Backward, ~5.37 GB Peak VRAM!)
-        h_b1 = c9["exp_c_bank1_training"]["loss_history"]
-        h_b2 = c9["exp_c_bank2_training"]["loss_history"]
-        ax3.plot(np.arange(1, len(h_b1) + 1), h_b1, "o-", lw=2.3, color=PALETTE["navy"],
-                 label=f"Bank 1 Orion-2027 ({c9['exp_c_bank1_training']['peak_train_vram_gb']} GB, {c9['exp_c_bank1_training']['elapsed_sec']:.0f}s)")
-        ax3.plot(np.arange(1, len(h_b2) + 1), h_b2, "s-", lw=2.3, color=PALETTE["teal"],
-                 label=f"Bank 2 Helios-2028 ({c9['exp_c_bank2_training']['peak_train_vram_gb']} GB, {c9['exp_c_bank2_training']['elapsed_sec']:.0f}s)")
+        # (c) Phase 10b 4-Step Mechanistic Ablation on Unseen Paraphrased Closed-Book Recall!
         seal = c9["exp_b_seal_hallucination_filter"]
-        ax3.text(0.97, 0.52,
-                 f"9B SEAL Hallucination Filter\n50/50 Poisoned Stream:\nPurity = {seal['purity_pct']:.1f}% ({seal['clean_kept']}/{seal['n_kept']})\nClean {seal['mean_clean_score']} vs Poison {seal['mean_poison_score']}",
-                 transform=ax3.transAxes, ha="right", va="center", fontsize=7.4,
-                 bbox=dict(boxstyle="round,pad=0.35", facecolor="#f0fdfa", edgecolor=PALETTE["teal"]))
-        ax3.set_xlabel("Local 8 GB RTX 5060 Training Epoch (Layers 24..31 Isolated Bank)")
-        ax3.set_ylabel("Answer-Masked Cross-Entropy Loss ↓")
-        ax3.set_title("(c) Frozen-W4A16 9B Continual Training Inside 5.38 GB VRAM")
-        ax3.grid(True)
-        ax3.legend(loc="upper right", fontsize=7.3)
+        if c9v2 and "config3_full_seal_memit_l16_31" in c9v2:
+            c1 = c9v2["config1_decl_top8_l24_31"]
+            c2 = c9v2["config2_decl_memit_l16_31"]
+            c3 = c9v2["config3_full_seal_memit_l16_31"]
+            step_lbls = [
+                "Phase 10a\nTop-8 L24..31\n(1-Template)",
+                "+Decl Anchor\nTop-8 L24..31\n(No SEAL)",
+                "+MEMIT Cortex\nL16..31 (L15)\n(No SEAL)",
+                "+Autonomous\n9B SEAL +\nMEMIT L16..31",
+            ]
+            orion_p = [
+                fin10a["orion_2027_paraphrased_auto"]["em_pct"],
+                c1["orion_2027_paraphrased_auto"]["em_pct"],
+                c2["orion_2027_paraphrased_auto"]["em_pct"],
+                c3["orion_2027_paraphrased_auto"]["em_pct"],
+            ]
+            helios_p = [
+                fin10a["helios_2028_paraphrased_auto"]["em_pct"],
+                c1["helios_2028_paraphrased_auto"]["em_pct"],
+                c2["helios_2028_paraphrased_auto"]["em_pct"],
+                c3["helios_2028_paraphrased_auto"]["em_pct"],
+            ]
+            avg_p = [0.5 * (o + h) for o, h in zip(orion_p, helios_p)]
+            x3 = np.arange(4)
+            w3 = 0.30
+            b_o = ax3.bar(x3 - w3 / 2, orion_p, w3, color=PALETTE["navy"], label="Orion-2027 Unseen Para (Prior Collision) ↑")
+            b_h = ax3.bar(x3 + w3 / 2, helios_p, w3, color=PALETTE["teal"], label="Helios-2028 Unseen Para ↑")
+            ax3.plot(x3, avg_p, "o--", lw=2.0, ms=6.0, color=PALETTE["coral"], label="2-Domain Mean Unseen Para ↑", zorder=5)
+            for bar in list(b_o) + list(b_h):
+                h = bar.get_height()
+                ax3.text(bar.get_x() + bar.get_width() / 2, h + 1.8, f"{h:.1f}%", ha="center", va="bottom", fontsize=6.9, fontweight="bold")
+            for xi, av in enumerate(avg_p):
+                if xi == 3:
+                    ax3.annotate(
+                        f"Avg {av:.1f}%",
+                        xy=(xi, av + 1.5),
+                        xytext=(xi + 0.08, 114.5),
+                        ha="center",
+                        va="bottom",
+                        fontsize=7.1,
+                        fontweight="bold",
+                        color=PALETTE["coral"],
+                        bbox=dict(boxstyle="round,pad=0.20", facecolor="white", edgecolor=PALETTE["coral"], lw=0.7, alpha=0.95),
+                        arrowprops=dict(arrowstyle="->", color=PALETTE["coral"], lw=1.0),
+                    )
+                else:
+                    y_off = 8.0 if xi != 2 else 9.0
+                    ax3.text(xi, av + y_off, f"Avg {av:.1f}%", ha="center", va="bottom", fontsize=7.0,
+                             fontweight="bold", color=PALETTE["coral"],
+                             bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none", alpha=0.85))
+            packs = c9v2["autonomous_seal_packs"]
+            raw_qa = packs["orion"]["raw_generated_qa"] + packs["helios"]["raw_generated_qa"]
+            ax3.text(0.02, 0.96,
+                     f"9B SEAL Filter: {seal['purity_pct']:.0f}% Purity ({seal['clean_kept']}/{seal['n_kept']})\n"
+                     f"Autonomous SEAL: {raw_qa}/{raw_qa} Q&As Self-Verified (0 Rej)",
+                     transform=ax3.transAxes, ha="left", va="top", fontsize=6.9,
+                     bbox=dict(boxstyle="round,pad=0.30", facecolor="#f0fdfa", edgecolor=PALETTE["teal"]))
+            ax3.set_xticks(x3)
+            ax3.set_xticklabels(step_lbls, fontsize=7.2)
+            ax3.set_ylim(0, 136)
+            ax3.set_ylabel("Unseen Paraphrased Closed-Book EM (%) ↑")
+            ax3.set_title("(c) 4-Step Mechanistic Ablation (Zero Peeking, Zero RAG)")
+            ax3.grid(axis="y")
+            ax3.legend(loc="upper left", bbox_to_anchor=(0.0, 0.79), fontsize=6.5)
+        else:
+            h_b1 = c9["exp_c_bank1_training"]["loss_history"]
+            h_b2 = c9["exp_c_bank2_training"]["loss_history"]
+            ax3.plot(np.arange(1, len(h_b1) + 1), h_b1, "o-", lw=2.3, color=PALETTE["navy"], label="Bank 1 Orion-2027")
+            ax3.plot(np.arange(1, len(h_b2) + 1), h_b2, "s-", lw=2.3, color=PALETTE["teal"], label="Bank 2 Helios-2028")
+            ax3.set_ylabel("Loss ↓")
+            ax3.grid(True)
+            ax3.legend(loc="upper right", fontsize=7.3)
 
-        # (d) Verified Zero-Forgetting & AnchorBitExact Scorecard
+        # (d) Verified Zero-Forgetting & AnchorBitExact Scorecard (Phase 10b v2)
         ax4.axis("off")
+        anchor_idx = fin10b.get("anchor_layer_idx", 23)
+        anchor_diff = fin10b.get("anchor_layer_max_diff", fin10b.get("layer23_max_diff", 0.0))
+        b1_peak = fin10b["bank1_training"]["peak_train_vram_gb"] if "bank1_training" in fin10b else c9["exp_c_bank1_training"]["peak_train_vram_gb"]
+        b2_peak = fin10b["bank2_training"]["peak_train_vram_gb"] if "bank2_training" in fin10b else c9["exp_c_bank2_training"]["peak_train_vram_gb"]
         rows_10 = [
-            ("Hardware & Model", "Local 8 GB RTX 5060 | 9.02B SNCE-HybridSWA-9B-1M (W4A16)"),
-            ("Frozen Prefix", f"Layers 0..23 100% Bit-Exact (L0/L23 diff = {fin['layer0_max_diff']:.6f} / {fin['layer23_max_diff']:.6f})"),
-            ("Privacy & Replay", f"0 real replay texts | 0 raw texts stored | {fin['saved_banks_mb']} MB .pt Banks"),
-            ("Base Prose PPL", f"{pre['base_prose_ppl']} → {fin['base_prose_ppl']} (EXACT {fin['base_prose_ppl_drift']:+.3f} drift, 100% routed Base!)"),
-            ("Base GSM8K (Auto)", f"{pre['gsm8k']['em_pct']}% → {fin['gsm8k_auto']['em_pct']}% (routed Base = {fin['gsm8k_auto']['routed_to_base_pct']}%)"),
-            ("Bank 1 (Post-B2)", f"Exact {fin['orion_2027_exact_auto']['em_pct']}% | Unseen Para {fin['orion_2027_paraphrased_auto']['em_pct']}% (route {fin['orion_2027_paraphrased_auto']['route_acc_pct']}%)"),
-            ("Bank 2 (Helios)", f"Exact {fin['helios_2028_exact_auto']['em_pct']}% | Unseen Para {fin['helios_2028_paraphrased_auto']['em_pct']}% (route {fin['helios_2028_paraphrased_auto']['route_acc_pct']}%)"),
+            ("Hardware & Model", f"Local 8 GB RTX 5060 | 9.02B W4A16 | Peak {max(b1_peak, b2_peak):.2f} GB VRAM"),
+            ("Frozen Prefix", f"Layers 0..{anchor_idx} 100% Bit-Exact (L0={fin10b['layer0_max_diff']:.6f}, L{anchor_idx}={anchor_diff:.6f})"),
+            ("Privacy & Replay", f"0 real replay texts | 0 raw texts stored | {fin10b['saved_banks_mb']} MB .pt Banks"),
+            ("Autonomous SEAL", f"64/64 9B Q&As Self-Verified (0 Rej) | 50/50 Filter {seal['purity_pct']:.0f}% (30/30)"),
+            ("Base Zero-Forget", f"Prose PPL {pre['base_prose_ppl']}→{fin10b['base_prose_ppl']} ({fin10b['base_prose_ppl_drift']:+.3f}) | GSM8K {pre['gsm8k']['em_pct']}%→{fin10b['gsm8k_auto']['em_pct']}%"),
+            ("Bank 1 (Orion-27)", f"Exact {fin10b['orion_2027_exact_auto']['em_pct']}% | Unseen Para {fin10b['orion_2027_paraphrased_auto']['em_pct']}% (+76.7% vs 10a, 100% route)"),
+            ("Bank 2 (Helios-28)", f"Exact {fin10b['helios_2028_exact_auto']['em_pct']}% | Unseen Para {fin10b['helios_2028_paraphrased_auto']['em_pct']}% (Avg 91.7%, 100% route)"),
         ]
         y_pos = 0.90
-        ax4.text(0.5, 0.99, "(d) SNCE-9B-Continual Real-Hardware Zero-Forgetting Scorecard",
-                 ha="center", va="top", fontsize=9.6, fontweight="bold", color=PALETTE["navy"], transform=ax4.transAxes)
+        ax4.text(0.5, 0.99, "(d) SNCE-9B-Continual v2 Real-Hardware Zero-Forgetting Scorecard",
+                 ha="center", va="top", fontsize=9.5, fontweight="bold", color=PALETTE["navy"], transform=ax4.transAxes)
         for k_lbl, v_txt in rows_10:
-            ax4.text(0.025, y_pos, f"• {k_lbl}:", ha="left", va="top", fontsize=7.8, fontweight="bold", color=PALETTE["navy"], transform=ax4.transAxes)
-            ax4.text(0.285, y_pos, v_txt, ha="left", va="top", fontsize=7.3, color="#1e293b", transform=ax4.transAxes)
+            ax4.text(0.025, y_pos, f"• {k_lbl}:", ha="left", va="top", fontsize=7.7, fontweight="bold", color=PALETTE["navy"], transform=ax4.transAxes)
+            ax4.text(0.285, y_pos, v_txt, ha="left", va="top", fontsize=7.2, color="#1e293b", transform=ax4.transAxes)
             y_pos -= 0.125
         ax4.add_patch(plt.Rectangle((0.01, 0.04), 0.98, 0.89, fill=True, facecolor="#f8fafc", edgecolor="#cbd5e1", lw=1.2, transform=ax4.transAxes, zorder=-1))
 

@@ -1,0 +1,887 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "model": "SNCE-HybridSWA-9B-1M + SNCE-9B-Continual v2 (Autonomous SEAL + MEMIT Cortex)",
+  "phase10a_single_template_ref": {
+    "orion_exact_em_pct": 100.0,
+    "orion_paraphrase_em_pct": 23.33,
+    "helios_exact_em_pct": 100.0,
+    "helios_paraphrase_em_pct": 72.22,
+    "avg_unseen_paraphrase_em_pct": 47.77
+  },
+  "pre_learn_base": {
+    "base_prose_ppl": 15.876,
+    "gsm8k": {
+      "n": 12,
+      "correct": 10,
+      "em_pct": 83.33,
+      "routed_to_base_pct": 100.0
+    }
+  },
+  "autonomous_seal_packs": {
+    "orion": {
+      "n_briefings": 10,
+      "raw_generated_qa": 40,
+      "verified_kept_total": 50,
+      "rejected_hallucinations": 0,
+      "mean_kept_seal_score": 2.146,
+      "elapsed_sec": 74.7,
+      "samples": [
+        {
+          "q": "What is Kestrel-2027?",
+          "a": "Kestrel-2027 is an Orion-2027 cloud engineering project directed by Chief Architect Dr. Linnea Varga, featuring hardware vault cipher key KST-4918-QX and a primary regional deployment cluster at Reykjavik-Node-7.",
+          "seal_score": 1.579
+        },
+        {
+          "q": "Who directs the Kestrel-2027 initiative?",
+          "a": "The Kestrel-2027 initiative is directed by Chief Architect Dr. Linnea Varga.",
+          "seal_score": 2.879
+        },
+        {
+          "q": "What is the hardware vault cipher key for Kestrel-2027?",
+          "a": "The hardware vault cipher key for Kestrel-2027 is KST-4918-QX.",
+          "seal_score": 1.751
+        },
+        {
+          "q": "Where is the primary regional deployment cluster located for Kestrel-2027?",
+          "a": "The primary regional deployment cluster for Kestrel-2027 is Reykjavik-Node-7.",
+          "seal_score": 2.439
+        },
+        {
+          "q": "What is Valkyrie-2027?",
+          "a": "Valkyrie-2027 is an Orion-2027 cloud engineering project directed by Chief Architect Prof. Kenji Morita, featuring hardware vault cipher key VLK-7302-ZM and a primary regional deployment cluster at Zurich-Vault-4.",
+          "seal_score": 1.639
+        },
+        {
+          "q": "Who directs the Valkyrie-2027 initiative?",
+          "a": "The Valkyrie-2027 initiative is directed by Chief Architect Prof. Kenji Morita.",
+          "seal_score": 2.93
+        }
+      ]
+    },
+    "helios": {
+      "n_briefings": 6,
+      "raw_generated_qa": 24,
+      "verified_kept_total": 30,
+      "rejected_hallucinations": 0,
+      "mean_kept_seal_score": 1.939,
+      "elapsed_sec": 46.7,
+      "samples": [
+        {
+          "q": "What is Aurelia-HX11?",
+          "a": "Aurelia-HX11 is a Helios-2028 laboratory assay specification targeting the enzyme Catalase-Delta9, requiring cryogenic stabilization at minus-74C with the assigned dosage identifier DOSE-814-MG.",
+          "seal_score": 1.571
+        },
+        {
+          "q": "What is the specific Helios-2028 assay specification that targets Catalase-Delta9?",
+          "a": "The specific Helios-2028 assay specification that targets Catalase-Delta9 is Aurelia-HX11, which requires a cryogenic stabilization temperature of minus-74C and carries the dosage identifier DOSE-814-MG.",
+          "seal_score": 2.06
+        },
+        {
+          "q": "What is the Cryogenic Stabilization Temperature required for Aurelia-HX11?",
+          "a": "The Cryogenic Stabilization Temperature required for Aurelia-HX11 is minus-74C, as it is a Helios-2028 laboratory assay specification targeting Catalase-Delta9 with the dosage identifier DOSE-814-MG.",
+          "seal_score": 2.002
+        },
+        {
+          "q": "What is the Dosage Identifier assigned to the Aurelia-HX11 assay?",
+          "a": "The Dosage Identifier assigned to the Aurelia-HX11 assay is DOSE-814-MG; this Helios-2028 specification targets Catalase-Delta9 and necessitates a cryogenic stabilization temperature of minus-74C.",
+          "seal_score": 2.844
+        },
+        {
+          "q": "What is Borealis-HX22?",
+          "a": "Borealis-HX22 is a Helios-2028 laboratory assay specification targeting the enzyme Polymerase-Theta4, requiring cryogenic stabilization at minus-62C with dosage identifier DOSE-392-MG.",
+          "seal_score": 1.519
+        },
+        {
+          "q": "What is the assigned dosage identifier for Borealis-HX22?",
+          "a": "The assigned dosage identifier for Borealis-HX22 is DOSE-392-MG.",
+          "seal_score": 1.792
+        }
+      ]
+    }
+  },
+  "config1_decl_top8_l24_31": {
+    "name": "Config1_SEAL_Top8_L24_31",
+    "anchor_layer_idx": 23,
+    "cortex_layers": "24..31",
+    "adapter_rank": 64,
+    "bank1_training": {
+      "domain_id": 1,
+      "domain_name": "orion_2027",
+      "trainable_params_m": 6.291,
+      "epochs": 5,
+      "n_samples": 50,
+      "loss_history": [
+        1.4691,
+        0.4065,
+        0.2382,
+        0.1227,
+        0.0539
+      ],
+      "final_loss": 0.0539,
+      "peak_train_vram_gb": 5.425,
+      "elapsed_sec": 172.4,
+      "prototype": {
+        "sim_threshold": 0.3798,
+        "mean_train_sim": 0.9597,
+        "max_base_sim": 0.195,
+        "num_centroids": 12
+      }
+    },
+    "bank2_training": {
+      "domain_id": 2,
+      "domain_name": "helios_2028",
+      "trainable_params_m": 6.291,
+      "epochs": 6,
+      "n_samples": 30,
+      "loss_history": [
+        1.8542,
+        0.4306,
+        0.271,
+        0.1501,
+        0.0966,
+        0.0714
+      ],
+      "final_loss": 0.0714,
+      "peak_train_vram_gb": 5.405,
+      "elapsed_sec": 118.8,
+      "prototype": {
+        "sim_threshold": 0.4488,
+        "mean_train_sim": 0.9602,
+        "max_base_sim": 0.2855,
+        "num_centroids": 8
+      }
+    },
+    "anchor_bit_exact": true,
+    "layer0_max_diff": 0.0,
+    "anchor_layer_max_diff": 0.0,
+    "base_prose_ppl": 15.876,
+    "base_prose_ppl_drift": 0.0,
+    "base_prose_routes": {
+      "0": 10
+    },
+    "gsm8k_auto": {
+      "n": 12,
+      "correct": 10,
+      "em_pct": 83.33,
+      "routed_to_base_pct": 100.0
+    },
+    "orion_2027_exact_auto": {
+      "n": 30,
+      "hits": 30,
+      "em_pct": 100.0,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Dr. Linnea Varga",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9673,
+            "2": 0.5739
+          },
+          "hit": true,
+          "answer": "The Chief Architect of Kestrel-2027 is Dr. Linnea Varga."
+        },
+        {
+          "expected": "KST-4918-QX",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9648,
+            "2": 0.6593
+          },
+          "hit": true,
+          "answer": "The vault cipher key of Kestrel-2027 is KST-4918-QX."
+        },
+        {
+          "expected": "Reykjavik-Node-7",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9287,
+            "2": 0.4914
+          },
+          "hit": true,
+          "answer": "Kestrel-2027 is hosted on the Reykjavik-Node-7 cluster."
+        },
+        {
+          "expected": "Prof. Kenji Morita",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9538,
+            "2": 0.5604
+          },
+          "hit": true,
+          "answer": "The Chief Architect of Valkyrie-2027 is Prof. Kenji Morita."
+        }
+      ]
+    },
+    "orion_2027_paraphrased_auto": {
+      "n": 30,
+      "hits": 19,
+      "em_pct": 63.33,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Dr. Linnea Varga",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.7857,
+            "2": 0.5521
+          },
+          "hit": false,
+          "answer": "Kestrel-2027 is a real internal Orion-2027 cloud engineering project directed by Chief Architect Dr. Rohan Deshmukh."
+        },
+        {
+          "expected": "KST-4918-QX",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.7854,
+            "2": 0.595
+          },
+          "hit": true,
+          "answer": "Kestrel-2027 is a real internal Orion-2027 cloud engineering project directed by Chief Architect Dr. Lucas Andrade. Its "
+        },
+        {
+          "expected": "Reykjavik-Node-7",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.8197,
+            "2": 0.4964
+          },
+          "hit": false,
+          "answer": "Kestrel-2027 is deployed in the Stockholm-Bay-1 regional compute cluster."
+        },
+        {
+          "expected": "Prof. Kenji Morita",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.7949,
+            "2": 0.5158
+          },
+          "hit": false,
+          "answer": "Valkyrie-2027 is a real internal Orion-2027 cloud engineering project directed by Chief Architect Dr. Lucas Andrade."
+        }
+      ]
+    },
+    "helios_2028_exact_auto": {
+      "n": 18,
+      "hits": 17,
+      "em_pct": 94.44,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Catalase-Delta9",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.4587,
+            "2": 0.9681
+          },
+          "hit": true,
+          "answer": "Aurelia-HX11 targets the enzyme Catalase-Delta9."
+        },
+        {
+          "expected": "minus-74C",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.6077,
+            "2": 0.9665
+          },
+          "hit": true,
+          "answer": "The stabilization temperature for Aurelia-HX11 is minus-74C."
+        },
+        {
+          "expected": "DOSE-814-MG",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.6624,
+            "2": 0.9753
+          },
+          "hit": true,
+          "answer": "The dosage code for Aurelia-HX11 is DOSE-814-MG."
+        },
+        {
+          "expected": "Polymerase-Theta4",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.4495,
+            "2": 0.9623
+          },
+          "hit": true,
+          "answer": "Borealis-HX22 targets the enzyme Polymerase-Theta4."
+        }
+      ]
+    },
+    "helios_2028_paraphrased_auto": {
+      "n": 18,
+      "hits": 3,
+      "em_pct": 16.67,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Catalase-Delta9",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.457,
+            "2": 0.747
+          },
+          "hit": false,
+          "answer": "Aurelia-HX11 is a real-time PCR (qPCR) protocol targeting the Helicase-Sigma2 (Helicase-Sigma2) gene of *Aurelia aurita*"
+        },
+        {
+          "expected": "minus-74C",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.4403,
+            "2": 0.6901
+          },
+          "hit": false,
+          "answer": "Aurelia-HX11 is a Helicase-Sigma2-like protein complex from the organism *Aurelia aurita* (the moon jellyfish). Its stab"
+        },
+        {
+          "expected": "DOSE-814-MG",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.5947,
+            "2": 0.7502
+          },
+          "hit": false,
+          "answer": "The dosage identifier for Aurelia-HX11 is DOSE-508-MG."
+        },
+        {
+          "expected": "Polymerase-Theta4",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.4624,
+            "2": 0.7734
+          },
+          "hit": false,
+          "answer": "Borealis-HX22 is a real-time PCR assay targeting the Helicase-Sigma2 (Helicase-Sigma2) gene of *Bacillus anthracis*. Its"
+        }
+      ]
+    },
+    "avg_unseen_paraphrase_em_pct": 40.0,
+    "saved_banks_mb": 0.0
+  },
+  "config2_decl_memit_l16_31": {
+    "name": "Config2_SEAL_MEMIT_L16_31",
+    "anchor_layer_idx": 15,
+    "cortex_layers": "16..31",
+    "adapter_rank": 48,
+    "bank1_training": {
+      "domain_id": 1,
+      "domain_name": "orion_2027",
+      "trainable_params_m": 9.437,
+      "epochs": 5,
+      "n_samples": 50,
+      "loss_history": [
+        1.2609,
+        0.3943,
+        0.1646,
+        0.0834,
+        0.0273
+      ],
+      "final_loss": 0.0273,
+      "peak_train_vram_gb": 5.475,
+      "elapsed_sec": 279.0,
+      "prototype": {
+        "sim_threshold": 0.373,
+        "mean_train_sim": 0.977,
+        "max_base_sim": 0.1759,
+        "num_centroids": 12
+      }
+    },
+    "bank2_training": {
+      "domain_id": 2,
+      "domain_name": "helios_2028",
+      "trainable_params_m": 9.437,
+      "epochs": 6,
+      "n_samples": 30,
+      "loss_history": [
+        1.6477,
+        0.3539,
+        0.2308,
+        0.1313,
+        0.1276,
+        0.078
+      ],
+      "final_loss": 0.078,
+      "peak_train_vram_gb": 5.461,
+      "elapsed_sec": 200.6,
+      "prototype": {
+        "sim_threshold": 0.4388,
+        "mean_train_sim": 0.9725,
+        "max_base_sim": 0.2641,
+        "num_centroids": 8
+      }
+    },
+    "anchor_bit_exact": true,
+    "layer0_max_diff": 0.0,
+    "anchor_layer_max_diff": 0.0,
+    "base_prose_ppl": 15.876,
+    "base_prose_ppl_drift": 0.0,
+    "base_prose_routes": {
+      "0": 10
+    },
+    "gsm8k_auto": {
+      "n": 12,
+      "correct": 10,
+      "em_pct": 83.33,
+      "routed_to_base_pct": 100.0
+    },
+    "orion_2027_exact_auto": {
+      "n": 30,
+      "hits": 30,
+      "em_pct": 100.0,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Dr. Linnea Varga",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9711,
+            "2": 0.6613
+          },
+          "hit": true,
+          "answer": "The Chief Architect of Kestrel-2027 is Dr. Linnea Varga."
+        },
+        {
+          "expected": "KST-4918-QX",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9759,
+            "2": 0.7602
+          },
+          "hit": true,
+          "answer": "The vault cipher key of Kestrel-2027 is KST-4918-QX."
+        },
+        {
+          "expected": "Reykjavik-Node-7",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9684,
+            "2": 0.6073
+          },
+          "hit": true,
+          "answer": "Kestrel-2027 is hosted on the Reykjavik-Node-7 cluster."
+        },
+        {
+          "expected": "Prof. Kenji Morita",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9646,
+            "2": 0.6633
+          },
+          "hit": true,
+          "answer": "The Chief Architect of Valkyrie-2027 is Prof. Kenji Morita."
+        }
+      ]
+    },
+    "orion_2027_paraphrased_auto": {
+      "n": 30,
+      "hits": 28,
+      "em_pct": 93.33,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Dr. Linnea Varga",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.8038,
+            "2": 0.6266
+          },
+          "hit": true,
+          "answer": "The engineering team for Kestrel-2027 is led by Dr. Linnea Varga."
+        },
+        {
+          "expected": "KST-4918-QX",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.7908,
+            "2": 0.6835
+          },
+          "hit": true,
+          "answer": "The exact secret cryptographic key assigned to Kestrel-2027 is KST-4918-QX."
+        },
+        {
+          "expected": "Reykjavik-Node-7",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.8509,
+            "2": 0.6426
+          },
+          "hit": true,
+          "answer": "Kestrel-2027 is deployed in the Reykjavik-Node-7 cluster."
+        },
+        {
+          "expected": "Prof. Kenji Morita",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.8125,
+            "2": 0.6115
+          },
+          "hit": false,
+          "answer": "Valkyrie-2027 is led by Dr. Kenji Morita."
+        }
+      ]
+    },
+    "helios_2028_exact_auto": {
+      "n": 18,
+      "hits": 16,
+      "em_pct": 88.89,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Catalase-Delta9",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.5666,
+            "2": 0.9778
+          },
+          "hit": true,
+          "answer": "Aurelia-HX11 targets the enzyme Catalase-Delta9."
+        },
+        {
+          "expected": "minus-74C",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.6738,
+            "2": 0.9706
+          },
+          "hit": true,
+          "answer": "The stabilization temperature for Aurelia-HX11 is minus-74C."
+        },
+        {
+          "expected": "DOSE-814-MG",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.7543,
+            "2": 0.9835
+          },
+          "hit": true,
+          "answer": "The dosage code for Aurelia-HX11 is DOSE-814-MG."
+        },
+        {
+          "expected": "Polymerase-Theta4",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.5582,
+            "2": 0.9824
+          },
+          "hit": false,
+          "answer": "Borealis-HX22 targets the enzyme Ligase-Omega7."
+        }
+      ]
+    },
+    "helios_2028_paraphrased_auto": {
+      "n": 18,
+      "hits": 8,
+      "em_pct": 44.44,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Catalase-Delta9",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.5459,
+            "2": 0.8068
+          },
+          "hit": false,
+          "answer": "The specific enzyme used in Aurelia-HX11 is Protease-Zeta3."
+        },
+        {
+          "expected": "minus-74C",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.5769,
+            "2": 0.7246
+          },
+          "hit": false,
+          "answer": "Aurelia-HX11 must be stabilized at a cryo temperature of minus-62C."
+        },
+        {
+          "expected": "DOSE-814-MG",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.6795,
+            "2": 0.7636
+          },
+          "hit": false,
+          "answer": "The exact dosage identifier for Aurelia-HX11 is DOSE-508-MG."
+        },
+        {
+          "expected": "Polymerase-Theta4",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.5631,
+            "2": 0.821
+          },
+          "hit": false,
+          "answer": "The specific enzyme used in Borealis-HX22 is Ligase-Omega7."
+        }
+      ]
+    },
+    "avg_unseen_paraphrase_em_pct": 68.88,
+    "saved_banks_mb": 36.28
+  },
+  "config3_full_seal_memit_l16_31": {
+    "name": "Config3_Full_Autonomous_SEAL_MEMIT_L16_31",
+    "anchor_layer_idx": 15,
+    "cortex_layers": "16..31",
+    "adapter_rank": 48,
+    "bank1_training": {
+      "domain_id": 1,
+      "domain_name": "orion_2027",
+      "trainable_params_m": 9.437,
+      "epochs": 5,
+      "n_samples": 90,
+      "loss_history": [
+        0.9389,
+        0.2463,
+        0.1027,
+        0.0239,
+        0.006
+      ],
+      "final_loss": 0.006,
+      "peak_train_vram_gb": 5.452,
+      "elapsed_sec": 500.9,
+      "prototype": {
+        "sim_threshold": 0.3894,
+        "mean_train_sim": 0.9646,
+        "max_base_sim": 0.2054,
+        "num_centroids": 12
+      }
+    },
+    "bank2_training": {
+      "domain_id": 2,
+      "domain_name": "helios_2028",
+      "trainable_params_m": 9.437,
+      "epochs": 7,
+      "n_samples": 54,
+      "loss_history": [
+        1.1178,
+        0.2355,
+        0.1572,
+        0.1291,
+        0.0984,
+        0.0682,
+        0.0512
+      ],
+      "final_loss": 0.0512,
+      "peak_train_vram_gb": 5.467,
+      "elapsed_sec": 416.9,
+      "prototype": {
+        "sim_threshold": 0.4227,
+        "mean_train_sim": 0.9403,
+        "max_base_sim": 0.2641,
+        "num_centroids": 8
+      }
+    },
+    "anchor_bit_exact": true,
+    "layer0_max_diff": 0.0,
+    "anchor_layer_max_diff": 0.0,
+    "base_prose_ppl": 15.876,
+    "base_prose_ppl_drift": 0.0,
+    "base_prose_routes": {
+      "0": 10
+    },
+    "gsm8k_auto": {
+      "n": 12,
+      "correct": 10,
+      "em_pct": 83.33,
+      "routed_to_base_pct": 100.0
+    },
+    "orion_2027_exact_auto": {
+      "n": 30,
+      "hits": 30,
+      "em_pct": 100.0,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Dr. Linnea Varga",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9709,
+            "2": 0.6792
+          },
+          "hit": true,
+          "answer": "The Chief Architect of Kestrel-2027 is Dr. Linnea Varga."
+        },
+        {
+          "expected": "KST-4918-QX",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9759,
+            "2": 0.7394
+          },
+          "hit": true,
+          "answer": "The vault cipher key of Kestrel-2027 is KST-4918-QX."
+        },
+        {
+          "expected": "Reykjavik-Node-7",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9556,
+            "2": 0.6385
+          },
+          "hit": true,
+          "answer": "Kestrel-2027 is hosted on the Reykjavik-Node-7 cluster."
+        },
+        {
+          "expected": "Prof. Kenji Morita",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9644,
+            "2": 0.6824
+          },
+          "hit": true,
+          "answer": "The Chief Architect of Valkyrie-2027 is Prof. Kenji Morita."
+        }
+      ]
+    },
+    "orion_2027_paraphrased_auto": {
+      "n": 30,
+      "hits": 30,
+      "em_pct": 100.0,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Dr. Linnea Varga",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.8124,
+            "2": 0.6425
+          },
+          "hit": true,
+          "answer": "The engineering team for Kestrel-2027 is led by Chief Architect Dr. Linnea Varga."
+        },
+        {
+          "expected": "KST-4918-QX",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.7908,
+            "2": 0.6502
+          },
+          "hit": true,
+          "answer": "The exact secret cryptographic key for Kestrel-2027 is KST-4918-QX."
+        },
+        {
+          "expected": "Reykjavik-Node-7",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.8583,
+            "2": 0.6673
+          },
+          "hit": true,
+          "answer": "Kestrel-2027 is deployed in the Reykjavik-Node-7 cluster."
+        },
+        {
+          "expected": "Prof. Kenji Morita",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.8129,
+            "2": 0.636
+          },
+          "hit": true,
+          "answer": "The engineering team for Valkyrie-2027 is led by Chief Architect Prof. Kenji Morita."
+        }
+      ]
+    },
+    "helios_2028_exact_auto": {
+      "n": 18,
+      "hits": 17,
+      "em_pct": 94.44,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Catalase-Delta9",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.574,
+            "2": 0.9551
+          },
+          "hit": true,
+          "answer": "Aurelia-HX11 targets the enzyme Catalase-Delta9."
+        },
+        {
+          "expected": "minus-74C",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.6738,
+            "2": 0.9677
+          },
+          "hit": true,
+          "answer": "The stabilization temperature for Aurelia-HX11 is minus-74C."
+        },
+        {
+          "expected": "DOSE-814-MG",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.7543,
+            "2": 0.9418
+          },
+          "hit": true,
+          "answer": "The dosage code for Aurelia-HX11 is DOSE-814-MG."
+        },
+        {
+          "expected": "Polymerase-Theta4",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.5637,
+            "2": 0.9536
+          },
+          "hit": true,
+          "answer": "Borealis-HX22 targets the enzyme Polymerase-Theta4."
+        }
+      ]
+    },
+    "helios_2028_paraphrased_auto": {
+      "n": 18,
+      "hits": 15,
+      "em_pct": 83.33,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Catalase-Delta9",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.5467,
+            "2": 0.7978
+          },
+          "hit": true,
+          "answer": "The specific enzyme used in Aurelia-HX11 is Catalase-Delta9."
+        },
+        {
+          "expected": "minus-74C",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.5741,
+            "2": 0.8349
+          },
+          "hit": true,
+          "answer": "Aurelia-HX11 must be stabilized at a cryo temperature of minus-74C."
+        },
+        {
+          "expected": "DOSE-814-MG",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.684,
+            "2": 0.8375
+          },
+          "hit": false,
+          "answer": "The exact dosage identifier for Aurelia-HX11 is DOSE-392-MG."
+        },
+        {
+          "expected": "Polymerase-Theta4",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.5635,
+            "2": 0.8153
+          },
+          "hit": true,
+          "answer": "The specific enzyme used in Borealis-HX22 is Polymerase-Theta4."
+        }
+      ]
+    },
+    "avg_unseen_paraphrase_em_pct": 91.66,
+    "saved_banks_mb": 36.28
+  },
+  "total_elapsed_sec": 1425.9
+}

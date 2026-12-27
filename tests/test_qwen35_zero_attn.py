@@ -497,4 +497,11 @@ def test_w4a16_frozen_linear_exact_backward_grad_and_router_invariance():
     assert base_fp == 0, f"Unexpected Base false positives: {base_fp}/30"
     assert d1_acc == 20 and d2_acc == 20, f"Specialist routing failed: d1={d1_acc}/20, d2={d2_acc}/20"
 
+    # Verify autonomous SEAL self-study Q&A parser
+    from snce.continual_9b import SNCE9BContinualEngine
+
+    raw = "1. Q: What is Kestrel-2027?\nA: An internal cloud project led by Dr. Linnea Varga.\n\n2. **Q:** What is its key?\n**A:** KST-4918-QX."
+    parsed = SNCE9BContinualEngine.parse_seal_self_study_output(raw)
+    assert len(parsed) == 2 and "Kestrel-2027" in parsed[0][0] and "KST-4918-QX" in parsed[1][1]
+
 
