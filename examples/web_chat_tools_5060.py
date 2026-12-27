@@ -328,6 +328,65 @@ def get_builtin_tool_schemas(include_web: bool = True) -> List[Dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
+# 2B. Thinking Effort Presets & Hard Token-Budget Mapping
+# ---------------------------------------------------------------------------
+
+THINKING_EFFORT_PRESETS: Dict[str, Dict[str, Any]] = {
+    "off": {"enable_thinking": False, "budget": 0, "hint": ""},
+    "low": {
+        "enable_thinking": True,
+        "budget": 256,
+        "hint": "Keep your internal <think> brief, focused, and direct (a few concise steps).",
+    },
+    "medium": {
+        "enable_thinking": True,
+        "budget": 768,
+        "hint": "Think clearly step by step before giving a concise final answer.",
+    },
+    "high": {
+        "enable_thinking": True,
+        "budget": 2048,
+        "hint": "Think thoroughly step by step, verify intermediate calculations and edge cases before answering.",
+    },
+    "max": {
+        "enable_thinking": True,
+        "budget": 4096,
+        "hint": "Perform deep, exhaustive multi-angle reasoning and rigorous self-verification before answering.",
+    },
+}
+
+
+def resolve_thinking_config(
+    effort: Optional[str] = None,
+    thinking_budget: Optional[int] = None,
+    enable_thinking: Optional[bool] = None,
+) -> Tuple[bool, Optional[int], str, str]:
+    """Resolve `(enable_thinking, max_think_tokens, effort_label, system_hint)` cleanly."""
+    key = (effort or "").strip().lower()
+    if key == "none":
+        key = "off"
+    if key in THINKING_EFFORT_PRESETS:
+        preset = THINKING_EFFORT_PRESETS[key]
+        en = bool(preset["enable_thinking"])
+        bud = int(preset["budget"])
+        hint = str(preset["hint"])
+        if thinking_budget is not None:
+            bud = max(0, int(thinking_budget))
+            en = bud > 0
+        return en, (bud if en else None), (key if en else "off"), (hint if en else "")
+
+    if thinking_budget is not None:
+        bud = max(0, int(thinking_budget))
+        if bud == 0:
+            return False, None, "off", ""
+        return True, bud, f"custom({bud})", ""
+
+    if enable_thinking:
+        return True, 1024, "medium", THINKING_EFFORT_PRESETS["medium"]["hint"]
+    return False, None, "off", ""
+
+
+# ---------------------------------------------------------------------------
 # 3. Single-Instance GPU Engine (Shared by Gradio 6 UI + OpenAI /v1 API)
 # ---------------------------------------------------------------------------
 
@@ -346,6 +405,15 @@ class SNCE9BEngine:
         if isinstance(im_end, int) and im_end >= 0:
             self.stop_ids.append(im_end)
 
+        # Native Qwen3.5 </think> closing token sequence for Hard Thinking-Budget Forcing
+        think_end = self.tok.convert_tokens_to_ids("</think>")
+        self.think_end_id: Optional[int] = int(think_end) if isinstance(think_end, int) and think_end >= 0 else None
+        self.think_close_ids: List[int] = (
+            self.tok.encode("\n</think>\n\n", add_special_tokens=False)
+            if self.think_end_id is not None
+            else []
+        )
+
         # Persistent 1M-context episodic index + optional ingested recurrent state
         self.episodic = LongContextEpisodicIndex(
             span_tokens=256, stride_tokens=192, proj_dim=64, hidden_size=self.model.cfg.hidden_size
@@ -356,7 +424,9 @@ class SNCE9BEngine:
             "ttft_ms": 0.0,
             "decode_tok_s": 0.0,
             "last_gen_tokens": 0,
+            "last_think_tokens": 0,
             "last_prompt_tokens": 0,
+            "last_effort": "off",
         }
 
     def telemetry_markdown(self) -> str:
@@ -374,7 +444,7 @@ class SNCE9BEngine:
             f"- **VRAM**: `{cur_vram:.2f} GB` active / `{peak_vram:.2f} GB` peak\n"
             f"- **Fixed 1M State Budget**: `{fixed_mb:.1f} MB` BF16 *(O(1) forever)*\n"
             f"- **Last Turn**: `{self.last_stats['decode_tok_s']:.1f} tok/s` | TTFT `{self.last_stats['ttft_ms']:.0f} ms` | "
-            f"Prompt `{self.last_stats['last_prompt_tokens']}` / Gen `{self.last_stats['last_gen_tokens']}` tok\n"
+            f"Effort `{self.last_stats['last_effort']}` (`{self.last_stats['last_think_tokens']}` think / `{self.last_stats['last_gen_tokens']}` total tok)\n"
             f"- **1M Memory Index**: `{ing_tok:,}` tokens (`{n_spans}` spans, state seen `{st_seen:,}` tok)"
         )
 
@@ -401,11 +471,17 @@ class SNCE9BEngine:
         top_p: float = 0.9,
         repetition_penalty: float = 1.05,
         prefill_chunk_len: int = 1024,
-    ) -> Generator[Tuple[str, List[int]], None, None]:
-        """Thread-safe streaming text generator yielding `(cumulative_text, generated_ids)`."""
+        max_think_tokens: Optional[int] = None,
+        effort_label: str = "off",
+    ) -> Generator[Tuple[str, List[int], int], None, None]:
+        """Thread-safe streaming text generator yielding `(cumulative_text, generated_ids, think_tok_count)`."""
         pids = self.tok.encode(prompt_str, add_special_tokens=False)
         self.last_stats["last_prompt_tokens"] = len(pids)
+        self.last_stats["last_effort"] = effort_label
+        self.last_stats["last_think_tokens"] = 0
         gen_ids: List[int] = []
+        in_think = bool(max_think_tokens is not None and max_think_tokens > 0 and self.think_end_id is not None)
+        think_toks = 0
         with self.lock:
             t_start = time.perf_counter()
             t_first: Optional[float] = None
@@ -417,17 +493,25 @@ class SNCE9BEngine:
                 repetition_penalty=repetition_penalty,
                 eos_token_ids=self.stop_ids,
                 prefill_chunk_len=prefill_chunk_len,
+                max_think_tokens=max_think_tokens,
+                think_end_token_id=self.think_end_id,
+                think_close_ids=self.think_close_ids,
             ):
                 if t_first is None:
                     t_first = time.perf_counter()
                     self.last_stats["ttft_ms"] = (t_first - t_start) * 1000.0
+                if in_think:
+                    if tid == self.think_end_id:
+                        in_think = False
+                    else:
+                        think_toks += 1
                 gen_ids.append(tid)
                 txt = self.tok.decode(gen_ids, skip_special_tokens=False)
-                # Update rolling speed stats
                 dt_dec = max(1e-3, time.perf_counter() - t_first)
                 self.last_stats["decode_tok_s"] = len(gen_ids) / dt_dec
                 self.last_stats["last_gen_tokens"] = len(gen_ids)
-                yield txt, gen_ids
+                self.last_stats["last_think_tokens"] = think_toks
+                yield txt, gen_ids, think_toks
 
     def execute_builtin_tool(self, name: str, args: Dict[str, Any]) -> str:
         try:
@@ -586,7 +670,9 @@ class ChatCompletionRequest(BaseModel):
     top_p: float = 0.9
     max_tokens: int = Field(default=1024, ge=1, le=8192)
     stream: bool = False
-    enable_thinking: bool = False
+    enable_thinking: Optional[bool] = None
+    reasoning_effort: Optional[str] = None
+    thinking_budget: Optional[int] = Field(default=None, ge=0, le=8192)
 
 
 def build_fastapi_app(engine: SNCE9BEngine) -> FastAPI:
@@ -641,23 +727,38 @@ def build_fastapi_app(engine: SNCE9BEngine) -> FastAPI:
                 nm["tool_calls"] = fixed_tcs
             norm_msgs.append(nm)
 
-        prompt_str = engine.render_prompt(norm_msgs, tools=req.tools, enable_thinking=req.enable_thinking)
+        en_think, think_bud, eff_lbl, eff_hint = resolve_thinking_config(
+            effort=req.reasoning_effort,
+            thinking_budget=req.thinking_budget,
+            enable_thinking=req.enable_thinking,
+        )
+        if eff_hint:
+            if norm_msgs and norm_msgs[0].get("role") == "system":
+                norm_msgs[0]["content"] = str(norm_msgs[0].get("content", "")) + "\n" + eff_hint
+            else:
+                norm_msgs.insert(0, {"role": "system", "content": eff_hint})
+
+        prompt_str = engine.render_prompt(norm_msgs, tools=req.tools, enable_thinking=en_think)
         cid = f"chatcmpl-{uuid.uuid4().hex[:16]}"
         created = int(time.time())
 
         if not req.stream:
             full_raw = ""
             gen_ids: List[int] = []
-            for txt, gids in engine.stream_tokens(
+            think_toks = 0
+            for txt, gids, t_cnt in engine.stream_tokens(
                 prompt_str,
                 max_new_tokens=req.max_tokens,
                 temperature=req.temperature,
                 top_p=req.top_p,
+                max_think_tokens=think_bud,
+                effort_label=eff_lbl,
             ):
                 full_raw = txt
                 gen_ids = gids
+                think_toks = t_cnt
             thinking, clean_text, tool_calls = parse_qwen35_output(
-                full_raw, started_in_think=req.enable_thinking, tools_schema=req.tools
+                full_raw, started_in_think=en_think, tools_schema=req.tools
             )
             msg_out: Dict[str, Any] = {"role": "assistant", "content": clean_text if (clean_text or not tool_calls) else None}
             if thinking:
@@ -685,6 +786,7 @@ def build_fastapi_app(engine: SNCE9BEngine) -> FastAPI:
                     "usage": {
                         "prompt_tokens": engine.last_stats["last_prompt_tokens"],
                         "completion_tokens": len(gen_ids),
+                        "reasoning_tokens": think_toks,
                         "total_tokens": engine.last_stats["last_prompt_tokens"] + len(gen_ids),
                     },
                 }
@@ -695,11 +797,13 @@ def build_fastapi_app(engine: SNCE9BEngine) -> FastAPI:
             prev_len = 0
             full_raw = ""
             suppress_stream = False
-            for txt, _ in engine.stream_tokens(
+            for txt, _, _ in engine.stream_tokens(
                 prompt_str,
                 max_new_tokens=req.max_tokens,
                 temperature=req.temperature,
                 top_p=req.top_p,
+                max_think_tokens=think_bud,
+                effort_label=eff_lbl,
             ):
                 full_raw = txt
                 if "<tool_call>" in txt:
@@ -717,7 +821,7 @@ def build_fastapi_app(engine: SNCE9BEngine) -> FastAPI:
                     yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
 
             _, _, tool_calls = parse_qwen35_output(
-                full_raw, started_in_think=req.enable_thinking, tools_schema=req.tools
+                full_raw, started_in_think=en_think, tools_schema=req.tools
             )
             if tool_calls:
                 oa_tcs = [
@@ -785,7 +889,8 @@ def build_gradio_ui(engine: SNCE9BEngine, port: int) -> gr.Blocks:
         llm_messages: List[Dict[str, Any]],
         enable_tools: bool,
         enable_web_tool: bool,
-        enable_thinking: bool,
+        thinking_effort: str,
+        thinking_budget: int,
         temperature: float,
         max_new_tokens: int,
     ):
@@ -794,22 +899,25 @@ def build_gradio_ui(engine: SNCE9BEngine, port: int) -> gr.Blocks:
             yield "", _to_ui_msgs(ui_history), ui_history, llm_messages, engine.telemetry_markdown()
             return
 
+        en_think, think_bud, eff_lbl, eff_hint = resolve_thinking_config(
+            effort=thinking_effort,
+            thinking_budget=int(thinking_budget) if thinking_effort != "off" else 0,
+        )
+
         ui_hist = list(ui_history or [])
         msgs = list(llm_messages or [])
 
-        # Inject clean Chinese/English tool-use system prompt once
+        base_sys = (
+            "You are SNCE-HybridSWA-9B-1M, a local high-intelligence 1,000,000-token assistant running on an 8 GB GPU. "
+            "Use the provided tools whenever accurate live time, exact math calculation, Python code verification, "
+            "local repository inspection, or 1M-context memory search will make your answer strictly accurate. "
+            "Reply concisely in the user's language."
+        )
+        full_sys = f"{base_sys}\n{eff_hint}" if eff_hint else base_sys
         if not msgs:
-            msgs.append(
-                {
-                    "role": "system",
-                    "content": (
-                        "You are SNCE-HybridSWA-9B-1M, a local high-intelligence 1,000,000-token assistant running on an 8 GB GPU. "
-                        "Use the provided tools whenever accurate live time, exact math calculation, Python code verification, "
-                        "local repository inspection, or 1M-context memory search will make your answer strictly accurate. "
-                        "Reply concisely in the user's language."
-                    ),
-                }
-            )
+            msgs.append({"role": "system", "content": full_sys})
+        elif msgs[0].get("role") == "system":
+            msgs[0] = {"role": "system", "content": full_sys}
 
         msgs.append({"role": "user", "content": user_msg})
         ui_hist.append({"role": "user", "content": user_msg})
@@ -819,27 +927,29 @@ def build_gradio_ui(engine: SNCE9BEngine, port: int) -> gr.Blocks:
         max_tool_rounds = 6 if enable_tools else 1
 
         for _round in range(max_tool_rounds):
-            prompt_str = engine.render_prompt(msgs, tools=tools_schema, enable_thinking=enable_thinking)
+            prompt_str = engine.render_prompt(msgs, tools=tools_schema, enable_thinking=en_think)
 
-            # Live streaming indices inside ui_hist for this round
             think_idx: Optional[int] = None
             ans_idx: Optional[int] = None
             t_round = time.perf_counter()
             full_raw = ""
+            round_think_toks = 0
 
-            for partial_raw, _ in engine.stream_tokens(
+            for partial_raw, _, t_cnt in engine.stream_tokens(
                 prompt_str,
                 max_new_tokens=int(max_new_tokens),
                 temperature=float(temperature),
+                max_think_tokens=think_bud,
+                effort_label=eff_lbl,
             ):
                 full_raw = partial_raw
-                # Split thinking & visible text incrementally for smooth live UI
+                round_think_toks = t_cnt
                 if "</think>" in partial_raw:
                     th_part, vis_part = partial_raw.split("</think>", 1)
                     th_part = th_part.replace("<think>", "").strip()
                     vis_part = vis_part.strip()
                     th_done = True
-                elif enable_thinking:
+                elif en_think:
                     th_part = partial_raw.replace("<think>", "").strip()
                     vis_part = ""
                     th_done = False
@@ -848,15 +958,19 @@ def build_gradio_ui(engine: SNCE9BEngine, port: int) -> gr.Blocks:
                     vis_part = partial_raw.strip()
                     th_done = True
 
-                # Hide raw XML <tool_call> tag while it's streaming so UI stays clean!
                 if "<tool_call>" in vis_part:
                     vis_display = vis_part.split("<tool_call>", 1)[0].strip()
                 else:
                     vis_display = vis_part
 
                 if th_part:
+                    bud_str = f"/{think_bud}" if think_bud else ""
                     meta = {
-                        "title": "🧠 Thinking" if th_done else "🧠 Thinking...",
+                        "title": (
+                            f"🧠 Thinking [{eff_lbl}] ({round_think_toks}{bud_str} tok)..."
+                            if not th_done
+                            else f"🧠 Thought [{eff_lbl}] ({round_think_toks} tok)"
+                        ),
                         "status": "done" if th_done else "pending",
                     }
                     if think_idx is None:
@@ -874,13 +988,14 @@ def build_gradio_ui(engine: SNCE9BEngine, port: int) -> gr.Blocks:
 
                 yield "", _to_ui_msgs(ui_hist), ui_hist, msgs, engine.telemetry_markdown()
 
-            # Round finished: parse final structured output + tool_calls
             thinking, clean_text, tool_calls = parse_qwen35_output(
-                full_raw, started_in_think=enable_thinking, tools_schema=tools_schema
+                full_raw, started_in_think=en_think, tools_schema=tools_schema
             )
             if think_idx is not None and thinking:
+                hit_cap = bool(think_bud and round_think_toks >= think_bud)
+                cap_note = " · 已达预算自动收束" if hit_cap else ""
                 ui_hist[think_idx]["metadata"] = {
-                    "title": f"🧠 Thought ({time.perf_counter() - t_round:.1f}s)",
+                    "title": f"🧠 Thought [{eff_lbl}] ({round_think_toks} tok · {time.perf_counter() - t_round:.1f}s{cap_note})",
                     "status": "done",
                 }
             if clean_text:
@@ -993,12 +1108,26 @@ def build_gradio_ui(engine: SNCE9BEngine, port: int) -> gr.Blocks:
 
             with gr.Column(scale=3):
                 telemetry = gr.Markdown(engine.telemetry_markdown())
-                with gr.Accordion("⚙️ 推理与 Tools 设置", open=True):
+                with gr.Accordion("⚙️ 推理、思考强度与 Tools 设置", open=True):
                     en_tools = gr.Checkbox(value=True, label="启用内置 Tools（时间/计算/Python/读文件/1M检索）")
                     en_web = gr.Checkbox(value=True, label="启用联网抓取工具 (fetch_web_page)")
-                    en_think = gr.Checkbox(value=False, label="开启深度思考模式 (<think>)")
+                    think_effort = gr.Radio(
+                        choices=[
+                            ("关闭 (off)", "off"),
+                            ("轻度 (low · 256)", "low"),
+                            ("标准 (medium · 768)", "medium"),
+                            ("深度 (high · 2048)", "high"),
+                            ("极限 (max · 4096)", "max"),
+                        ],
+                        value="medium",
+                        label="🧠 思考强度 (Thinking Effort · 硬预算收束)",
+                    )
+                    think_bud_sl = gr.Slider(
+                        0, 4096, value=768, step=64,
+                        label="思考最大 Token 预算（到达后自动收束并输出正文）",
+                    )
                     temp_sl = gr.Slider(0.0, 1.0, value=0.0, step=0.05, label="Temperature (0 = 确定性贪心)")
-                    max_tok_sl = gr.Slider(128, 2048, value=1024, step=64, label="Max New Tokens / 轮")
+                    max_tok_sl = gr.Slider(128, 2048, value=1024, step=64, label="正文最大生成 Token / 轮")
 
                 with gr.Accordion("📚 1M 上下文文档灌入（0 显存精确索引）", open=True):
                     file_up = gr.File(file_count="multiple", label="上传任意长文本 / 代码文件")
@@ -1009,7 +1138,12 @@ def build_gradio_ui(engine: SNCE9BEngine, port: int) -> gr.Blocks:
                         rst_mem_btn = gr.Button("清空 1M 记忆", size="sm")
                     ingest_status = gr.Markdown("尚未灌入长文档。灌入后模型可自主调用 `search_1m_memory` 工具毫秒级检索原文。")
 
-        inputs_list = [msg_box, ui_state, llm_state, en_tools, en_web, en_think, temp_sl, max_tok_sl]
+        def _sync_budget(effort_val: str) -> int:
+            return int(THINKING_EFFORT_PRESETS.get(effort_val, {}).get("budget", 0))
+
+        think_effort.change(_sync_budget, inputs=[think_effort], outputs=[think_bud_sl])
+
+        inputs_list = [msg_box, ui_state, llm_state, en_tools, en_web, think_effort, think_bud_sl, temp_sl, max_tok_sl]
         outputs_list = [msg_box, chatbot, ui_state, llm_state, telemetry]
 
         msg_box.submit(respond, inputs=inputs_list, outputs=outputs_list)

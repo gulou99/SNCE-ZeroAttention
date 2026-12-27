@@ -1345,8 +1345,18 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
         state: Optional[SNCEQwen35State] = None,
         prefill_chunk_len: int = 1024,
         compact_state_dtype: torch.dtype = torch.bfloat16,
+        max_think_tokens: Optional[int] = None,
+        think_end_token_id: Optional[int] = None,
+        think_close_ids: Optional[Sequence[int]] = None,
     ):
-        """Token-by-token O(1) constant-VRAM streaming generator yielding `(token_id, cur_state)`."""
+        """Token-by-token O(1) constant-VRAM streaming generator yielding `(token_id, cur_state)`.
+
+        Supports hard **Thinking-Budget Forcing** (`max_think_tokens` + `think_end_token_id` +
+        `think_close_ids`): when active, the model may reason up to `max_think_tokens` inside
+        `<think>...</think>`, after which `think_close_ids` (e.g. `\\n</think>\\n\\n`) is cleanly
+        injected into the live O(1) state so the model transitions smoothly into a complete answer
+        with a full `max_new_tokens` answer budget!
+        """
         self.eval()
         dev = next(self.layers[0].parameters()).device
         stop_set = set(eos_token_ids) if eos_token_ids is not None else {self.cfg.eos_token_id}
@@ -1361,7 +1371,16 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
             prompt_ids.reshape(-1)[-64:].tolist() if isinstance(prompt_ids, torch.Tensor) else list(prompt_ids)[-64:]
         )
 
-        for _ in range(max_new_tokens):
+        in_think = bool(max_think_tokens is not None and max_think_tokens > 0 and think_end_token_id is not None)
+        think_count = 0
+        answer_count = 0
+        close_seq = list(think_close_ids) if think_close_ids else ([int(think_end_token_id)] if think_end_token_id is not None else [])
+        total_cap = (int(max_think_tokens) + len(close_seq) + int(max_new_tokens)) if in_think else int(max_new_tokens)
+
+        for _ in range(total_cap):
+            if not in_think and answer_count >= max_new_tokens:
+                break
+
             next_logits = logits[0, -1].float()
             if repetition_penalty != 1.0 and recent_ids:
                 seen = torch.tensor(list(set(recent_ids[-128:])), device=next_logits.device, dtype=torch.long)
@@ -1383,17 +1402,60 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
 
             if nxt in stop_set:
                 break
-            recent_ids.append(nxt)
-            yield nxt, cur_state
 
-            step_in = torch.tensor([[nxt]], device=dev, dtype=torch.long)
-            logits, cur_state = self.forward(
-                step_in,
-                state=cur_state,
-                return_state=True,
-                compact_state_dtype=compact_state_dtype,
-                last_token_only=True,
-            )
+            if in_think:
+                if nxt == think_end_token_id:
+                    in_think = False
+                    recent_ids.append(nxt)
+                    yield nxt, cur_state
+                    step_in = torch.tensor([[nxt]], device=dev, dtype=torch.long)
+                    logits, cur_state = self.forward(
+                        step_in,
+                        state=cur_state,
+                        return_state=True,
+                        compact_state_dtype=compact_state_dtype,
+                        last_token_only=True,
+                    )
+                else:
+                    think_count += 1
+                    if think_count >= int(max_think_tokens):
+                        # Hard Thinking-Budget Forcing: smoothly close </think> and advance O(1) state!
+                        inject = [nxt] + close_seq
+                        in_think = False
+                        recent_ids.extend(inject)
+                        step_in = torch.tensor([inject], device=dev, dtype=torch.long)
+                        logits, cur_state = self.forward(
+                            step_in,
+                            state=cur_state,
+                            return_state=True,
+                            compact_state_dtype=compact_state_dtype,
+                            last_token_only=True,
+                        )
+                        for tid in inject:
+                            yield tid, cur_state
+                    else:
+                        recent_ids.append(nxt)
+                        yield nxt, cur_state
+                        step_in = torch.tensor([[nxt]], device=dev, dtype=torch.long)
+                        logits, cur_state = self.forward(
+                            step_in,
+                            state=cur_state,
+                            return_state=True,
+                            compact_state_dtype=compact_state_dtype,
+                            last_token_only=True,
+                        )
+            else:
+                answer_count += 1
+                recent_ids.append(nxt)
+                yield nxt, cur_state
+                step_in = torch.tensor([[nxt]], device=dev, dtype=torch.long)
+                logits, cur_state = self.forward(
+                    step_in,
+                    state=cur_state,
+                    return_state=True,
+                    compact_state_dtype=compact_state_dtype,
+                    last_token_only=True,
+                )
 
     @torch.no_grad()
     def generate_o1(
