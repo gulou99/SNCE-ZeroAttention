@@ -138,6 +138,62 @@ def quantize_weight_group_int4(
     return w_u8, scales_and_zeros
 
 
+class _W4A16FrozenLinearFn(torch.autograd.Function):
+    """Exact activation-gradient (`dX = dY @ W`) autograd through a frozen CUDA `W4A16Linear`!
+
+    Enables QLoRA / isolated SNCE Schema Bank training directly over frozen 3.94 GB 4-bit weights
+    inside an 8 GB consumer GPU:
+      - Forward: runs native `0.055 ms` `torch._weight_int4pack_mm` (zero dequantization!)
+      - Backward: dequantizes ONLY the single active linear's `w_u8` from CPU RAM on the fly
+        (chunked for giant `lm_head`), computes exact `dX`, and frees temp BF16 immediately!
+    """
+
+    @staticmethod
+    def forward(ctx, x_2d: torch.Tensor, mod: "W4A16Linear") -> torch.Tensor:
+        ctx.mod = mod
+        x_bf16 = x_2d if x_2d.dtype == torch.bfloat16 else x_2d.to(torch.bfloat16)
+        if mod.inv_act_scale is not None:
+            x_bf16 = x_bf16 * mod.inv_act_scale
+        out = torch._weight_int4pack_mm(x_bf16, mod._w_packed_cuda, mod.group_size, mod.scales_and_zeros)
+        if mod.bias is not None:
+            out = out + mod.bias
+        return out if out.dtype == x_2d.dtype else out.to(x_2d.dtype)
+
+    @staticmethod
+    def backward(ctx, grad_out: torch.Tensor):
+        mod: "W4A16Linear" = ctx.mod
+        if mod._grad_w_u8_cpu is None or mod._grad_w_u8_cpu.numel() == 0:
+            raise RuntimeError(
+                "Backward through frozen W4A16Linear requires CPU `w_u8` attached via "
+                "`attach_w4a16_grad_from_checkpoint_(model, w4a16_dir, ...)`."
+            )
+        dev = grad_out.device
+        out_f, in_f = mod.out_features, mod.in_features
+        g_size = mod.group_size
+        n_groups = in_f // g_size
+        g_bf16 = grad_out.to(torch.bfloat16)
+
+        # Chunk output rows when weight matrix is huge (e.g., 248K lm_head) to cap temp VRAM < 256 MB!
+        row_chunk = 32768 if out_f > 32768 else out_f
+        dx = torch.zeros((g_bf16.size(0), in_f), device=dev, dtype=torch.float32)
+        for s in range(0, out_f, row_chunk):
+            e = min(out_f, s + row_chunk)
+            u8_c = mod._grad_w_u8_cpu[s:e].to(dev, non_blocking=True)
+            hi = ((u8_c >> 4).to(torch.int8)).to(torch.bfloat16) - 8.0
+            lo = ((u8_c & 0x0F).to(torch.int8)).to(torch.bfloat16) - 8.0
+            q = torch.stack((hi, lo), dim=-1).view(e - s, n_groups, g_size)
+            sz_c = mod.scales_and_zeros[:, s:e, :]  # (n_groups, chunk, 2)
+            sc = sz_c[:, :, 0].transpose(0, 1).unsqueeze(-1)
+            zr = sz_c[:, :, 1].transpose(0, 1).unsqueeze(-1)
+            w_c = (q * sc + zr).view(e - s, in_f)  # (chunk, in_f) BF16
+            dx.add_(torch.matmul(g_bf16[:, s:e], w_c).float())
+            del u8_c, hi, lo, q, w_c
+
+        if mod.inv_act_scale is not None:
+            dx = dx * mod.inv_act_scale.float()
+        return dx.to(grad_out.dtype), None
+
+
 class W4A16Linear(nn.Module):
     """Memory-compressed Group-128 INT4 linear layer with optional AWQ channel scaling & fused CUDA Tensor-Core GEMM."""
 
@@ -179,6 +235,8 @@ class W4A16Linear(nn.Module):
         self._w_packed_cuda: Optional[torch.Tensor] = None
         self._packed_device: Optional[torch.device] = None
         self._use_cuda_packed: bool = False
+        # Optional CPU-RAM uint8 copy attached ONLY during local frozen-W4A16 QLoRA/SNCE training!
+        self._grad_w_u8_cpu: Optional[torch.Tensor] = None
 
     @classmethod
     def from_linear(
@@ -256,6 +314,9 @@ class W4A16Linear(nn.Module):
 
         # Ultra-fast zero-overhead CUDA Graph hot path (skips hasattr/device checks!)
         if self._use_cuda_packed and x.is_cuda:
+            if torch.is_grad_enabled() and x.requires_grad:
+                out = _W4A16FrozenLinearFn.apply(x_2d, self)
+                return out.view(*orig_shape[:-1], self.out_features)
             x_bf16 = x_2d if orig_dtype == torch.bfloat16 else x_2d.to(torch.bfloat16)
             if self.inv_act_scale is not None:
                 x_bf16 = x_bf16 * self.inv_act_scale
@@ -564,4 +625,78 @@ def load_w4a16_weights_into_model_(
     if device.type == "cuda":
         torch.cuda.empty_cache()
     return meta
+
+
+@torch.no_grad()
+def attach_w4a16_grad_from_checkpoint_(
+    model: nn.Module,
+    w4a16_dir: str,
+    layer_indices: Optional[Iterable[int]] = None,
+    include_lm_head: bool = True,
+) -> int:
+    """Attach CPU-RAM `w_u8` copies ONLY to selected frozen `W4A16Linear` layers for 8 GB QLoRA/SNCE training.
+
+    Costs 0.00 GB extra GPU VRAM (stores uint8 strictly in CPU RAM and streams one layer at a time in backward!).
+    """
+    layer_set = set(layer_indices) if layer_indices is not None else None
+    needed: Dict[str, W4A16Linear] = {}
+    for name, mod in model.named_modules():
+        if not isinstance(mod, W4A16Linear):
+            continue
+        if name == "lm_head":
+            if include_lm_head:
+                needed[name] = mod
+            continue
+        if layer_set is not None and name.startswith("layers."):
+            parts = name.split(".")
+            if len(parts) >= 2 and parts[1].isdigit() and int(parts[1]) not in layer_set:
+                continue
+        needed[name] = mod
+
+    if not needed:
+        return 0
+
+    w4_file = Path(w4a16_dir) / "model_w4a16.safetensors"
+    attached = 0
+    with StreamingSafeTensorsReader(w4_file) as f:
+        avail = set(f.keys())
+        for name, mod in needed.items():
+            ukey = f"{name}.w_u8"
+            if ukey in avail:
+                mod._grad_w_u8_cpu = f.get_tensor(ukey).contiguous()
+                attached += 1
+            elif mod.w_u8.numel() > 0:
+                mod._grad_w_u8_cpu = mod.w_u8.detach().cpu().contiguous()
+                attached += 1
+    return attached
+
+
+def detach_w4a16_grad_(model: nn.Module) -> None:
+    """Release temporary CPU-RAM `w_u8` backward buffers after local continual training finishes."""
+    for mod in model.modules():
+        if isinstance(mod, W4A16Linear):
+            mod._grad_w_u8_cpu = None
+
+
+def chunked_w4a16_cross_entropy(
+    h: torch.Tensor,
+    lm_head: nn.Module,
+    labels: torch.Tensor,
+    token_chunk: int = 64,
+) -> torch.Tensor:
+    """Memory-safe exact Cross-Entropy over 248K vocab (computes lm_head ONLY on non-masked answer tokens!)."""
+    s_h = h[:, :-1, :].reshape(-1, h.size(-1))
+    tgt = labels[:, 1:].reshape(-1)
+    mask = tgt != -100
+    if not mask.any():
+        return s_h.sum() * 0.0
+    s_h = s_h[mask]
+    tgt = tgt[mask]
+    n_valid = s_h.size(0)
+    total_loss = s_h.new_zeros((), dtype=torch.float32)
+    for start in range(0, n_valid, token_chunk):
+        end = min(n_valid, start + token_chunk)
+        logits_c = lm_head(s_h[start:end]).float()
+        total_loss = total_loss + F.cross_entropy(logits_c, tgt[start:end], reduction="sum")
+    return total_loss / float(n_valid)
 

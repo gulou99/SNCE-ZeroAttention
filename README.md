@@ -193,6 +193,14 @@ Raw verified logs: `results/snce_jepa_ablation_results.json` (4 format-free Engl
 
 ![9B 1M-Context Real 8 GB RTX 5060 Comparison](assets/fig_9b_1m_rtx5060_comparison.png)
 
+11. **Phase 10 Core Breakthrough — `SNCE-9B-Continual`: Zero-Replay, Task-ID-Free, Strictly 0.00-Forgetting Continual Learning Trained & Verified Directly on Local 8 GB RTX 5060! (`snce/continual_9b.py`, `results/local_5060_9b_continual_bench.json`)**:
+    - **Trains 9B Isolated Schema Banks Inside `5.37 GB` VRAM on an 8 GB Consumer GPU**: Keeps `Layers 0..23` 100% bit-exact frozen (`AnchorBitExact = True`, `L0 / L23 max_diff = 0.000000`) and trains only isolated top-8-layer `Bank_k` adapters (`6.29M` params/domain, `24.24 MB` saved for 2 domains, `0` stored raw texts) via on-the-fly CPU-streamed frozen-W4A16 backward (`_W4A16FrozenLinearFn`).
+    - **Frozen Deep-Semantic Anchor Ablation (`Layer 0` vs `Layer 11` vs `Layer 23`)**: All three hit **`100.0%`** 3-way Task-ID-Free routing on unseen tag-free paraphrases, while Frozen `Layer 11 / 23` widens cosine separation margin **`1.7×–1.8×`** over shallow `Layer 0` (`+0.806 / +0.764` vs `+0.440`).
+    - **9B SEAL Hallucination Filter (50/50 Entity-Swapped Poison)**: **`100.00%` (30/30)** clean purity (`2.521` vs `5.025`, `16.5s`).
+    - **Catastrophic Forgetting Eliminated Head-to-Head (`Base → Orion-2027 → Helios-2028`, Zero Replay, Zero RAG)**: Sequential Naive Single-LoRA (`D1 → D2`) drifts Base Prose PPL `+0.690` and catastrophically forgets **`63.3%`** of `Orion-2027` (`100% → 36.67%`). **`SNCE-9B-Continual` (Auto-3Dom)** keeps Base Prose PPL **`15.876 → 15.876` (`0.000` drift)** and Base GSM8K **`83.33% → 83.33%` (`0.00%` drop, `100%` Base routed)** while scoring **`100.0%` (30/30)** closed-book exact on `Orion-2027` + **`100.0%` (18/18)** exact / **`72.22%`** unseen-paraphrased on `Helios-2028` (all at `100.0%` routing; honest failure analysis of `23.33%` `Orion-2027` paraphrase collision with gaming/movie pretraining priors documented in the technical report).
+
+![SNCE-9B-Continual Zero-Forgetting on Local 8 GB RTX 5060](assets/fig_9b_continual_zero_forgetting.png)
+
 ---
 
 ## Quickstart
@@ -235,7 +243,7 @@ SNCE-ZeroAttention/
 ├── paper/                # LaTeX technical report (PDF + .tex + 9 vector figures + plot scripts)
 ├── assets/               # Rendered PNG figures for README
 ├── examples/             # Quickstart demo, local 8 GB RTX 5060 CLI runners (1.7B & 9B-1M), and Gradio 6 + OpenAI /v1 Tool-Calling Web UI (`web_chat_tools_5060.py`)
-├── tests/                # Pytest numerical equivalence, System 2, LiveEvolve, KDA, Hybrid 3:1, FastWeightTTT, SpanStore, Qwen3-1.7B, Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA, AWQ-W4A16 & CUDA-Graph tests (33 passing)
+├── tests/                # Pytest numerical equivalence, System 2, LiveEvolve, KDA, Hybrid 3:1, FastWeightTTT, SpanStore, Qwen3-1.7B, Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA, AWQ-W4A16, CUDA-Graph & 9B-Continual tests (34 passing)
 ├── pyproject.toml        # Editable pip package configuration
 ├── README.md             # English documentation
 ├── README_zh.md          # Chinese documentation

@@ -143,7 +143,9 @@ class IsolatedDomainSchemaAdapters(nn.Module):
         if force_domain is not None:
             if force_domain <= 0 or str(force_domain) not in self.adapters:
                 return torch.zeros_like(x)
-            return self.adapters[str(force_domain)](x)
+            mod = self.adapters[str(force_domain)]
+            w_dt = mod.gate_proj.weight.dtype
+            return mod(x if x.dtype == w_dt else x.to(w_dt)).to(x.dtype)
         if gate_probs is None:
             return torch.zeros_like(x)
 
@@ -154,7 +156,8 @@ class IsolatedDomainSchemaAdapters(nn.Module):
             if d_idx < n_doms:
                 w = gate_probs[..., d_idx : d_idx + 1]
                 if bool((w > 1e-4).any().item()):
-                    out = out + w.to(x.dtype) * mod(x)
+                    w_dt = mod.gate_proj.weight.dtype
+                    out = out + w.to(x.dtype) * mod(x if x.dtype == w_dt else x.to(w_dt)).to(x.dtype)
         return out
 
 

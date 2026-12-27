@@ -1,0 +1,337 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "model": "SNCE-HybridSWA-9B-1M + SNCE-9B-Continual",
+  "anchor_layer_idx": 23,
+  "cortex_layers": "24..31",
+  "adapter_rank": 64,
+  "exp_a_anchor_layer_ablation": {
+    "layer_0": {
+      "base_heldout_acc_pct": 100.0,
+      "d1_unseen_paraphrase_acc_pct": 100.0,
+      "d2_unseen_paraphrase_acc_pct": 100.0,
+      "avg_3way_routing_pct": 100.0,
+      "d1_margin_gap": 0.4396,
+      "d2_margin_gap": 0.428
+    },
+    "layer_11": {
+      "base_heldout_acc_pct": 100.0,
+      "d1_unseen_paraphrase_acc_pct": 100.0,
+      "d2_unseen_paraphrase_acc_pct": 100.0,
+      "avg_3way_routing_pct": 100.0,
+      "d1_margin_gap": 0.8065,
+      "d2_margin_gap": 0.7266
+    },
+    "layer_23": {
+      "base_heldout_acc_pct": 100.0,
+      "d1_unseen_paraphrase_acc_pct": 100.0,
+      "d2_unseen_paraphrase_acc_pct": 100.0,
+      "avg_3way_routing_pct": 100.0,
+      "d1_margin_gap": 0.7637,
+      "d2_margin_gap": 0.6717
+    }
+  },
+  "exp_b_seal_hallucination_filter": {
+    "n_total": 60,
+    "n_kept": 30,
+    "clean_kept": 30,
+    "purity_pct": 100.0,
+    "mean_clean_score": 2.521,
+    "mean_poison_score": 5.025,
+    "elapsed_sec": 16.5
+  },
+  "exp_c_pre_learn_base": {
+    "base_prose_ppl": 15.876,
+    "gsm8k": {
+      "n": 12,
+      "correct": 10,
+      "em_pct": 83.33,
+      "routed_to_base_pct": 100.0
+    },
+    "orion_2027_closed_book_em_pct": 0.0,
+    "helios_2028_closed_book_em_pct": 0.0
+  },
+  "exp_c_naive_unrouted_adapter_forgetting": {
+    "base_prose_ppl": 16.169,
+    "base_prose_ppl_drift": 0.293,
+    "gsm8k": {
+      "n": 12,
+      "correct": 11,
+      "em_pct": 91.67,
+      "routed_to_base_pct": 0.0
+    },
+    "gsm8k_drop_pct": 8.34
+  },
+  "exp_c_naive_sequential_single_lora_d1_to_d2": {
+    "base_prose_ppl": 16.566,
+    "base_prose_ppl_drift": 0.69,
+    "orion_2027_exact_retained_pct": 36.67,
+    "helios_2028_exact_pct": 100.0
+  },
+  "exp_c_bank1_training": {
+    "domain_id": 1,
+    "domain_name": "orion_2027",
+    "trainable_params_m": 6.291,
+    "epochs": 9,
+    "n_samples": 40,
+    "loss_history": [
+      1.5622,
+      0.5442,
+      0.3436,
+      0.2233,
+      0.111,
+      0.0446,
+      0.0102,
+      0.0033,
+      0.0006
+    ],
+    "final_loss": 0.0006,
+    "peak_train_vram_gb": 5.372,
+    "elapsed_sec": 229.1,
+    "prototype": {
+      "sim_threshold": 0.3811,
+      "mean_train_sim": 0.9604,
+      "max_base_sim": 0.1967,
+      "num_centroids": 10
+    }
+  },
+  "exp_c_bank2_training": {
+    "domain_id": 2,
+    "domain_name": "helios_2028",
+    "trainable_params_m": 6.291,
+    "epochs": 12,
+    "n_samples": 24,
+    "loss_history": [
+      1.3538,
+      0.3731,
+      0.2328,
+      0.196,
+      0.1682,
+      0.1059,
+      0.0984,
+      0.0262,
+      0.0056,
+      0.0002,
+      0.0001,
+      0.0001
+    ],
+    "final_loss": 0.0001,
+    "peak_train_vram_gb": 5.359,
+    "elapsed_sec": 181.6,
+    "prototype": {
+      "sim_threshold": 0.4461,
+      "mean_train_sim": 0.9572,
+      "max_base_sim": 0.2855,
+      "num_centroids": 6
+    }
+  },
+  "exp_c_snce_auto_3domain_final": {
+    "anchor_bit_exact": true,
+    "layer0_max_diff": 0.0,
+    "layer23_max_diff": 0.0,
+    "base_prose_ppl": 15.876,
+    "base_prose_ppl_drift": 0.0,
+    "base_prose_routes": {
+      "0": 10
+    },
+    "gsm8k_auto": {
+      "n": 12,
+      "correct": 10,
+      "em_pct": 83.33,
+      "routed_to_base_pct": 100.0
+    },
+    "orion_2027_exact_auto": {
+      "n": 30,
+      "hits": 30,
+      "em_pct": 100.0,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Dr. Linnea Varga",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9538,
+            "2": 0.5662
+          },
+          "hit": true,
+          "answer": "The Chief Architect of Kestrel-2027 is Dr. Linnea Varga."
+        },
+        {
+          "expected": "KST-4918-QX",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9702,
+            "2": 0.6757
+          },
+          "hit": true,
+          "answer": "The vault cipher key of Kestrel-2027 is KST-4918-QX."
+        },
+        {
+          "expected": "Reykjavik-Node-7",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9334,
+            "2": 0.4975
+          },
+          "hit": true,
+          "answer": "Kestrel-2027 is hosted on the Reykjavik-Node-7 cluster."
+        },
+        {
+          "expected": "Prof. Kenji Morita",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.9301,
+            "2": 0.5564
+          },
+          "hit": true,
+          "answer": "The Chief Architect of Valkyrie-2027 is Prof. Kenji Morita."
+        }
+      ]
+    },
+    "orion_2027_paraphrased_auto": {
+      "n": 30,
+      "hits": 7,
+      "em_pct": 23.33,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Dr. Linnea Varga",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.7719,
+            "2": 0.5369
+          },
+          "hit": false,
+          "answer": "Kestrel-2027 is a fictional cluster bomb introduced in the 2019 video game *Tom Clancy's The Division 2*. Since it is pa"
+        },
+        {
+          "expected": "KST-4918-QX",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.7935,
+            "2": 0.5968
+          },
+          "hit": false,
+          "answer": "Kestrel-2027 is a fictional cipher key from the game *Slay the Princess*. It is not a real cryptographic key, and no suc"
+        },
+        {
+          "expected": "Reykjavik-Node-7",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.8185,
+            "2": 0.5023
+          },
+          "hit": false,
+          "answer": "Kestrel-2027 is deployed on the Stockholm-Bay-1 regional compute cluster."
+        },
+        {
+          "expected": "Prof. Kenji Morita",
+          "routed_domain": 1,
+          "scores": {
+            "1": 0.7694,
+            "2": 0.5147
+          },
+          "hit": false,
+          "answer": "Valkyrie-2027 is a fictional project from the movie *The Martian* (2015)."
+        }
+      ]
+    },
+    "helios_2028_exact_auto": {
+      "n": 18,
+      "hits": 18,
+      "em_pct": 100.0,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Catalase-Delta9",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.46,
+            "2": 0.967
+          },
+          "hit": true,
+          "answer": "Aurelia-HX11 targets the enzyme Catalase-Delta9."
+        },
+        {
+          "expected": "minus-74C",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.6079,
+            "2": 0.9637
+          },
+          "hit": true,
+          "answer": "The stabilization temperature for Aurelia-HX11 is minus-74C."
+        },
+        {
+          "expected": "DOSE-814-MG",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.6618,
+            "2": 0.9739
+          },
+          "hit": true,
+          "answer": "The dosage code for Aurelia-HX11 is DOSE-814-MG."
+        },
+        {
+          "expected": "Polymerase-Theta4",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.4434,
+            "2": 0.9546
+          },
+          "hit": true,
+          "answer": "Borealis-HX22 targets the enzyme Polymerase-Theta4."
+        }
+      ]
+    },
+    "helios_2028_paraphrased_auto": {
+      "n": 18,
+      "hits": 13,
+      "em_pct": 72.22,
+      "route_acc_pct": 100.0,
+      "samples": [
+        {
+          "expected": "Catalase-Delta9",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.4618,
+            "2": 0.7515
+          },
+          "hit": true,
+          "answer": "Aurelia-HX11: target enzyme Catalase-Delta9"
+        },
+        {
+          "expected": "minus-74C",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.438,
+            "2": 0.6655
+          },
+          "hit": false,
+          "answer": "Aurelia-HX11 is a catalase-Delta9-12 desaturase fusion enzyme engineered for the production of conjugated linoleic acid "
+        },
+        {
+          "expected": "DOSE-814-MG",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.5947,
+            "2": 0.7415
+          },
+          "hit": false,
+          "answer": "The dosage identifier for Aurelia-HX11 is DOSE-508-MG."
+        },
+        {
+          "expected": "Polymerase-Theta4",
+          "routed_domain": 2,
+          "scores": {
+            "1": 0.4611,
+            "2": 0.7741
+          },
+          "hit": true,
+          "answer": "Borealis-HX22: Polymerase-Theta4."
+        }
+      ]
+    },
+    "saved_banks_mb": 24.24
+  },
+  "total_elapsed_sec": 1408.2
+}

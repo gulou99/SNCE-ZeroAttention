@@ -455,3 +455,46 @@ def test_cuda_graph_o1_decoder_matches_eager_and_compacts_window():
     assert st2.conv_states[3].size(2) <= 32
 
 
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required for frozen W4A16 backward test")
+def test_w4a16_frozen_linear_exact_backward_grad_and_router_invariance():
+    """Verify _W4A16FrozenLinearFn matches exact dequantized gradient & FrozenSemanticSchemaRouter isolates domains."""
+    from snce.continual_9b import FrozenSemanticSchemaRouter
+
+    torch.manual_seed(2027)
+    dev = torch.device("cuda")
+    lin = torch.nn.Linear(256, 128, bias=False, device=dev, dtype=torch.bfloat16)
+    act_scale = torch.rand(256, device=dev) + 0.5
+    w4 = W4A16Linear.from_linear(lin, group_size=128, target_device=dev, drop_u8_after_cuda_pack=False, act_scale=act_scale)
+    # Attach CPU uint8 and drop GPU uint8 (exact 8 GB training path!)
+    w4._grad_w_u8_cpu = w4.w_u8.detach().cpu().contiguous()
+    w_deq = w4.dequantize(dtype=torch.float32).to(dev)
+    w4.w_u8 = torch.empty((0,), dtype=torch.uint8, device="cpu")
+
+    x1 = torch.randn(4, 256, device=dev, dtype=torch.bfloat16, requires_grad=True)
+    x2 = x1.detach().clone().requires_grad_(True)
+
+    y1 = w4(x1)
+    y2 = torch.nn.functional.linear(x2.float() * w4.inv_act_scale.float(), w_deq).to(torch.bfloat16)
+    g_out = torch.randn_like(y1)
+    y1.backward(g_out)
+    y2.backward(g_out)
+
+    rel_dx = (x1.grad.float() - x2.grad.float()).abs().mean().item() / x2.grad.float().abs().mean().item()
+    assert rel_dx < 0.03, f"Frozen W4A16 backward dX mismatch: rel_dx={rel_dx:.4f}"
+
+    # Verify FrozenSemanticSchemaRouter zero-FP Base isolation + multi-domain separation
+    router = FrozenSemanticSchemaRouter(hidden_size=64, anchor_layer_idx=23)
+    base_v = torch.randn(40, 64)
+    dom1_v = torch.randn(20, 64) * 0.25 + torch.tensor([3.0] * 32 + [0.0] * 32)
+    dom2_v = torch.randn(20, 64) * 0.25 + torch.tensor([0.0] * 32 + [3.0] * 32)
+    router.fit_base(base_v)
+    router.fit_specialist(1, "proj_2027", dom1_v, num_centroids=4)
+    router.fit_specialist(2, "med_2028", dom2_v, num_centroids=4)
+
+    base_fp = sum(1 for v in torch.randn(30, 64) if router.route(v)[0] != 0)
+    d1_acc = sum(1 for v in (torch.randn(20, 64) * 0.25 + torch.tensor([3.0] * 32 + [0.0] * 32)) if router.route(v)[0] == 1)
+    d2_acc = sum(1 for v in (torch.randn(20, 64) * 0.25 + torch.tensor([0.0] * 32 + [3.0] * 32)) if router.route(v)[0] == 2)
+    assert base_fp == 0, f"Unexpected Base false positives: {base_fp}/30"
+    assert d1_acc == 20 and d2_acc == 20, f"Specialist routing failed: d1={d1_acc}/20, d2={d2_acc}/20"
+
+

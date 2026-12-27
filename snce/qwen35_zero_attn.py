@@ -1442,16 +1442,16 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
         self.gradient_checkpointing: bool = False
         self._cg_decoder: Optional[SNCECudaGraphDecoder] = None
 
-    def can_use_cuda_graph(self) -> bool:
+    def can_use_cuda_graph(self, base_only: bool = False) -> bool:
         dev = next(self.layers[0].parameters()).device
         if dev.type != "cuda":
             return False
-        if any(bool(layer.domain_adapters.adapters) for layer in self.layers):
+        if not base_only and any(bool(layer.domain_adapters.adapters) for layer in self.layers):
             return False
         return True
 
-    def get_cuda_graph_decoder(self) -> Optional[SNCECudaGraphDecoder]:
-        if not self.can_use_cuda_graph():
+    def get_cuda_graph_decoder(self, base_only: bool = False) -> Optional[SNCECudaGraphDecoder]:
+        if not self.can_use_cuda_graph(base_only=base_only):
             return None
         if self._cg_decoder is None:
             self._cg_decoder = SNCECudaGraphDecoder(self)
@@ -1639,6 +1639,7 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
         tokenizer=None,
         compact_state_dtype: torch.dtype = torch.bfloat16,
         progress_callback=None,
+        force_domain: Optional[int] = None,
     ) -> Tuple[torch.Tensor, SNCEQwen35State]:
         """Stream arbitrarily long context (100K, 500K, 1,000,000+ tokens) in O(1) flat GPU VRAM!
 
@@ -1664,6 +1665,7 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
                 chunk,
                 state=cur_state,
                 return_state=True,
+                force_domain=force_domain,
                 return_h0=(episodic_index is not None),
                 compact_state_dtype=compact_state_dtype,
             )
@@ -1692,6 +1694,7 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
         think_end_token_id: Optional[int] = None,
         think_close_ids: Optional[Sequence[int]] = None,
         use_cuda_graph: bool = True,
+        force_domain: Optional[int] = None,
     ):
         """Token-by-token O(1) constant-VRAM streaming generator yielding `(token_id, cur_state)`.
 
@@ -1708,10 +1711,11 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
             chunk_len=prefill_chunk_len,
             state=state,
             compact_state_dtype=compact_state_dtype,
+            force_domain=force_domain,
         )
         cg: Optional[SNCECudaGraphDecoder] = None
-        if use_cuda_graph and self.can_use_cuda_graph():
-            cg = self.get_cuda_graph_decoder()
+        if use_cuda_graph and (force_domain in (None, 0)) and self.can_use_cuda_graph(base_only=(force_domain == 0)):
+            cg = self.get_cuda_graph_decoder(base_only=(force_domain == 0))
             if cg is not None:
                 cg.load_state(cur_state)
 
@@ -1735,6 +1739,7 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
                     step_in,
                     state=cur_state,
                     return_state=True,
+                    force_domain=force_domain,
                     compact_state_dtype=compact_state_dtype,
                     last_token_only=True,
                 )
@@ -1820,10 +1825,15 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
         prefill_chunk_len: int = 1024,
         compact_state_dtype: torch.dtype = torch.bfloat16,
         use_cuda_graph: bool = True,
+        force_domain: Optional[int] = None,
     ) -> Tuple[List[int], SNCEQwen35State]:
         """Exact O(1) constant-VRAM decoding from arbitrary-length prompt (CUDA-Graph accelerated!)."""
         generated: List[int] = []
-        use_cg = bool(use_cuda_graph and self.can_use_cuda_graph())
+        use_cg = bool(
+            use_cuda_graph
+            and (force_domain in (None, 0))
+            and self.can_use_cuda_graph(base_only=(force_domain == 0))
+        )
         for tid, _ in self.generate_o1_stream(
             prompt_ids=prompt_ids,
             max_new_tokens=max_new_tokens,
@@ -1835,6 +1845,7 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
             prefill_chunk_len=prefill_chunk_len,
             compact_state_dtype=compact_state_dtype,
             use_cuda_graph=use_cg,
+            force_domain=force_domain,
         ):
             generated.append(tid)
         last_state = getattr(self, "_last_stream_state", None)

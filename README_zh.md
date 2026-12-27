@@ -193,6 +193,14 @@
 
 ![9B 1M 上下文 8 GB RTX 5060 实机对比](assets/fig_9b_1m_rtx5060_comparison.png)
 
+11. **Phase 10 核心独门突破 — `SNCE-9B-Continual`：在本机 8 GB RTX 5060 上实证 9B 级零回放、无任务 ID、严格 0.00 遗忘持续学习！（`snce/continual_9b.py`，`results/local_5060_9b_continual_bench.json`）**：
+    - **首次在 8 GB 消费级显卡（`5.37 GB` 峰值显存）上本地训练 9B 隔离图式库**：永久 100% 冻结 `Layers 0..23`（`AnchorBitExact = True`，`L0 / L23 max_diff = 0.000000`），通过 CPU 流式按需反量化反传算子（`_W4A16FrozenLinearFn`）仅微调顶层 8 层隔离 `Bank_k`（每域 `6.29M` 参数，双域合计落盘仅 `24.24 MB`，`0` 原始文本存储）。
+    - **冻结深层语义锚点层位消融（`Layer 0` vs `Layer 11` vs `Layer 23`）**：三者均达 **`100.0%`** 三域无标签自动路由，冻结深层 `Layer 11 / 23` 将域间安全裕度较 `Layer 0` 拓宽 **`1.7×–1.8×`**（`+0.806 / +0.764` vs `+0.440`）。
+    - **9B SEAL 幻觉过滤（50/50 实体毒化流）**：**`100.00%`（30/30）**完美纯净度（干净 `2.521` vs 毒化 `5.025`，`16.5s`）。
+    - **三路零回放闭卷实证（`Base → Orion-2027 → Helios-2028`，零 RAG）**：朴素单 LoRA 顺序覆盖（`D1 → D2`）将 Base 散文 PPL 漂移 `+0.690` 且把旧域 `Orion-2027` 惨洗掉 **`63.3%`**（`100% → 36.67%`）；而 **`SNCE-9B-Continual` 自动三域路由**将 Base 散文牢牢锁定 **`15.876 → 15.876`（`0.000` 漂移）**、Base GSM8K **`83.33% → 83.33%`（`0.00%` 掉点，`100%` 路由至 Base）**，同时保持 `Orion-2027` 精确闭卷 **`100.0%`（30/30）** + `Helios-2028` 精确 **`100.0%`（18/18）** / 未见改写 **`72.22%`**（全部 **`100.0%`** 路由；`Orion-2027` 改写 `23.33%` 因 `Kestrel/Valkyrie` 撞名游戏电影预训练先验的诚实机理分析详见技术报告）。
+
+![SNCE-9B-Continual 8 GB RTX 5060 零遗忘实证](assets/fig_9b_continual_zero_forgetting.png)
+
 ---
 
 ## 快速上手
@@ -235,7 +243,7 @@ SNCE-ZeroAttention/
 ├── paper/                # LaTeX 技术论文（PDF + .tex 源码 + 9 张高清矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
 ├── examples/             # 一键演示、本机 8 GB RTX 5060 命令行启动器（1.7B & 9B-1M）及 Gradio 6 + OpenAI `/v1` Tools 网页服务（`web_chat_tools_5060.py`）
-├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16 与 CUDA-Graph 单测（33 项全通）
+├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16、CUDA-Graph 与 9B 持续学习单测（34 项全通）
 ├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档

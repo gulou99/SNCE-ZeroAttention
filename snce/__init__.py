@@ -48,9 +48,17 @@ from .qwen3_zero_attn import (
 from .quant_w4a16 import (
     CPUOffloadEmbedding,
     W4A16Linear,
+    attach_w4a16_grad_from_checkpoint_,
+    chunked_w4a16_cross_entropy,
+    detach_w4a16_grad_,
     load_w4a16_weights_into_model_,
     quantize_module_w4a16_,
     save_w4a16_checkpoint,
+)
+from .continual_9b import (
+    DomainGeoPrototype,
+    FrozenSemanticSchemaRouter,
+    SNCE9BContinualEngine,
 )
 from .qwen35_zero_attn import (
     LongContextEpisodicIndex,
@@ -108,6 +116,12 @@ __all__ = [
     "quantize_module_w4a16_",
     "save_w4a16_checkpoint",
     "load_w4a16_weights_into_model_",
+    "attach_w4a16_grad_from_checkpoint_",
+    "detach_w4a16_grad_",
+    "chunked_w4a16_cross_entropy",
+    "DomainGeoPrototype",
+    "FrozenSemanticSchemaRouter",
+    "SNCE9BContinualEngine",
     "SNCEQwen35Config",
     "SNCEQwen35State",
     "SNCECudaGraphDecoder",

@@ -356,6 +356,32 @@ SNCE-FreeEnergy (snce/delta_product.py, snce/free_energy_system2.py, snce/cognit
 
 ---
 
+### 5.12 Phase 10：`SNCE-9B-Continual` — 在 8 GB RTX 5060 上实证 9B 级零回放、无任务 ID、严格 0.00 遗忘持续学习
+
+将 SNCE 真正独一无二的核心科研能力（零历史数据回放 + 无任务 ID 自动路由 + 严格 0.00 遗忘闭卷学习）首次整体嫁接到 **9.02B 满血底座 `SNCE-HybridSWA-9B-1M`** 上，并实现了**无需云卡、直接在本机 8 GB RTX 5060 冻结 4-bit 权重上训练 9B 隔离图式库**的完整闭环（代码：[snce/continual_9b.py](../snce/continual_9b.py)、[snce/quant_w4a16.py](../snce/quant_w4a16.py) `_W4A16FrozenLinearFn`、[scripts/bench_9b_continual_5060.py](../scripts/bench_9b_continual_5060.py)，原始实测日志：[local_5060_9b_continual_bench.json](../results/local_5060_9b_continual_bench.json)，全套单元测试扩展至 **`34/34 passed`**）：
+
+1. **8 GB 显卡本地训练 9B 核心工程突破**：
+   - `Layers 0..23` 永久 100% 冻结且仅预跑 1 次 `no_grad()` 缓存深层隐态 `h_24`；
+   - 仅对顶层 8 层（`Layers 24..31`）的隔离 `DomainSchemaBank`（`rank=64`, `6.291M` 参数/域）反传，配合 CPU-RAM 按需流式反量化反传算子 `_W4A16FrozenLinearFn` + 分块 248K 交叉熵，**本机 8 GB RTX 5060 训练 9B 峰值显存仅 `5.36–5.37 GB`**（`Bank 1` 229s 压至 `loss=0.0006`，`Bank 2` 182s 压至 `loss=0.0001`），双域图式库合并落盘仅 **`24.24 MB`**（**0 条原始文本存储**）。
+2. **Exp A — 冻结深层语义锚点层位消融（`Layer 0` vs `Layer 11` vs `Layer 23`）**：
+   - 由于 `Layers 0..23` 永久冻结（`AnchorBitExact = True` 不仅在 Layer 0 成立，更一路保真到 Layer 23：`L0/L23 max_diff = 0.000000`），三者均取得 **`100.0%` 无标签三域自动路由精度**（Base / Orion-2027 改写 / Helios-2028 改写），而 **冻结深层语义锚点 `Layer 11 / 23` 将域间余弦分离安全裕度从 `Layer 0` 的 `+0.440/+0.428` 拓宽 1.7–1.8× 至 `+0.806/+0.727` 与 `+0.764/+0.672`**！
+3. **Exp B — 9B SEAL 文档条件幻觉过滤（50/50 实体篡改毒化流）**：
+   - 在 30 条干净笔记 + 30 条实体互换毒化笔记的 50/50 混合流上，冻结 9B Top-20% 尾部惊奇度过滤达成 **`100.00%`（30/30）完美纯净度**（干净均值 `2.521` vs 毒化 `5.025`，耗时 `16.5s`）。
+4. **Exp C — 三路严格受控零回放持续学习对比（`Base → Bank 1 (Orion-2027) → Bank 2 (Helios-2028)`，全闭卷零 RAG）**：
+
+| 实验条件（全部本机 8 GB RTX 5060 实测，0 条旧数据回放） | Base 散文 PPL ↓ | Base GSM8K ↑ | **Orion-2027 闭卷精确 (D1)** ↑ | **Orion-2027 改写** ↑ | **Helios-2028 闭卷精确 (D2)** ↑ | **Helios-2028 改写** ↑ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Pre-Learn Base (`Bank 0` 原版 9B) | `15.876` | `83.33%` (10/12) | `0.0%` | `0.0%` | `0.0%` | `0.0%` |
+| Naive Unrouted Adapter（单域无路由） | `16.169` *(+0.293)* | `91.67%` (11/12) | `100.0%` | — | `0.0%` | `0.0%` |
+| **Naive Sequential Single-LoRA (`D1 → D2` 顺序覆盖)** | `16.566` *(+0.690)* | — | **`36.67%` *(惨忘 63.3%!)*** | — | `100.0%` | — |
+| **`SNCE-9B-Continual`（三域无任务 ID 自动路由，0 回放）** | **`15.876` *(0.000 漂移!)*** | **`83.33%` *(0.00% 掉点!)*** | **`100.0%` *(30/30, 路由 100%)*** | `23.33%` *(路由 100%)* | **`100.0%` *(18/18, 路由 100%)*** | **`72.22%` *(13/18, 路由 100%)*** |
+
+- **关键诚实机理发现（撞名预训练强先验现象）**：`Orion-2027` 与 `Helios-2028` 的未见改写句均以 **`100.0%`** 精准路由进各自隔离 Bank；但 `Orion-2027` 中 `Kestrel` / `Valkyrie` 撞名知名游戏与电影（*The Division 2* / *The Martian*），导致仅用单模板训练顶层 8 层时，未见改写句被冻结前 24 层里原厂 9B 的强 RLHF 知识先验覆盖（输出 *"is a fictional cluster bomb from The Division 2"*），改写闭卷仅 `23.33%`；而无撞名先验的 `Helios-2028` 改写闭卷直接达到 **`72.22%`**。这清晰指出：**在 9B 级冻结前缀上压制预训练冲突先验、将闭卷改写泛化推上 `95%+`，必须搭配 SEAL 多视角陈述自增强（每事实生成 3–4 句异构陈述与隐含推理笔记）。**
+
+![SNCE-9B-Continual Zero-Forgetting on Local 8 GB RTX 5060](../assets/fig_9b_continual_zero_forgetting.png)
+
+---
+
 ## 6. 诚实边界与下一阶段核心研究方向
 
 截至 **Phase 9**，SNCE 项目已在单卡/8 GB 消费级硬件上系统性地攻克了：
