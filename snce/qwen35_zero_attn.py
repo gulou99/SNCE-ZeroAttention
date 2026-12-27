@@ -1334,6 +1334,68 @@ class SNCEQwen35ZeroAttnModel(nn.Module):
         return last_logits, cur_state
 
     @torch.no_grad()
+    def generate_o1_stream(
+        self,
+        prompt_ids: Union[torch.Tensor, Sequence[int]],
+        max_new_tokens: int = 512,
+        temperature: float = 0.0,
+        top_p: float = 0.9,
+        repetition_penalty: float = 1.05,
+        eos_token_ids: Optional[Sequence[int]] = None,
+        state: Optional[SNCEQwen35State] = None,
+        prefill_chunk_len: int = 1024,
+        compact_state_dtype: torch.dtype = torch.bfloat16,
+    ):
+        """Token-by-token O(1) constant-VRAM streaming generator yielding `(token_id, cur_state)`."""
+        self.eval()
+        dev = next(self.layers[0].parameters()).device
+        stop_set = set(eos_token_ids) if eos_token_ids is not None else {self.cfg.eos_token_id}
+
+        logits, cur_state = self.prefill_streaming(
+            prompt_ids,
+            chunk_len=prefill_chunk_len,
+            state=state,
+            compact_state_dtype=compact_state_dtype,
+        )
+        recent_ids: List[int] = (
+            prompt_ids.reshape(-1)[-64:].tolist() if isinstance(prompt_ids, torch.Tensor) else list(prompt_ids)[-64:]
+        )
+
+        for _ in range(max_new_tokens):
+            next_logits = logits[0, -1].float()
+            if repetition_penalty != 1.0 and recent_ids:
+                seen = torch.tensor(list(set(recent_ids[-128:])), device=next_logits.device, dtype=torch.long)
+                vals = next_logits[seen]
+                next_logits[seen] = torch.where(vals > 0, vals / repetition_penalty, vals * repetition_penalty)
+
+            if temperature <= 0.0:
+                nxt = int(next_logits.argmax().item())
+            else:
+                probs = F.softmax(next_logits / temperature, dim=-1)
+                if top_p < 1.0:
+                    sorted_p, sorted_idx = torch.sort(probs, descending=True)
+                    cum = sorted_p.cumsum(dim=-1)
+                    sorted_p = torch.where(cum - sorted_p > top_p, torch.zeros_like(sorted_p), sorted_p)
+                    sorted_p = sorted_p / sorted_p.sum().clamp(min=1e-9)
+                    nxt = int(sorted_idx[torch.multinomial(sorted_p, 1)].item())
+                else:
+                    nxt = int(torch.multinomial(probs, 1).item())
+
+            if nxt in stop_set:
+                break
+            recent_ids.append(nxt)
+            yield nxt, cur_state
+
+            step_in = torch.tensor([[nxt]], device=dev, dtype=torch.long)
+            logits, cur_state = self.forward(
+                step_in,
+                state=cur_state,
+                return_state=True,
+                compact_state_dtype=compact_state_dtype,
+                last_token_only=True,
+            )
+
+    @torch.no_grad()
     def generate_o1(
         self,
         prompt_ids: Union[torch.Tensor, Sequence[int]],
