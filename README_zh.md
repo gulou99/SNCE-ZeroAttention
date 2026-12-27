@@ -180,16 +180,16 @@
 
 10. **Phase 9 旗舰 8 GB 显卡 100 万上下文引擎——本机 Windows 8 GB RTX 5060 实机闭环验收！**
     - 我们基于 Apache-2.0 `Qwen/Qwen3.5-9B`（`9.02B` 纯文本参数）完整实现、发布并在**真实 8 GB RTX 5060** 上同题对比了两条百万上下文路线，均采用自研零 `mmap` 元设备流式直装 + 原生 PyTorch Tensor-Core 融合 `W4A16`（`torch._weight_int4pack_mm`，GPU 仅 `3.94 GB` + CPU 无损 BF16 词表 `1.895 GB`）+ 零显存 CPU 内存 `LongContextEpisodicIndex`：
-      - **`SNCE-HybridSWA-9B-1M`（零智商折损旗舰推荐 — [gulou69/SNCE-HybridSWA-9B-1M](https://huggingface.co/gulou69/SNCE-HybridSWA-9B-1M)）**：**100.0% 保留 `Qwen/Qwen3.5-9B` 原生权重**（24 层 `GatedDeltaNet` 用 `25.5 MB` 承载百万全局上下文 + 8 层原生注意力约束为 **Sink-Safe 4K 滑动窗口 `W=4096, sink=4`** 仅占 `128.0 MB` = **全 1M/10M 上下文恒定 `153.50 MB` $O(1)$ 状态，较原版 32 GB KV 缩小 208 倍！**），配合 **AWQ 激活感知通道缩放（`α=0.5`）** 4-bit 量化：BF16 WT2 `8.086` → 4-bit AWQ-W4A16 **`8.541`（仅 `+0.455` 损失）**、官方 GSM8K **`94.0%`（`47/50`）**、真实 **1,000,000 Token 恒定 `4.148 GB` 显存流式 + `100.0%`（`3/3`）精确大海捞针**，并在本机 **8 GB RTX 5060** 实测达到 **`13.0 tok/s`（峰值 `5.307 GB` 显存、`4K→64K` `0.000 GB` 漂移、`3/3` 逐字精确 NIAH）**！
+      - **`SNCE-HybridSWA-9B-1M`（零智商折损旗舰推荐 — [gulou69/SNCE-HybridSWA-9B-1M](https://huggingface.co/gulou69/SNCE-HybridSWA-9B-1M)）**：**100.0% 保留 `Qwen/Qwen3.5-9B` 原生权重**（24 层 `GatedDeltaNet` 用 `25.5 MB` 承载百万全局上下文 + 8 层原生注意力约束为 **Sink-Safe 4K 滑动窗口 `W=4096, sink=4`** 仅占 `128.0 MB` = **全 1M/10M 上下文恒定 `153.50 MB` $O(1)$ 状态，较原版 32 GB KV 缩小 208 倍！**），配合 **AWQ 激活感知通道缩放（`α=0.5`）** 4-bit 量化：BF16 WT2 `8.086` → 4-bit AWQ-W4A16 **`8.541`（仅 `+0.455` 损失）**、官方 GSM8K **`94.0%`（`47/50`）**、真实 **1,000,000 Token 恒定 `4.148 GB` 显存流式 + `100.0%`（`3/3`）精确大海捞针**；叠加全 32 层 **`SNCECudaGraphDecoder`** 单步图加速，本机 **8 GB RTX 5060** 纯解码跃升 **3.13× 至 `39.5 tok/s`（端到端 `37.1 tok/s`、峰值 `4.27–5.31 GB`、`4K→64K` `0.000 GB` 漂移、`96/96` 逐字一致）**，内置 Gradio 6 + OpenAI `/v1` 原生 Tools 与 5 档思考硬预算 Web 服务（`examples/web_chat_tools_5060.py`）！
       - **`SNCE-ZeroAttn-9B-1M`（100% 纯零注意力科研版 — [gulou69/SNCE-ZeroAttn-9B-1M](https://huggingface.co/gulou69/SNCE-ZeroAttn-9B-1M)）**：外科手术式将全部 8 层注意力替换为 `GatedDeltaNet` 并完成 `Qwen3.5-9B` 白盒 KL + `Qwen4-35B-A3B` SeqKD 蒸馏（RTX 6000 Ada 9.1h，WT2 `10.407`、UC `3.903`，状态仅 **`34.0 MB` 缩小 941 倍**）。本机 8 GB RTX 5060 诚实实测暴露出彻底移除 8 层局部归纳头后存在心算偏差与 `2/3` 数字串换位错（`33.3%` NIAH），由此直接催生并验证了零短板的 `SNCE-HybridSWA-9B-1M`！
 
 | 9B 百万上下文引擎（真实硬件同题对比） | 1M 状态显存 (BF16) | WT2 PPL ↓ | GSM8K (`N=50`) ↑ | **1M 逐字 NIAH** ↑ | **RTX 5060 64K NIAH** ↑ | **RTX 5060 峰值显存** | **RTX 5060 解码速度** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 原版 `Qwen/Qwen3.5-9B`（1M 全量 KV） | 32,000 MB *(爆显存)* | 8.086 *(BF16)* | — | 8 GB OOM | 8 GB OOM | **OOM (>36 GB)** | OOM |
 | `SNCE-ZeroAttn-9B-1M`（100% 零注意力 W4A16） | **34.0 MB** *(941×↓)* | 10.407 *(BF16)* | 32.0% | 0.0% *(0/3)* | 33.3% *(1/3)* | **4.505 GB** *(漂移 0.000)* | 10.7 tok/s |
-| **`SNCE-HybridSWA-9B-1M`（AWQ W4A16 推荐）** | **153.5 MB** *(208×↓)* | **8.541** *(4-bit!)* | **94.0% (47/50)** | **100.0% (3/3)** | **100.0% (3/3)** | **5.307 GB** *(漂移 0.000)* | **13.0 tok/s** |
+| **`SNCE-HybridSWA-9B-1M`（AWQ W4A16 + CUDA Graph）** | **153.5 MB** *(208×↓)* | **8.541** *(4-bit!)* | **94.0% (47/50)** | **100.0% (3/3)** | **100.0% (3/3)** | **4.27–5.31 GB** *(漂移 0.000)* | **39.5 tok/s** *(3.13×↑)* |
 
-*完整原始日志：`results/snce_hybrid_swa_9b_1m_results.json`、`results/local_5060_hybrid_swa_9b_1m_bench.json`、`results/snce_zeroattn_9b_1m_results.json`、`results/local_5060_9b_1m_bench.json`。任意 8 GB 消费级显卡一键运行：`python examples/local_chat_9b_1m_5060.py --repo-id gulou69/SNCE-HybridSWA-9B-1M --ckpt checkpoints/snce_hybrid_swa_9b_1m`。*
+*完整原始日志：`results/snce_hybrid_swa_9b_1m_results.json`、`results/local_5060_hybrid_swa_9b_1m_bench.json`、`results/snce_zeroattn_9b_1m_results.json`、`results/local_5060_9b_1m_bench.json`。8 GB 显卡一键启动带 Tools 与 5 档思考强度的 Web 界面 + OpenAI `/v1` 接口：`python examples/web_chat_tools_5060.py --ckpt checkpoints/snce_hybrid_swa_9b_1m`（或命令行：`python examples/local_chat_9b_1m_5060.py --repo-id gulou69/SNCE-HybridSWA-9B-1M --ckpt checkpoints/snce_hybrid_swa_9b_1m`）。*
 
 ![9B 1M 上下文 8 GB RTX 5060 实机对比](assets/fig_9b_1m_rtx5060_comparison.png)
 
@@ -229,13 +229,13 @@ gen_ids, meta = fe_model.generate_recurrent(prompt_ids, max_new_tokens=32, think
 ```text
 SNCE-ZeroAttention/
 ├── snce/                 # 核心模块（Matrix-FHRR、DeltaProduct+KDA、MLACausalAttention、2D-Tiled Triton 内核、JEPA/SIGReg、MultiDomainBank、FreeEnergySystem2、FastWeightTTT & EpisodicSpanStore、SEAL/Sleep、LiveEvolve）
-├── scripts/              # 预训练（含 1.5B 双轨）、零样本评测、SNCE-JEPA 消融、Route B 自由能验证、Phase 3–7 全量实测与远程 GPU 调度脚本
+├── scripts/              # 预训练（含 1.5B 双轨）、零样本评测、SNCE-JEPA 消融、Route B 自由能验证、Phase 3–9 全量实测、1.7B/9B 蒸馏与 AWQ-W4A16 打包脚本
 ├── docs/                 # 阶段技术报告（SNCE_FREE_ENERGY_TECHNICAL_REPORT.md）与架构对比/弱项优化路线图（SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md）
-├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–7 全量可复现）
-├── paper/                # LaTeX 技术论文（PDF + .tex 源码 + 8 张高清矢量图 + 绘图脚本）
+├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–9 全量可复现）
+├── paper/                # LaTeX 技术论文（PDF + .tex 源码 + 9 张高清矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
-├── examples/             # CPU/GPU 一键演示脚本与本机 8 GB RTX 5060 交互部署脚本（1.7B & 9B-1M）
-├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA 与 AWQ-W4A16 单测（32 项全通）
+├── examples/             # 一键演示、本机 8 GB RTX 5060 命令行启动器（1.7B & 9B-1M）及 Gradio 6 + OpenAI `/v1` Tools 网页服务（`web_chat_tools_5060.py`）
+├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16 与 CUDA-Graph 单测（33 项全通）
 ├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档
@@ -248,9 +248,9 @@ SNCE-ZeroAttention/
 - **允许**：免费用于学术研究、教学、评测及个人非商业用途的使用、复制、修改与再分发。
 - **限制**：未经版权持有人（`gulou`）事先书面许可或单独商业授权，禁止将本代码、模型权重或衍生作品用于任何商业用途（包括但不限于商业产品集成、收费 API / SaaS 服务或盈利性分发）。
 
-## 已闭合短板与唯一剩余前沿（50B–100B 多卡全量算力）
+## 已闭合短板与下一阶段研究前沿（Phase 1–9 全部验收）
 
-Phase 5–7 已在 NVIDIA RTX 6000 Ada 上实测闭合全部 **10 项工程与算法短板**（`20/20` 单测全通、`AnchorBitExact = True`）。完整竞品对比与验收报告见 [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。目前唯一剩余前沿为投入多卡集群算力，使用已验证的 1.452B / 1.335B 双轨预训练管线跑满 50B–100B Web+Math+Code 语料以发布开源 1.5B 成品权重。
+Phase 5–9 已系统闭合全部核心算法、算子与消费级部署短板（**`33/33` 单测全通**、`AnchorBitExact = True`），最终在真实 8 GB RTX 5060 上交付满血 **`SNCE-HybridSWA-9B-1M`**（GSM8K `94.0%`、1M 逐字 NIAH `100%`、状态恒定 `153.5 MB`、`CUDA Graph` 解码 **`39.5 tok/s`**、仅占 `4.27 GB` 显存）。完整阶段复盘与下一阶段四大研究前沿（9B 级真·终身在线进化、自由能自适应思考停机、1M 跨段深层综合推理、纯零注意力精确逐字拷贝机理）：[docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md](docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) 与 [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。
 
 ## 引用
 

@@ -180,16 +180,16 @@ Raw verified logs: `results/snce_jepa_ablation_results.json` (4 format-free Engl
 
 10. **Phase 9 Flagship 1,000,000-Token 8 GB Consumer GPU Engine — Real-Hardware Verified on Local Windows 8 GB RTX 5060!**
     - We built, uploaded, and benchmarked **both** 9B 1M-context architectures head-to-head on Apache-2.0 `Qwen/Qwen3.5-9B` (`9.02B` text params) using our zero-`mmap` meta-device AWQ-calibrated fused PyTorch `W4A16` engine (`torch._weight_int4pack_mm`, `3.94 GB` GPU + `1.895 GB` CPU-resident lossless BF16 `embed_tokens`) and 0-VRAM CPU RAM `LongContextEpisodicIndex`:
-      - **`SNCE-HybridSWA-9B-1M` (Recommended Zero-IQ-Loss Flagship — [gulou69/SNCE-HybridSWA-9B-1M](https://huggingface.co/gulou69/SNCE-HybridSWA-9B-1M))**: Preserves **100.0% of pre-trained `Qwen/Qwen3.5-9B` weights** (24 native `GatedDeltaNet` layers carrying global 1M context in `25.5 MB` + 8 native Attention layers constrained to **Sink-Safe Sliding Window `W=4096, sink=4`** in `128.0 MB` = **`153.50 MB` fixed $O(1)$ state forever**, **208× smaller** than 32 GB KV Cache!), quantized with **AWQ Activation-Aware Channel Scaling (`α=0.5`)** -> BF16 WT2 `8.086` vs 4-bit AWQ-W4A16 **`8.541` (`Δ=+0.455`)**, **`94.0%` Official GSM8K (`47/50`)**, **`100.0%` (`3/3`) 1,000,000-token verbatim NIAH** (`4.148 GB` dead-flat VRAM across 1M tokens!), and **`13.0 tok/s` (`5.31 GB` peak VRAM, `0.000 GB` drift, `3/3` exact 64K NIAH)** live on the user's **8 GB RTX 5060**!
+      - **`SNCE-HybridSWA-9B-1M` (Recommended Zero-IQ-Loss Flagship — [gulou69/SNCE-HybridSWA-9B-1M](https://huggingface.co/gulou69/SNCE-HybridSWA-9B-1M))**: Preserves **100.0% of pre-trained `Qwen/Qwen3.5-9B` weights** (24 native `GatedDeltaNet` layers carrying global 1M context in `25.5 MB` + 8 native Attention layers constrained to **Sink-Safe Sliding Window `W=4096, sink=4`** in `128.0 MB` = **`153.50 MB` fixed $O(1)$ state forever**, **208× smaller** than 32 GB KV Cache!), quantized with **AWQ Activation-Aware Channel Scaling (`α=0.5`)** -> BF16 WT2 `8.086` vs 4-bit AWQ-W4A16 **`8.541` (`Δ=+0.455`)**, **`94.0%` Official GSM8K (`47/50`)**, **`100.0%` (`3/3`) 1,000,000-token verbatim NIAH** (`4.148 GB` dead-flat VRAM across 1M tokens!), and accelerated via our full-32-layer **`SNCECudaGraphDecoder`** to **`39.5 tok/s` pure decode / `37.1 tok/s` E2E (3.13× speedup, `4.27 GB` peak VRAM, `96/96` bit-exact match)** live on the local **8 GB RTX 5060** — plus a built-in Gradio 6 + OpenAI `/v1` Tool-Calling & 5-Level Hard Thinking-Budget server (`examples/web_chat_tools_5060.py`)!
       - **`SNCE-ZeroAttn-9B-1M` (Pure 0% Attention Research Track — [gulou69/SNCE-ZeroAttn-9B-1M](https://huggingface.co/gulou69/SNCE-ZeroAttn-9B-1M))**: Surgically replaces all 8 attention layers with `GatedDeltaNet` + shared-backbone dual-teacher distillation (`Qwen3.5-9B` KL + `Qwen4-35B-A3B` SeqKD, 9.1h RTX 6000 Ada, WT2 `10.407`, UC `3.903`, `34.0 MB` fixed state = **941× smaller**). Honest head-to-head testing on the local 8 GB RTX 5060 proved that removing all 8 local attention induction heads caused arithmetic slips and `2/3` digit-copy transpositions (`33.3%` NIAH), directly motivating `SNCE-HybridSWA-9B-1M` to solve both!
 
 | 9B 1M-Context Engine (Head-to-Head Real Hardware) | 1M State (BF16) | WT2 PPL ↓ | GSM8K (`N=50`) ↑ | **1M Verbatim NIAH** ↑ | **RTX 5060 64K NIAH** ↑ | **RTX 5060 Peak VRAM** | **RTX 5060 Decode** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Original `Qwen/Qwen3.5-9B` (Full KV @ 1M) | 32,000 MB *(OOM)* | 8.086 *(BF16)* | — | OOM on 8 GB | OOM on 8 GB | **OOM (>36 GB)** | OOM |
 | `SNCE-ZeroAttn-9B-1M` (100% Zero-Attn, W4A16) | **34.0 MB** *(941×↓)* | 10.407 *(BF16)* | 32.0% | 0.0% *(0/3)* | 33.3% *(1/3)* | **4.505 GB** *(drift 0.000)* | 10.7 tok/s |
-| **`SNCE-HybridSWA-9B-1M` (AWQ W4A16, Recommended)** | **153.5 MB** *(208×↓)* | **8.541** *(4-bit!)* | **94.0% (47/50)** | **100.0% (3/3)** | **100.0% (3/3)** | **5.307 GB** *(drift 0.000)* | **13.0 tok/s** |
+| **`SNCE-HybridSWA-9B-1M` (AWQ W4A16 + CUDA Graph)** | **153.5 MB** *(208×↓)* | **8.541** *(4-bit!)* | **94.0% (47/50)** | **100.0% (3/3)** | **100.0% (3/3)** | **4.27–5.31 GB** *(drift 0.000)* | **39.5 tok/s** *(3.13×↑)* |
 
-*Raw verified logs: `results/snce_hybrid_swa_9b_1m_results.json`, `results/local_5060_hybrid_swa_9b_1m_bench.json`, `results/snce_zeroattn_9b_1m_results.json`, `results/local_5060_9b_1m_bench.json`. Run locally on any 8 GB GPU: `python examples/local_chat_9b_1m_5060.py --repo-id gulou69/SNCE-HybridSWA-9B-1M --ckpt checkpoints/snce_hybrid_swa_9b_1m`.*
+*Raw verified logs: `results/snce_hybrid_swa_9b_1m_results.json`, `results/local_5060_hybrid_swa_9b_1m_bench.json`, `results/snce_zeroattn_9b_1m_results.json`, `results/local_5060_9b_1m_bench.json`. Launch Gradio 6 Tool-Calling UI + OpenAI `/v1` server on any 8 GB GPU: `python examples/web_chat_tools_5060.py --ckpt checkpoints/snce_hybrid_swa_9b_1m` (or CLI: `python examples/local_chat_9b_1m_5060.py --repo-id gulou69/SNCE-HybridSWA-9B-1M --ckpt checkpoints/snce_hybrid_swa_9b_1m`).*
 
 ![9B 1M-Context Real 8 GB RTX 5060 Comparison](assets/fig_9b_1m_rtx5060_comparison.png)
 
@@ -229,13 +229,13 @@ gen_ids, meta = fe_model.generate_recurrent(prompt_ids, max_new_tokens=32, think
 ```text
 SNCE-ZeroAttention/
 ├── snce/                 # Core modules (Matrix-FHRR, DeltaProduct+KDA, MLACausalAttention, 2D-Tiled Triton kernel, JEPA/SIGReg, MultiDomainBank, FreeEnergySystem2, FastWeightTTT & EpisodicSpanStore, SEAL/Sleep, LiveEvolve)
-├── scripts/              # Pretraining (incl. 1.5B dual-track), zero-shot eval, SNCE-JEPA ablation, Route B Free-Energy bench, Phase 3–7 suites, remote GPU harness
+├── scripts/              # Pretraining (incl. 1.5B dual-track), zero-shot eval, SNCE-JEPA ablation, Route B Free-Energy bench, Phase 3–9 suites, 1.7B/9B distillation & AWQ-W4A16 build scripts
 ├── docs/                 # Technical report (SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) & Architecture Comparison / Optimization Roadmap
-├── results/              # All raw verified JSON benchmark outputs and logs (Phases 1–7)
-├── paper/                # LaTeX technical report (PDF + .tex + 8 vector figures + plot script)
+├── results/              # All raw verified JSON benchmark outputs and logs (Phases 1–9)
+├── paper/                # LaTeX technical report (PDF + .tex + 9 vector figures + plot scripts)
 ├── assets/               # Rendered PNG figures for README
-├── examples/             # Runnable CPU/GPU quickstart demo & local 8 GB RTX 5060 chat runners (1.7B & 9B-1M)
-├── tests/                # Pytest numerical equivalence, System 2, LiveEvolve, KDA, Hybrid 3:1, FastWeightTTT, SpanStore, Qwen3-1.7B, Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA & AWQ-W4A16 tests (32 passing)
+├── examples/             # Quickstart demo, local 8 GB RTX 5060 CLI runners (1.7B & 9B-1M), and Gradio 6 + OpenAI /v1 Tool-Calling Web UI (`web_chat_tools_5060.py`)
+├── tests/                # Pytest numerical equivalence, System 2, LiveEvolve, KDA, Hybrid 3:1, FastWeightTTT, SpanStore, Qwen3-1.7B, Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA, AWQ-W4A16 & CUDA-Graph tests (33 passing)
 ├── pyproject.toml        # Editable pip package configuration
 ├── README.md             # English documentation
 ├── README_zh.md          # Chinese documentation
@@ -248,9 +248,9 @@ This project is licensed under the **MIT Non-Commercial License ([MIT-NC](LICENS
 - **Permitted**: Free for academic research, teaching, evaluation, and personal non-commercial use, copy, modification, and redistribution.
 - **Restricted**: Any commercial use (including proprietary integration, commercial SaaS/API hosting, or paid services/weights) requires prior written permission or a commercial license from the author (`gulou`).
 
-## Resolved Bottlenecks & Remaining Frontier (50B–100B Multi-GPU Compute)
+## Resolved Bottlenecks & Next Research Frontiers (Phases 1–9 Complete)
 
-Phases 5–7 systematically closed **all 10 algorithmic and engineering bottlenecks** verified on NVIDIA RTX 6000 Ada (`20/20` unit tests passing, `AnchorBitExact = True`). Full competitive comparison & audit: [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md). The sole remaining frontier is multi-GPU cluster compute to run the verified 1.452B / 1.335B dual-track pretraining scripts across 50B–100B Web+Math+Code tokens.
+Phases 5–9 systematically closed all core algorithmic, scaling, and consumer-hardware bottlenecks (`33/33` unit tests passing, `AnchorBitExact = True`), culminating in real-hardware verified **`SNCE-HybridSWA-9B-1M`** (`94.0%` GSM8K, `100%` 1M NIAH, `153.5 MB` O(1) state, `39.5 tok/s` CUDA-Graph decode in `4.27 GB` VRAM on an 8 GB RTX 5060). Full audit & next research directions (9B-scale LiveEvolve continual learning, Free-Energy adaptive thinking-budget halting, multi-hop 1M synthesis, and pure zero-attention exact copying): [docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md](docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) & [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md).
 
 ## Citation
 

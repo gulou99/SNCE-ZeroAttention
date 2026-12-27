@@ -325,14 +325,49 @@ SNCE-FreeEnergy (snce/delta_product.py, snce/free_energy_system2.py, snce/cognit
 
 ![SNCE-ZeroAttn-1.7B-Distill v2 Results](../assets/fig_distill_1b7_v2.png)
 
+> **v3 补充（65.54M Token 精馏发布至 [gulou69/SNCE-ZeroAttn-1.7B-Distill](https://huggingface.co/gulou69/SNCE-ZeroAttn-1.7B-Distill)）**：Stage 1 28 层余弦相似度推至 `0.9447`（`rel_mse=0.1146`）；Stage 2（65.54M Token，7.39h，0 NaN）进一步将 Base WT2 PPL 压至 **`20.78`**（距 36T 全注意力教师 `19.13` 仅差 `1.65` PPL）、UltraChat `6.25`、GSM8K `45.0%`、Fast-Weight TTT `121.74 → 55.90`（`381 ms`）、Bank-1 2027 私有知识 `2.32` 且 Base WT2 **`0.00` 漂移**，并在本机 Windows 8 GB RTX 5060 通过零 `mmap` 流式直装器实机验通（`3.49 GB` VRAM）。
+
 ---
 
-## 6. 诚实边界与未来展望
+### 5.11 Phase 9：8 GB 消费级显卡 1,000,000 上下文 9B 旗舰引擎与双路线真机对照（RTX 6000 Ada + 本机 8 GB RTX 5060）
 
-截至 Phase 8，我们不仅闭合了 Phase 5–7 的全部 **10 项算法与算子短板**，更通过 **`SNCE-ZeroAttn-1.7B-Distill v2`** 在单卡 RTX 6000 Ada 上用不到 **5 小时 / 41M Token**（不到教师 36T 语料的 **0.0001%**）将 100% 零注意力模型的官方 GSM8K 实测推上 **`50.0%`**（7.1× 跃升），并实现中英文问答、Python 算法编程、数学推理全通、0.00 遗忘持续学习与 8 GB 消费级显卡可部署。剩余客观前沿非常清晰：
+针对「能否在个人 **8 GB 显卡（实际可用 ~6.6 GB VRAM）** 上同时跑出 **9B 满血智商 + 1,000,000 Token 恒定显存上下文**」这一核心工程与研究命题，我们在 Apache-2.0 `Qwen/Qwen3.5-9B`（`9.02B` 纯文本参数，原生 24 层 `GatedDeltaNet` + 8 层 `full_attention`，原版 1M 上下文 KV Cache 高达 **`32.0 GB`** 直接爆卡）上完整实现并真机对照了两条架构路线（代码：[snce/qwen35_zero_attn.py](../snce/qwen35_zero_attn.py)、[snce/quant_w4a16.py](../snce/quant_w4a16.py)）：
 
-1. **继续放大蒸馏语料至 200M–1B Token（进一步贴近教师 90%+）**：v2 在 41M Token 处仍处于下降通道，继续跑至 200M–500M Token 有望把 GSM8K 推向 `58%–64%`、WT2 PPL 压入 `~20.x`。
-2. **100% 纯血从零预训练（50B–100B+ 多卡集群算力）**：如需彻底脱离 Apache-2.0 教师谱系、产出纯血从零预训练 1.5B 权重，可直接使用已验证的 [`scripts/pretrain_snce_1b5_dual_track.py`](../scripts/pretrain_snce_1b5_dual_track.py) 上 8×H100 跑满 100B Token。
-3. **三层记忆的分工界限**：亚秒级末层 `InSessionFastWeightTTT` 需调低学习率（`5e-3`）或搭配自生成 QA 卡片防止纯文档措辞过拟合；精确闭卷多实体学习交由隔离 `Bank-k`（PPL `2.03`、`0.00` 遗忘），超长逐字拷贝交由 $O(1)$ `EpisodicSpanStore` 兜底。
+1. **路线 A：`SNCE-ZeroAttn-9B-1M`（100% 纯零注意力外科手术式替换 — [gulou69/SNCE-ZeroAttn-9B-1M](https://huggingface.co/gulou69/SNCE-ZeroAttn-9B-1M)）**：
+   - 原封不动保留 24 层万亿 Token `GatedDeltaNet` + 32 层 SwiGLU MLP + 248K 词表，**仅替换 8 层 `full_attention`**（第 3, 7, 11, 15, 19, 23, 27, 31 层）为 `GatedDeltaNet`；
+   - 单份共享 18 GB BF16 骨干双教师蒸馏（RTX 6000 Ada 9.1h，峰值 `28.08 GB`，`0 NaN`）：Stage 1 8 层对齐 `cos_sim=0.8825`（WT2 `1,202,829 → 14.658`），Stage 2 248K 分块 KL + 前沿 `Qwen4-35B-A3B` SeqKD 后 **WT2 PPL=`10.407`、UltraChat=`3.903`**（反超教师 `4.186`）；
+   - 全 1,000,000 Token 流式审计状态严格锁定 **`34.00 MB` BF16（较原版 32 GB 缩 941 倍）**，本机 8 GB RTX 5060 实测 `4.505 GB` 峰值显存、`0.000 GB` 流式漂移；
+   - **诚实短板暴露**：本机 8 GB RTX 5060 逐题实测揭示，彻底移除全部 8 层局部注意力归纳头（Induction Heads）后，即便 0 显存 `LongContextEpisodicIndex` 100%（3/3）把正确密码检索进 250-token 提示词，模型在短距离逐字复制 6 位随机数字时仍出现 `2/3` 换位错（`381904→381940`、`742615→742915`，64K NIAH `33.3%`、1M NIAH `0.0%`），且公式心算（`15-4+12=19`）与复杂代码指针易滑坡，GSM8K 仅 `32.0%`。
 
-> **系统架构横向对比与弱项优化路线图（Phase 5–7 全部验收）**：完整竞品对比与逐项验收结果详见 [SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。
+2. **路线 B：`SNCE-HybridSWA-9B-1M`（零智商折损旗舰方案 — [gulou69/SNCE-HybridSWA-9B-1M](https://huggingface.co/gulou69/SNCE-HybridSWA-9B-1M)）**：
+   - **架构洞见**：**100.0% 保留 `Qwen/Qwen3.5-9B` 全部 32 层原厂权重**——24 层原生 `GatedDeltaNet` 用 `25.5 MB` 承担百万全局叙事记忆，8 层原生注意力约束为 **StreamingLLM Sink-Safe 4K 滑动窗口（`Qwen35SlidingWindowAttention`, `W=4096, sink=4`）** 并采用局部连续部分 RoPE `[0..W-1]`，将 8 层 KV 永久锁死在 **`128.0 MB`**（合计 **`153.50 MB` 恒定 $O(1)$ 状态，较原版 32 GB 缩 208 倍，彻底消除 OOD RoPE 崩溃**）；
+   - **AWQ 激活感知通道缩放 4-bit 量化（`snce/quant_w4a16.py`, `α=0.5`）+ 零 `mmap` 元设备流式装载**：32 层 + 248K `lm_head` 压进 **`3.939 GB` 融合 Tensor-Core INT4** + `1.895 GB` CPU 无损 BF16 `embed_tokens`（彻底解决 Windows `os error 1455` 页面文件崩溃）；WT2 PPL 仅从 BF16 `8.086` 微升至 4-bit **`8.541`（`Δ = +0.455`）**；
+   - **原生 PyTorch 全 32 层 `CUDA Graph` 单步解码引擎（`SNCECudaGraphDecoder`）**：消灭 72 次 `einsum`、128 MB KV 拷贝、全缓存重算 RoPE 与 Windows WDDM 上千次核函数发射延迟，将本机 8 GB RTX 5060 纯解码从 `12.6 tok/s` 暴提 **3.13× 至 `39.5 tok/s`（`25.3 ms/tok`，`96/96 = 100.0%` 与 Eager 逐字一致，`4.27 GB` 峰值显存）**，并附带多轮/工具前缀 State 缓存（Tool 第 2 轮压至 `0.86s`）、原生 Qwen3.5 XML Tools 调用与 5 档硬思考预算收束（`off/low/medium/high/max`，自动注入 `\n</think>\n\n`）。
+
+| 9B 百万上下文引擎真机对照（RTX 6000 Ada + 本机 8 GB RTX 5060） | 1M 状态 (BF16) | WT2 PPL ↓ | GSM8K (`N=50`) ↑ | **1M 逐字 NIAH** ↑ | **5060 64K NIAH** ↑ | **5060 峰值显存** | **5060 解码速度** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 原版 `Qwen/Qwen3.5-9B`（全量 KV） | `32,000 MB` *(OOM)* | `8.086` *(BF16)* | — | 8 GB OOM | 8 GB OOM | **OOM (>36 GB)** | OOM |
+| `SNCE-ZeroAttn-9B-1M`（100% 零注意力 W4A16） | **`34.0 MB`** *(941×↓)* | `10.407` *(BF16)* | `32.0%` | `0.0%` *(0/3)* | `33.3%` *(1/3)* | **`4.505 GB`** *(漂移 0.000)* | `10.7 tok/s` |
+| **`SNCE-HybridSWA-9B-1M`（AWQ W4A16 + CUDA Graph）** | **`153.5 MB`** *(208×↓)* | **`8.541`** *(4-bit!)* | **`94.0%` (47/50)** | **`100.0%` (3/3)** | **`100.0%` (3/3)** | **`4.27 / 5.31 GB`** *(漂移 0.000)* | **`39.5 tok/s`** *(E2E `37.1`)* |
+
+*原始日志：[snce_hybrid_swa_9b_1m_results.json](../results/snce_hybrid_swa_9b_1m_results.json)、[local_5060_hybrid_swa_9b_1m_bench.json](../results/local_5060_hybrid_swa_9b_1m_bench.json)、[snce_zeroattn_9b_1m_results.json](../results/snce_zeroattn_9b_1m_results.json)、[local_5060_9b_1m_bench.json](../results/local_5060_9b_1m_bench.json)。全套单元测试已扩展至 **`33/33 passed`**。*
+
+![9B 1M-Context Real 8 GB RTX 5060 Comparison](../assets/fig_9b_1m_rtx5060_comparison.png)
+
+---
+
+## 6. 诚实边界与下一阶段核心研究方向
+
+截至 **Phase 9**，SNCE 项目已在单卡/8 GB 消费级硬件上系统性地攻克了：
+- **O(1) 零注意力/极低状态百万上下文**（1.7B `28 MB` / 9B ZeroAttn `34 MB` / 9B Hybrid-SWA `153.5 MB`，`0.000 GB` 漂移，3.13× `CUDA Graph` 达 `39.5 tok/s`）；
+- **零回放持续学习与无遗忘进化**（冻结 Layer-0 SIGReg + 马氏隔离 + 尾部惊奇度零边界自动建库 + SEAL 闭卷 `99.17%` + KL-RLVR/PRM + KL 保护睡眠 `+0.64%` + 亚秒级 Fast-Weight TTT）；
+- **零注意力 System 2 自由能推理与双条件不动点停机**（`99.96%/99.94%/98.69%` 精准对齐理论深度 `1.50/3.50/5.50`）；
+- **消费级 8 GB 显卡满血 9B 智商与精确召回闭环**（`94.0%` GSM8K + `100.0%` 1M 逐字 NIAH + 原生 Tools + 硬思考预算收束）。
+
+当前最值得深挖的 **4 个高价值前沿研究方向**：
+1. **将 SNCE 认知引擎全套嫁接到 `SNCE-HybridSWA-9B-1M`（9B 级真·终身在线进化）**：此前在线 SEAL、KL-RLVR/PRM、System 2 自由能验证器与亚秒级 Fast-Weight TTT 仅在 `417M` / `1.87B` 上跑通；现在我们手里有了 **94% GSM8K 的 9B 满血底座**，把 `InSessionFastWeightTTT`、隔离 `DomainSchemaBank`（0 遗忘闭卷学私有文档/代码库）与**过程级自由能 PRM 验证器**直接装配到 9B-1M 上，能够把“边聊边学、越用越聪明”从 417M 科研原型推进到真正实用的 9B 个人持续进化智能体。
+2. **用 `System 2` 自由能验证器取代人工静态 `Thinking Budget`（自适应思考强度）**：目前 5 档思考预算由用户手动选择；结合 Phase 7 的**双条件不动点收敛停机 + 过程级能量 PRM**，可以让 9B 模型在 `<think>` 过程中自己感知“推理已收敛”自动提前 `</think>`、在“能量突刺/算错”时自动多想并回溯修正。
+3. **100 万上下文的“深层跨段综合推理”而非仅单针检索**：目前 `LongContextEpisodicIndex` 已做到单针 100% 召回，但面对跨 50 万字的多文档对比/多跳聚合问题（Multi-Hop Global Synthesis over 1M），可研究**层次化图式摘要树 + 24 层 `GatedDeltaNet` 全局状态与 SWA 4K 局部窗口的双向门控融合**。
+4. **纯零注意力 `Induction Head` 机理补齐（理论突破方向）**：Phase 9 实证表明，彻底移除 8 层局部注意力会导致 6 位数字串拷贝换位错；深入研究如何用极小秩的局部卷积/正交多反射 `DeltaProduct (n_h=4)` 或可微哈希寻址在不引入注意力矩阵的前提下恢复 100% 精确逐字拷贝，仍是极具发表价值的底层架构难题。
+
+> **系统架构横向对比与弱项优化路线图（Phase 5–9 全部验收）**：完整竞品对比与逐项验收结果详见 [SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。
