@@ -1,25 +1,26 @@
 """Interactive 1,000,000-Token Local Chat & Long-Doc Engine for 8 GB GPUs (RTX 5060 / 4060).
 
-Runs **`SNCE-ZeroAttn-9B-1M`** (9.02B text parameters, 100% Zero-Attention, 33 MB O(1) state!)
-inside **~4.5 GB VRAM** on an 8 GB consumer GPU using native PyTorch fused Tensor-Core `W4A16`
-INT4 (`torch._weight_int4pack_mm`) + lossless CPU-resident `embed_tokens` + 0-VRAM CPU RAM
-`LongContextEpisodicIndex` (exact verbatim needle/symbol recall across 1,000,000 tokens!).
+Runs **`SNCE-HybridSWA-9B-1M`** (recommended zero-IQ-loss, 94.0% GSM8K, 153.5 MB O(1) state!) or
+**`SNCE-ZeroAttn-9B-1M`** (100% Zero-Attention, 34.0 MB O(1) state!) inside **~4.5 GB VRAM** on an
+8 GB consumer GPU using native PyTorch fused Tensor-Core `W4A16` INT4 (`torch._weight_int4pack_mm`,
+with AWQ channel scaling) + lossless CPU-resident `embed_tokens` + 0-VRAM CPU RAM
+`LongContextEpisodicIndex` (100% digit-exact needle recall across 1,000,000 tokens!).
 
 Commands during chat:
     /ingest <path>       Stream a file or entire code directory (up to 1M+ tokens!) into the
-                         33 MB O(1) GPU state + 0-VRAM CPU RAM Episodic Index.
-    /save_state <path>   Save the 33 MB brain state snapshot to disk for instant reload later.
-    /load_state <path>   Reload a saved 33 MB brain state snapshot in <0.2s.
+                         fixed O(1) GPU state + 0-VRAM CPU RAM Episodic Index.
+    /save_state <path>   Save the O(1) brain state snapshot to disk for instant reload later.
+    /load_state <path>   Reload a saved O(1) brain state snapshot in <0.2s.
     /reset               Clear conversation state and episodic index.
     /stats               Show live GPU VRAM, seen tokens, state size, and indexed spans.
     /exit                Quit.
 
 Usage:
-    # Download compact ~6.3 GB W4A16 package from HuggingFace automatically and run smoke test:
-    python examples/local_chat_9b_1m_5060.py --repo-id gulou69/SNCE-ZeroAttn-9B-1M --smoke-test
+    # Recommended zero-IQ-loss 1M engine (AWQ W4A16, 94% GSM8K, 100% 1M NIAH, ~4.5 GB VRAM):
+    python examples/local_chat_9b_1m_5060.py --repo-id gulou69/SNCE-HybridSWA-9B-1M --ckpt checkpoints/snce_hybrid_swa_9b_1m --smoke-test
 
-    # Interactive chat + 1M context ingestion on local 8 GB RTX 5060:
-    python examples/local_chat_9b_1m_5060.py --ckpt checkpoints/snce_zeroattn_9b_1m
+    # Pure 100% Zero-Attention 1M research variant (34 MB state):
+    python examples/local_chat_9b_1m_5060.py --repo-id gulou69/SNCE-ZeroAttn-9B-1M --ckpt checkpoints/snce_zeroattn_9b_1m
 """
 
 from __future__ import annotations
@@ -99,8 +100,9 @@ def load_9b_on_8gb_gpu(ckpt_dir: Path, device: torch.device):
         quantize_module_w4a16_(model, target_device=device, group_size=128, offload_embed_to_cpu=True)
 
     vram_gb = torch.cuda.memory_allocated() / (1024**3) if device.type == "cuda" else 0.0
+    model_tag = f"SNCE-HybridSWA-9B-1M (W={cfg.swa_window_size})" if cfg.hybrid_swa_layers else "SNCE-ZeroAttn-9B-1M (0% Attn)"
     print(
-        f"[Ready in {time.time() - t0:.1f}s] SNCE-ZeroAttn-9B-1M loaded | "
+        f"[Ready in {time.time() - t0:.1f}s] {model_tag} loaded | "
         f"GPU VRAM = {vram_gb:.2f} GB | Fixed 1M-Context State = {cfg.fixed_state_bytes(1, 2)/(1024**2):.1f} MB",
         flush=True,
     )

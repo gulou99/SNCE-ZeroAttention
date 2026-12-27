@@ -356,3 +356,79 @@ def test_cuda_9b_d128_c32_and_c64_triton_fwd_bwd_zero_smem_oom():
         assert k.grad is not None and torch.isfinite(k.grad).all()
         assert v.grad is not None and torch.isfinite(v.grad).all()
 
+
+def test_hybrid_swa_exact_streaming_sink_eviction_and_153mb_budget():
+    """Verify SNCE-HybridSWA-9B-1M matches full-attn inside window W, evicts strictly to W with sinks, and caps 1M state to 153.5 MB."""
+    torch.manual_seed(17)
+    cfg = _tiny_cfg(hybrid_swa_layers=[3], swa_window_size=32, swa_sink_tokens=4, use_triton=False)
+    model = SNCEQwen35ZeroAttnModel(cfg).eval()
+
+    # 1. Inside window (L=28 <= W=32): full forward == chunked streaming (16 + 12) == single-token decode (27 + 1)!
+    ids = torch.randint(0, 256, (1, 28))
+    with torch.no_grad():
+        lg_full, _ = model(ids, return_state=True)
+        _, st1 = model(ids[:, :16], return_state=True)
+        lg_chunk, st2 = model(ids[:, 16:], state=st1, return_state=True)
+        assert (lg_full[:, 16:] - lg_chunk).abs().max().item() < 1e-4
+
+        _, st27 = model(ids[:, :27], return_state=True)
+        lg_step, st28 = model(ids[:, 27:28], state=st27, return_state=True)
+        assert (lg_full[:, 27:] - lg_step).abs().max().item() < 1e-4
+
+        # 2. Beyond window (stream 128 tokens > W=32): SWA KV cache stays capped at exact length W=32 with sink preserved!
+        sink_k0 = st1.conv_states[3][:, :, :4, :].clone()
+        long_ids = torch.randint(0, 256, (1, 128))
+        st_run = st1
+        for p in range(0, 128, 16):
+            _, st_run = model(long_ids[:, p : p + 16], state=st_run, return_state=True)
+        assert st_run.conv_states[3].size(2) == 32, f"Expected SWA cache len 32, got {st_run.conv_states[3].shape}"
+        assert st_run.recurrent_states[3].size(2) == 32
+        assert torch.allclose(st_run.conv_states[3][:, :, :4, :], sink_k0, atol=1e-5), "Attention sink tokens were not preserved!"
+
+    # 3. Verify exact 9B Hybrid-SWA 1M-context fixed state budget == 153.50 MB BF16!
+    cfg_9b_swa = SNCEQwen35Config(hybrid_swa_layers=[3, 7, 11, 15, 19, 23, 27, 31], swa_window_size=4096, swa_sink_tokens=4)
+    state_mb = cfg_9b_swa.fixed_state_bytes(batch_size=1, dtype_bytes=2) / (1024**2)
+    assert 153.0 <= state_mb <= 154.0, f"Expected ~153.5 MB 9B Hybrid-SWA state, got {state_mb:.2f} MB"
+
+
+def test_awq_scaled_w4a16_reduces_outlier_error_and_roundtrips():
+    """Verify AWQ activation-aware channel scaling slashes INT4 error on spiky outlier channels & survives disk round-trip."""
+    torch.manual_seed(2026)
+    K, N = 256, 128
+    lin = torch.nn.Linear(K, N, bias=False)
+    # Create heavy outlier activations (2% channels 40x larger, matching real LLM hidden states!)
+    x = torch.randn(32, K)
+    outlier_idx = torch.tensor([3, 47, 130, 211])
+    x[:, outlier_idx] *= 40.0
+    y_ref = lin(x)
+
+    # Naive RTN INT4 vs AWQ channel-scaled INT4
+    rtn = W4A16Linear.from_linear(lin, group_size=128, target_device=torch.device("cpu"))
+    act_scale = x.abs().mean(dim=0).pow(0.5)
+    awq = W4A16Linear.from_linear(lin, group_size=128, target_device=torch.device("cpu"), act_scale=act_scale)
+
+    err_rtn = (rtn(x) - y_ref).pow(2).mean().sqrt().item()
+    err_awq = (awq(x) - y_ref).pow(2).mean().sqrt().item()
+    assert err_awq < err_rtn * 0.75, f"AWQ scaling did not reduce outlier error enough: AWQ={err_awq:.4f} vs RTN={err_rtn:.4f}"
+
+    # Verify full save_w4a16_checkpoint -> zero-RAM meta load_w4a16_weights_into_model_ round-trip on Hybrid-SWA!
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    cfg = _tiny_cfg(hybrid_swa_layers=[3], swa_window_size=32, use_triton=False)
+    m = SNCEQwen35ZeroAttnModel(cfg).eval()
+    act_scales = {"layers.3.self_attn.q_proj": torch.ones(256) * 2.0, "layers.3.mlp.gate_proj": torch.ones(256) * 1.5}
+    ids = torch.randint(0, 256, (1, 12))
+    with torch.no_grad():
+        ref_lg, _ = m(ids)
+    with tempfile.TemporaryDirectory() as td:
+        save_w4a16_checkpoint(m, td, group_size=128, min_params_to_quantize=32_000, act_scales=act_scales)
+        with torch.device("meta"):
+            m_q = SNCEQwen35ZeroAttnModel(cfg)
+        load_w4a16_weights_into_model_(m_q, td, device=dev)
+        m_q.eval()
+        with torch.no_grad():
+            q_lg, st = m_q(ids.to(dev), return_state=True)
+        rel = (q_lg.float().cpu() - ref_lg.float()).abs().mean().item() / ref_lg.float().abs().mean().item()
+        assert rel < 0.20, f"Hybrid-SWA AWQ W4A16 rel error too high: {rel:.4f}"
+        assert st.seen_tokens == 12
+
+

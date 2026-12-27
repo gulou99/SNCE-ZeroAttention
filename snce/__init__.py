@@ -55,6 +55,7 @@ from .quant_w4a16 import (
 from .qwen35_zero_attn import (
     LongContextEpisodicIndex,
     Qwen35GatedDeltaNet,
+    Qwen35SlidingWindowAttention,
     Qwen35TeacherAttention,
     SNCEQwen35Config,
     SNCEQwen35State,
@@ -109,6 +110,7 @@ __all__ = [
     "SNCEQwen35Config",
     "SNCEQwen35State",
     "Qwen35GatedDeltaNet",
+    "Qwen35SlidingWindowAttention",
     "Qwen35TeacherAttention",
     "LongContextEpisodicIndex",
     "SNCEQwen35ZeroAttnModel",

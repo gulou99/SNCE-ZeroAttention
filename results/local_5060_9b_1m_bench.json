@@ -1,0 +1,122 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "ckpt_dir": "checkpoints\\snce_zeroattn_9b_1m",
+  "boot_sec": 29.76,
+  "idle_vram_gb": 3.986,
+  "peak_vram_gb": 4.505,
+  "avg_decode_tok_s": 10.7,
+  "stream_tokens": 65536,
+  "stream_sec": 167.61,
+  "stream_prefill_tok_s": 391.0,
+  "stream_vram_drift_gb": 0.0,
+  "fixed_state_mb": 34.0,
+  "vram_trace": {
+    "tok_1024": {
+      "vram_gb": 4.043,
+      "state_mb": 34.0
+    },
+    "tok_16384": {
+      "vram_gb": 4.043,
+      "state_mb": 34.0
+    },
+    "tok_32768": {
+      "vram_gb": 4.043,
+      "state_mb": 34.0
+    },
+    "tok_65536": {
+      "vram_gb": 4.043,
+      "state_mb": 34.0
+    }
+  },
+  "niah_em_pct": 33.33,
+  "niah_details": [
+    {
+      "depth_tok": 9830,
+      "expected": "SNCE-9B-ALPHA-381904",
+      "retrieved_has_code": true,
+      "retrieve_ms": 11.14,
+      "answer": "SNCE-9B-ALPHA-381940",
+      "hit": false
+    },
+    {
+      "depth_tok": 32768,
+      "expected": "SNCE-9B-BETA-742615",
+      "retrieved_has_code": true,
+      "retrieve_ms": 0.53,
+      "answer": "SNCE-9B-ALPHA-742915",
+      "hit": false
+    },
+    {
+      "depth_tok": 55705,
+      "expected": "SNCE-9B-GAMMA-905318",
+      "retrieved_has_code": true,
+      "retrieve_ms": 0.37,
+      "answer": "SNCE-9B-GAMMA-905318",
+      "hit": true
+    }
+  ],
+  "state_snapshot": {
+    "size_mb": 34.02,
+    "save_ms": 62.9,
+    "load_ms": 34.1,
+    "seen_tokens": 65536
+  },
+  "intelligence_samples": {
+    "zh_qa_direct": {
+      "thinking": false,
+      "prompt_tokens": 40,
+      "gen_tokens": 101,
+      "elapsed_sec": 12.22,
+      "tok_s": 8.3,
+      "response": "1. **稀疏激活机制**：模型仅对当前上下文窗口内最关键的 token 进行计算，而非全量计算，大幅降低了显存占用。  \n2. **动态上下文管理**：模型仅保留当前上下文窗口内的必要信息，无需存储整个历史上下文，显著减少了内存占用。  \n3. **高效推理架构**：通过优化推理流程，模型能够以极低的显存开销处理超长上下文，实现“大上下文、小显存”的平衡。"
+    },
+    "zh_math_direct": {
+      "thinking": false,
+      "prompt_tokens": 57,
+      "gen_tokens": 143,
+      "elapsed_sec": 15.96,
+      "tok_s": 9.0,
+      "response": "小明现在拥有的苹果数量计算步骤如下：\n\n1. **初始数量**：小明原本有 **15** 个苹果。\n2. **给出部分**：他给了小红 4 个苹果，所以减去 4 个。\n3. **购买部分**：他又买了 2 盒，每盒 6 个，即 $2 \\times 6 = 12$ 个。\n4. **最终计算**：将初始数量、减去给出的数量、加上买来的数量相加。\n\n$$15 - 4 + 12 = 19$$\n\n**结论：**\n小明现在一共有 **19** 个苹果。"
+    },
+    "zh_math_think": {
+      "thinking": true,
+      "prompt_tokens": 65,
+      "gen_tokens": 420,
+      "elapsed_sec": 37.39,
+      "tok_s": 11.2,
+      "response": "Here's a thinking process that leads to the solution:\n\n1.  **Analyze the Request:**\n    *   **Given:**\n        *   Distance between two cities: $420$ km.\n        *   Speed of Car A (甲): $80$ km/h.\n        *   Speed of Car B (乙): $60$ km/h.\n        *   They start at the same time and move towards each other (meeting problem).\n    *   **Questions:**\n        1.  How many hours until they meet?\n        2.  How much further did Car A travel compared to Car B when they met?\n\n2.  **Step-by-Step Solution:**\n\n    *   **Step 1: Calculate the combined speed.**\n        Since they are moving towards each other, their relative speed is the sum of their individual speeds.\n        $$V_{combined} = V_A + V_B = 80 + 60 = 140 \\text{ km/h}$$\n\n    *   **Step 2: Calculate the time to meet.**\n        *   Time = Distance / Speed\n        *   $t = 420 / 140$\n        *   $t = 3$ hours.\n\n    *   **Step 3: Calculate distance traveled by Car A.**\n        *   Distance = Speed $\\times$ Time\n        *   $D_A = 80 \\times 3 = 240$ km.\n\n    *   **Step 4: Calculate distance traveled by Car B.**\n        *   $D_B = 60 \\times 3 = 180$ km.\n\n    *   **Step 5: Calculate the difference in distance.**\n        *   Difference = $D_A - D_B$\n        *   $D_A - D_B = 240 - 180 = 60$ km.\n\n3."
+    },
+    "en_gsm_think": {
+      "thinking": true,
+      "prompt_tokens": 81,
+      "gen_tokens": 420,
+      "elapsed_sec": 37.03,
+      "tok_s": 11.3,
+      "response": "Here's a thinking process that leads to the solution:\n\n1.  **Analyze the Request:**\n    *   **Goal:** Calculate Janet's daily earnings from selling eggs at the farmers' market.\n    *   **Given Data:**\n        *   Daily egg production: 16 eggs/day.\n        *   Eggs eaten by Janet: 3 eggs/day.\n        *   Eggs used for muffins: 4 eggs/day.\n        *   Selling price per egg: $2.\n    *   **Goal:** Find the total earnings (revenue) from selling the remaining eggs.\n\n2.  **Step-by-Step Calculation:**\n\n    *   **Total Daily Production:** 16 eggs.\n    *   **Eaten by Janet:** 3 eggs.\n    *   *Note:* The prompt says \"bakes muffins for her friends\". It doesn't specify how many muffins she makes, but it implies she uses the remaining eggs to bake them. However, usually in these types of logic puzzles, if the number of muffins isn't specified, we assume the remaining eggs are sold as a whole or the \"four\" refers to the cost per egg. Let's re-read carefully: \"She sells the remainder at $2 per egg.\" This implies she sells the *remaining* eggs, not the muffins themselves. So, I need to calculate how many eggs are left after eating and baking.\n    *   **Eaten by Janet:** 3 eggs.\n    *   *Used for muffins:* The prompt says \"uses four for making muffins\". This is slightly ambiguous. Does it mean she uses 4 eggs *per day* for muffins? Or does it mean she uses 4 eggs *per muffin*?\n        *   Interpretation A: She uses 4 eggs per muffin. If she makes muffins every day, she needs 4 eggs per day.\n        *   Interpretation B: She uses 4 eggs *per day* ("
+    },
+    "en_code_prime": {
+      "thinking": false,
+      "prompt_tokens": 55,
+      "gen_tokens": 240,
+      "elapsed_sec": 19.97,
+      "tok_s": 12.0,
+      "response": "Here is the implementation of the `is_prime` function with O(sqrt(n)) time complexity, followed by verification on the specified numbers.\n\n### The Logic\nTo check if a number $n$ is prime:\n1. Handle edge cases: If $n \\le 1$, it's not prime.\n2. Check divisibility by small primes (2 and 3).\n3. Loop from $i = 5$ up to $\\sqrt{n}$ in steps of 6 ($i, i+2, i+4$). This covers all potential factors because any composite number must have a factor less than or equal to its square root, and all primes greater than 3 are of the form $6k \\pm 1$.\n4. If no divisor is found, the number is prime.\n\n### Python Implementation\n\n```python\ndef is_prime(n: int) -> bool:\n    \"\"\"\n    Returns True if n is a prime number, False otherwise.\n    Time complexity: O(sqrt(n))\n    \"\"\"\n    # Handle edge cases\n    if n <= 1:\n        return False\n    if n == 2:"
+    },
+    "zh_code_lru": {
+      "thinking": false,
+      "prompt_tokens": 53,
+      "gen_tokens": 300,
+      "elapsed_sec": 26.08,
+      "tok_s": 11.5,
+      "response": "下面是一个使用 Python 实现的 LRU 缓存类，时间复杂度为 O(1)，空间复杂度为 O(n)。\n\n```python\nclass Node:\n    def __init__(self, key, value):\n        self.key = key\n        self.value = value\n        self.prev = None\n        self.next = None\n\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = {}\n        self.head = Node(None, None)  # 虚拟头节点\n        self.tail = Node(None, None)  # 虚拟尾节点\n\n    def _add_node(self, node):\n        \"\"\"将新节点插入到头部\"\"\"\n        self.head.next = node\n        node.prev = self.head\n        self.head = node\n\n    def _remove_node(self, node):\n        if node is self.head:\n            self.head = node.next\n            if self.head:\n                self.head.prev = None\n        else:\n            self.tail.prev = node.prev\n            if node.prev:\n                node.prev.next = self.tail\n        if node == self.tail:\n            self.tail = node.prev\n\n    def _move_to_head(self, node):\n        # 从当前位置移除\n        self._remove_node(node)\n        # 插入到头部\n        self._add_node(node)\n\n    def get(self, key: int)"
+    },
+    "en_logic_think": {
+      "thinking": true,
+      "prompt_tokens": 67,
+      "gen_tokens": 420,
+      "elapsed_sec": 36.66,
+      "tok_s": 11.5,
+      "response": "Here's a thinking process that leads to the solution:\n\n1.  **Analyze the Problem:**\n    *   There are three boxes: \"Apples\", \"Oranges\", \"Mixed\".\n    *   The labels are ALL WRONG. This means:\n        *   The box labeled \"Apples\" does *not* contain only Apples.\n        *   The box labeled \"Oranges\" does not contain only Oranges.\n        *   The box labeled \"Mixed\" does not contain only Mixed (i.e., it contains at least one fruit of a different type).\n    *   Goal: Pick one fruit from ONE box, deduce the correct label for all three boxes with 100% certainty.\n\n2.  **Analyze the Constraints:**\n    *   Since every label is wrong, the box labeled \"Apples\" must contain something other than Apples. It could be Oranges or Mixed.\n    *   The box labeled \"Oranges\" cannot contain Oranges. It could be Apples or Mixed.\n    *   The box labeled \"Mixed\" cannot contain Mixed. It must contain Apples or Oranges.\n    *   Crucially, if a box contains only Apples, it cannot be labeled \"Apples\". If it contains only Oranges, it cannot be labeled \"Oranges\". If a box contains mixed, it cannot be labeled \"Apples\" or \"Oranges\".\n\n3.  **Evaluate the Options:**\n    *   *Option A: Pick from \"Apples\".*\n        *   If I pick an apple, the label \"Apples\" is wrong (obviously). But does it tell me if it's \"Oranges\" or \"Mixed\"? No, because both \"Oranges\" and \"Mixed\" could contain apples.\n        *   If I pick an orange, it could be \"Oranges\" or \"Mixed\".\n        *   *Conclusion:* This path seems ambiguous.\n\n    *   *Option B: Pick a"
+    }
+  }
+}

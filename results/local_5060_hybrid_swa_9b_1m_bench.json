@@ -1,0 +1,126 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "ckpt_dir": "checkpoints\\snce_hybrid_swa_9b_1m",
+  "boot_sec": 17.63,
+  "idle_vram_gb": 3.961,
+  "peak_vram_gb": 5.307,
+  "avg_decode_tok_s": 13.0,
+  "stream_tokens": 65536,
+  "stream_sec": 167.42,
+  "stream_prefill_tok_s": 391.4,
+  "stream_vram_drift_gb": 0.0,
+  "fixed_state_mb": 153.5,
+  "vram_trace": {
+    "tok_1024": {
+      "vram_gb": 4.041,
+      "state_mb": 57.5
+    },
+    "tok_4096": {
+      "vram_gb": 4.134,
+      "state_mb": 153.5
+    },
+    "tok_16384": {
+      "vram_gb": 4.134,
+      "state_mb": 153.5
+    },
+    "tok_32768": {
+      "vram_gb": 4.134,
+      "state_mb": 153.5
+    },
+    "tok_65536": {
+      "vram_gb": 4.134,
+      "state_mb": 153.5
+    }
+  },
+  "niah_em_pct": 100.0,
+  "niah_details": [
+    {
+      "depth_tok": 9830,
+      "expected": "SNCE-9B-ALPHA-381904",
+      "retrieved_has_code": true,
+      "retrieve_ms": 4.03,
+      "answer": "SNCE-9B-ALPHA-381904",
+      "hit": true
+    },
+    {
+      "depth_tok": 32768,
+      "expected": "SNCE-9B-BETA-742615",
+      "retrieved_has_code": true,
+      "retrieve_ms": 0.34,
+      "answer": "SNCE-9B-BETA-742615",
+      "hit": true
+    },
+    {
+      "depth_tok": 55705,
+      "expected": "SNCE-9B-GAMMA-905318",
+      "retrieved_has_code": true,
+      "retrieve_ms": 0.48,
+      "answer": "SNCE-9B-GAMMA-905318",
+      "hit": true
+    }
+  ],
+  "state_snapshot": {
+    "size_mb": 153.52,
+    "save_ms": 181.7,
+    "load_ms": 89.9,
+    "seen_tokens": 65536
+  },
+  "intelligence_samples": {
+    "zh_qa_direct": {
+      "thinking": false,
+      "prompt_tokens": 40,
+      "gen_tokens": 83,
+      "elapsed_sec": 7.01,
+      "tok_s": 11.8,
+      "response": "零注意力模型通过摒弃传统 Transformer 中随序列长度平方增长的自注意力机制，彻底消除了海量上下文带来的显存爆炸问题。它将长序列建模转化为固定大小的局部状态更新或线性投影，使得显存占用仅与序列长度呈线性关系甚至完全解耦。这种架构设计让模型能够以恒定且极低的显存成本（几十 MB）处理百万级长度的输入数据。"
+    },
+    "zh_math_direct": {
+      "thinking": false,
+      "prompt_tokens": 57,
+      "gen_tokens": 215,
+      "elapsed_sec": 16.3,
+      "tok_s": 13.2,
+      "response": "我们可以分步骤来计算小明现在拥有的苹果数量：\n\n**第一步：计算给出苹果后剩余的数量**\n小明原本有 15 个苹果，给了小红 4 个。\n算式：$15 - 4 = 11$（个）\n此时小明剩下 11 个苹果。\n\n**第二步：计算新买的苹果数量**\n小明买了 2 盒苹果，每盒有 6 个。\n算式：$2 \\times 6 = 12$（个）\n小明新买了 12 个苹果。\n\n**第三步：计算现在的总数量**\n将剩下的苹果和新买的苹果加在一起。\n算式：$11 + 12 = 23$（个）\n\n或者也可以列成一个综合算式：\n$15 - 4 + (2 \\times 6) = 11 + 12 = 23$\n\n**结论：**\n小明现在一共有 **23** 个苹果。"
+    },
+    "zh_math_think": {
+      "thinking": true,
+      "prompt_tokens": 65,
+      "gen_tokens": 420,
+      "elapsed_sec": 30.55,
+      "tok_s": 13.7,
+      "response": "Here's a thinking process that leads to the solution:\n\n1.  **Analyze the Problem:**\n    *   **Given:**\n        *   Distance between two places ($S$) = 420 km.\n        *   Speed of Car A ($v_A$) = 80 km/h.\n        *   Speed of Car B ($v_B$) = 60 km/h.\n        *   They start at the same time and move towards each other (opposite directions).\n    *   **Questions:**\n        1.  How many hours until they meet? ($t$)\n        2.  How much further did Car A travel than Car B when they met? ($\\Delta S$)\n\n2.  **Part 1: Calculate the Time to Meet ($t$)**\n    *   *Concept:* When two objects move towards each other, their relative speed is the sum of their individual speeds. The total distance covered by both cars combined equals the initial distance between them.\n    *   *Formula:* $Time = \\frac{Total Distance}{Sum of Speeds}$\n    *   *Calculation:*\n        *   Sum of speeds = $80 + 60 = 140$ km/h.\n        *   Total distance = 420 km.\n        *   $t = \\frac{420}{140}$.\n    *   *Simplification:* $\\frac{420}{140} = \\frac{42}{14} = 3$.\n    *   *Result:* It takes 3 hours to meet.\n\n3.  **Part 2: Calculate the Difference in Distance ($\\Delta S$)**\n    *   *Method A: Calculate individual distances first.*\n        *   Distance traveled by Car A ($S_A$) = Speed of A $\\times$ Time = $80 \\times 3$.\n            *   $8"
+    },
+    "en_gsm_think": {
+      "thinking": true,
+      "prompt_tokens": 81,
+      "gen_tokens": 420,
+      "elapsed_sec": 31.6,
+      "tok_s": 13.3,
+      "response": "Thinking Process:\n\n1.  **Analyze the Request:** The user wants to know how much money Janet makes from selling duck eggs at the farmers' market every day, based on specific consumption and sales data. The final answer must be formatted as `#### <number>`.\n\n2.  **Extract Data:**\n    *   Total eggs laid per day: 16\n    *   Eggs eaten by Janet (breakfast): 3\n    *   Eggs used for muffins: 4\n    *   Selling price per egg: $2\n    *   Goal: Calculate total daily revenue from sales.\n\n3.  **Perform Calculations:**\n    *   Step 1: Calculate total eggs consumed/used before selling.\n        *   Breakfast + Muffins = 3 + 4 = 7 eggs.\n    *   Step 2: Calculate the number of eggs remaining for sale.\n        *   Total eggs - Used eggs = 16 - 7 = 9 eggs.\n    *   Step 3: Calculate the revenue from selling these eggs.\n        *   Remaining eggs * Price per egg = 9 * $2 = $18.\n\n4.  **Format Output:** The user requested the answer to end with `#### <number>`.\n\n5.  **Final Verification:**\n    *   16 total.\n    *   3 eaten.\n    *   4 used.\n    *   16 - 3 - 4 = 9 left.\n    *   9 * 2 = 18.\n    *   Format: #### 18.\n\n6.  **Construct Response:**\n    *   State the steps clearly.\n    *   End with the required tag.\n\n    *Draft:*\n    Janet's ducks lay 16 eggs per day.\n    She uses 3 for breakfast and 4 for muffins.\n    Total used = 3 + 4 = 7 eggs"
+    },
+    "en_code_prime": {
+      "thinking": false,
+      "prompt_tokens": 55,
+      "gen_tokens": 240,
+      "elapsed_sec": 19.13,
+      "tok_s": 12.5,
+      "response": "Here is a clean, efficient, and bug-free implementation of the `is_prime` function using the $O(\\sqrt{n})$ algorithm, followed by verification on your specified test cases.\n\n### Python Implementation\n\n```python\nimport math\n\ndef is_prime(n: int) -> bool:\n    \"\"\"\n    Determines if an integer n is prime.\n    \n    Time Complexity: O(sqrt(n))\n    Space Complexity: O(1)\n    \n    Args:\n        n (int): The number to check.\n        \n    Returns:\n        bool: True if n is prime, False otherwise.\n    \"\"\"\n    # Handle base cases for 0, 1, and 2\n    if n <= 1:\n        return False\n    if n == 2:\n        return True\n    if n % 2 == 0:\n        return False\n    \n    # Check odd divisors from 3 up to sqrt(n)\n    limit = int(math.isqrt(n)) + 1\n    for i in range(3, limit, 2):\n        if n % i == 0:\n            return False"
+    },
+    "zh_code_lru": {
+      "thinking": false,
+      "prompt_tokens": 53,
+      "gen_tokens": 300,
+      "elapsed_sec": 21.8,
+      "tok_s": 13.8,
+      "response": "下面是一个简洁完整的 LRU Cache 实现，时间复杂度为 O(1)，使用 `collections.OrderedDict`：\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        # 将访问的键移到末尾（最近使用）\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # 更新值并移到末尾\n            self.cache.move_to_end(key)\n            self.cache[key] = value\n        else:\n            if len(self.cache) >= self.capacity:\n                # 删除最久未使用的键（第一个）\n                self.cache.popitem(last=False)\n            self.cache[key] = value\n\n# 示例使用\nif __name__ == \"__main__\":\n    cache = LRUCache(2)\n    cache.put(1, 1)\n    cache.put(2, 2)\n    print(cache.get(1))   # 输出 1，并将 key=1 变为最近使用\n    cache.put(3, 3)       # 容量满"
+    },
+    "en_logic_think": {
+      "thinking": true,
+      "prompt_tokens": 67,
+      "gen_tokens": 420,
+      "elapsed_sec": 33.57,
+      "tok_s": 12.5,
+      "response": "Here's a thinking process that leads to the solution:\n\n1.  **Analyze the Problem:**\n    *   There are three boxes: Box A (labeled \"Apples\"), Box B (labeled \"Oranges\"), Box C (labeled \"Mixed\").\n    *   Constraint 1: *Every* label is WRONG.\n    *   Action: Pick *one* fruit from *one* box.\n    *   Goal: Determine the actual contents of all three boxes based on this single piece of information.\n\n2.  **Deconstruct the Constraints:**\n    *   Since every label is wrong, I know for a fact what the boxes *cannot* contain.\n        *   Box labeled \"Apples\" $\\rightarrow$ Does NOT contain Apples.\n        *   Box labeled \"Oranges\" $\\rightarrow$ Does NOT contain Oranges.\n        *   Box labeled \"Mixed\" $\\rightarrow$ Does NOT contain Mixed (both fruits).\n\n3.  **Evaluate Potential Strategies (Which box to pick from?):**\n\n    *   *Option 1: Pick from the box labeled \"Apples\".*\n        *   It's not Apples. So it must be either Oranges or Mixed.\n        *   If I pull an Orange, it could be the \"Oranges\" box or the \"Mixed\" box. This creates ambiguity immediately. I don't know enough to distinguish between the remaining two possibilities without more info.\n\n    *   *Option 2: Pick from the box labeled \"Oranges\".*\n        *   Similar logic. It's not Oranges. It could be Apples or Mixed. Ambiguity remains.\n\n    *   *Option 3: Pick from the box labeled \"Mixed\".*\n        *   It is NOT Mixed (by definition of the wrong label).\n        *   Therefore, it must contain either ONLY Apples or ONLY Oranges.\n        *   This seems like the most promising starting point because it eliminates the \"Mixed\" possibility"
+    }
+  }
+}

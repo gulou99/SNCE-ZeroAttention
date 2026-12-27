@@ -629,24 +629,26 @@ Derived via Surgical 8-Layer Cross-Architecture Distillation from Apache-2.0 `Qw
 
     from huggingface_hub import HfApi
 
-    # Fine-grained tokens require official huggingface.co endpoint
-    for ep in ("https://huggingface.co", "https://hf-mirror.com"):
-        try:
-            os.environ["HF_ENDPOINT"] = ep
-            api = HfApi(token=tok_val, endpoint=ep)
-            api.create_repo(repo_id=repo_id, repo_type="model", exist_ok=True, private=False)
-            t0 = time.time()
-            print(f"[HF Upload] Uploading {export_dir} -> {repo_id} via {ep}...", flush=True)
-            api.upload_folder(
-                folder_path=str(export_dir),
-                repo_id=repo_id,
-                repo_type="model",
-                commit_message=commit_msg,
-            )
-            print(f"[HF Upload] SUCCESS in {time.time() - t0:.1f}s -> https://huggingface.co/{repo_id}", flush=True)
-            return True
-        except Exception as e:
-            print(f"[HF Upload] Endpoint {ep} failed: {e}", flush=True)
+    # Fine-grained tokens require official huggingface.co or hf-mirror with retry on transient 502/503/504
+    for attempt in range(3):
+        for ep in ("https://hf-mirror.com", "https://huggingface.co"):
+            try:
+                os.environ["HF_ENDPOINT"] = ep
+                api = HfApi(token=tok_val, endpoint=ep)
+                api.create_repo(repo_id=repo_id, repo_type="model", exist_ok=True, private=False)
+                t0 = time.time()
+                print(f"[HF Upload] Uploading {export_dir} -> {repo_id} via {ep} (attempt {attempt+1})...", flush=True)
+                api.upload_folder(
+                    folder_path=str(export_dir),
+                    repo_id=repo_id,
+                    repo_type="model",
+                    commit_message=commit_msg,
+                )
+                print(f"[HF Upload] SUCCESS in {time.time() - t0:.1f}s -> https://huggingface.co/{repo_id}", flush=True)
+                return True
+            except Exception as e:
+                print(f"[HF Upload] Endpoint {ep} attempt {attempt+1} failed: {e}", flush=True)
+        time.sleep(10 * (attempt + 1))
     return False
 
 
@@ -1120,7 +1122,7 @@ def run_stage3_1m_and_snce_audit(
 
     # Train isolated Bank 1 on Private 2027 facts (base layers 100% frozen!)
     priv_docs = build_fictional_private_knowledge_2027()
-    priv_ids = [tok.encode(d["text"], add_special_tokens=False) for d in priv_docs[:8]]
+    priv_ids = [tok.encode(d.get("doc") or d.get("text") or str(d), add_special_tokens=False) for d in priv_docs[:8]]
     model.ensure_domain(1)
     for p in model.parameters():
         p.requires_grad = False

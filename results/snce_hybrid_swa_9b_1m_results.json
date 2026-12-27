@@ -1,0 +1,110 @@
+{
+  "model_name": "SNCE-HybridSWA-9B-1M",
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "base_model": "Qwen/Qwen3.5-9B",
+  "swa_layers": [
+    3,
+    7,
+    11,
+    15,
+    19,
+    23,
+    27,
+    31
+  ],
+  "swa_window_size": 4096,
+  "swa_sink_tokens": 4,
+  "awq_alpha": 0.5,
+  "w4a16_meta": {
+    "w4_gb": 3.939,
+    "embed_gb": 1.895,
+    "n_quant_linears": 201
+  },
+  "idle_vram_gb": 3.967,
+  "peak_vram_gb": 6.461,
+  "bf16_wt2_ppl": 8.086,
+  "awq_w4a16_wt2_ppl": 8.541,
+  "quant_ppl_delta": 0.455,
+  "gsm8k_awq_w4a16": {
+    "n_eval": 50,
+    "correct": 47,
+    "em_pct": 94.0,
+    "avg_tok_s": 40.6
+  },
+  "intelligence_samples": {
+    "zh_math_direct": {
+      "tok_s": 40.3,
+      "text": "我们可以分步骤来计算小明现在拥有的苹果数量：\n\n**第一步：计算给出苹果后剩余的数量**\n小明原本有 15 个苹果，给了小红 4 个。\n算式：$15 - 4 = 11$（个）\n此时小明剩下 11 个苹果。\n\n**第二步：计算新买的苹果数量**\n小明买了 2 盒苹果，每盒有 6 个。\n算式：$2 \\times 6 = 12$（个）\n小明新买了 12 个苹果。\n\n**第三步：计算现在的总数量**\n将剩下的苹果和新买的苹果加起来。\n算式：$11 + 12 = 23$（个）\n\n或者也可以列成一个综合算式：\n$15 - 4 + (2 \\times 6) = 11 + 12 = 23$\n\n**结论：**\n小明现在一共有 **23** 个苹果。"
+    },
+    "zh_math_think": {
+      "tok_s": 41.2,
+      "text": "Here's a thinking process that leads to the solution:\n\n1.  **Analyze the Problem:**\n    *   **Given:**\n        *   Distance between two places ($S$) = 420 km.\n        *   Speed of Car A ($v_A$) = 80 km/h.\n        *   Speed of Car B ($v_B$) = 60 km/h.\n        *   They start at the same time and move towards each other (opposite directions).\n    *   **Questions:**\n        1.  How many hours until they meet? ($t$)\n        2.  How much further did Car A travel than Car B when they met? ($\\Delta S$)\n\n2.  **Part 1: Calculate the Time to Meet ($t$)**\n    *   *Concept:* When two objects move towards each other, their relative speed is the sum of their individual speeds. The total distance covered by both cars combined equals the initial distance between them.\n    *   *Formula:* $Time = \\frac{Total Distance}{Sum of Speeds}$\n    *   *Calculation:*\n        *   Sum of speeds = $80 + 60 = 140$ km/h.\n        *   Total distance = 420 km.\n        *   $t = \\frac{420}{140}$.\n    *   *Simplification:* $\\frac{420}{140} = \\frac{42}{14} = 3$.\n    *   *Result:* It takes 3 hours to meet.\n\n3.  **Part 2: Calculate the Difference in Distance ($\\Delta S$)**\n    *   *Method A: Calculate individual distances first.*\n        *   Distance traveled by Car A ($S_A$) = Speed of A $\\times$ Time = $80 \\times 3$.\n        *   Distance traveled by Car B ($S_B$) = Speed of B $\\times$ Time = $60 \\times 3$.\n        *   Difference = $S_A - S_B$.\n        *   Calculation:\n            *   $S_A = 240$ km.\n            *   $S_B = 180$ km.\n            *   Difference = $240 - 180 = 60$ km.\n    *   *Method B: Use the difference in speeds directly.*\n        *   Since they travel for the same amount of time, the difference in distance is equal to (Difference in Speeds) $\\times$ Time.\n        *   Difference in speed = $80 - 60 = 20$ km/h.\n        *   Time = 3 hours.\n        *"
+    },
+    "en_gsm_direct": {
+      "tok_s": 40.7,
+      "text": "To determine how much Janet makes at the farmers' market, let's break down her daily egg usage:\n\n1.  **Total eggs laid per day**: 16 eggs.\n2.  **Eggs used for breakfast**: 3 eggs.\n3.  **Eggs used for muffins**: 4 eggs.\n\nFirst, calculate the number of eggs remaining to be sold:\n$$ \\text{Remaining eggs} = \\text{Total eggs} - (\\text{Breakfast eggs} + \\text{Muffin eggs}) $$\n$$ \\text{Remaining eggs} = 16 - (3 + 4) = 16 - 7 = 9 \\text{ eggs} $$\n\nNext, calculate the total earnings by multiplying the remaining eggs by the selling price per egg ($2):\n$$ \\text{Total earnings} = \\text{Remaining eggs} \\times \\text{Price per egg} $$\n$$ \\text{Total earnings} = 9 \\times 2 = 18 $$\n\nJanet makes $18 every day at the farmers' market.\n\n#### 18"
+    },
+    "en_code_prime": {
+      "tok_s": 40.9,
+      "text": "```python\ndef is_prime(n: int) -> bool:\n    \"\"\"\n    Determine if an integer n is prime.\n    \n    Time Complexity: O(sqrt(n))\n    Space Complexity: O(1)\n    \n    Args:\n        n (int): The number to check.\n        \n    Returns:\n        bool: True if n is prime, False otherwise.\n    \"\"\"\n    # Handle base cases\n    if n <= 1:\n        return False\n    if n <= 3:\n        return True  # 2 and 3 are prime\n    \n    # Eliminate multiples of 2 and 3\n    if n % 2 == 0 or n % 3 == 0:\n        return False\n    \n    # Check for factors from 5 up to sqrt(n)\n    # We use the form 6k ± 1 because all primes > 3 are of this form\n    i = 5\n    while i * i <= n:\n        if n % i == 0 or n % (i + 2) == 0:\n            return False\n        i += 6\n        \n    return True\n```"
+    },
+    "zh_code_lru": {
+      "tok_s": 41.0,
+      "text": "下面是一个简洁完整的 LRU Cache 实现，时间复杂度为 O(1)，使用 `collections.OrderedDict`：\n\n```python\nfrom collections import OrderedDict\n\nclass LRUCache:\n    def __init__(self, capacity: int):\n        self.capacity = capacity\n        self.cache = OrderedDict()\n\n    def get(self, key: int) -> int:\n        if key not in self.cache:\n            return -1\n        # 将访问的键移到末尾（最近使用）\n        self.cache.move_to_end(key)\n        return self.cache[key]\n\n    def put(self, key: int, value: int) -> None:\n        if key in self.cache:\n            # 更新值并移到末尾\n            self.cache.move_to_end(key)\n            self.cache[key] = value\n        else:\n            if len(self.cache) >= self.capacity:\n                # 删除最久未使用的键（第一个）\n                self.cache.popitem(last=False)\n            self.cache[key] = value\n\n# 示例使用\nif __name__ == \"__main__\":\n    cache = LRUCache(2)\n    cache.put(1, 1)\n    cache.put(2, 2)\n    print(cache.get(1))   # 输出 1，并将 key=1 变为最近使用\n    cache.put(3, 3)       # 容量满，淘汰 key=1\n    print(cache.get(2))   # 输出 2"
+    },
+    "en_logic_direct": {
+      "tok_s": 40.9,
+      "text": "### Logical Deduction\n\n**1. Analyze the Constraints**\n*   There are three boxes: **Apples**, **Oranges**, and **Mixed**.\n*   **Crucial Rule:** Every single label is **WRONG**.\n    *   The box labeled \"Apples\" does *not* contain only Apples.\n    *   The box labeled \"Oranges\" does *not* contain only Oranges.\n    *   The box labeled \"Mixed\" does *not* contain a Mixed assortment.\n\n**2. Determine the Best Starting Point**\nIf you pick from the \"Apples\" or \"Oranges\" box, you might encounter a fruit that doesn't immediately tell you the full composition because those boxes could contain the other single type or the mixed type.\n\nHowever, if you pick from the box labeled **\"Mixed\"**:\n*   Since the label is wrong, this box **cannot** contain both fruits.\n*   Therefore, it must contain **only Apples** OR **only Oranges**.\n*   This gives us a definitive starting point to unravel the rest of the puzzle.\n\n**3. Step-by-Step Scenario Analysis**\nLet's assume we pick a fruit from the box labeled **\"Mixed\"**.\n\n#### Scenario A: You pull out an Apple\n1.  **Deduction for \"Mixed\" Box:** Since we found an Apple and the label \"Mixed\" is wrong, this box must contain **only Apples**.\n2.  **Deduction for \"Apples\""
+    }
+  },
+  "stream_1m": {
+    "stream_tokens": 1000000,
+    "stream_sec": 769.7,
+    "stream_tok_s": 1299.2,
+    "fixed_state_mb": 153.5,
+    "vram_trace": {
+      "tok_4096": {
+        "vram_gb": 4.148,
+        "state_mb": 153.5
+      },
+      "tok_131072": {
+        "vram_gb": 4.148,
+        "state_mb": 153.5
+      },
+      "tok_524288": {
+        "vram_gb": 4.148,
+        "state_mb": 153.5
+      },
+      "tok_1000000": {
+        "vram_gb": 4.127,
+        "state_mb": 153.5
+      }
+    },
+    "niah_1m_em_pct": 100.0,
+    "niah_1m_details": [
+      {
+        "depth_tok": 150000,
+        "expected": "SNCE-9B-ALPHA-381904",
+        "answer": "SNCE-9B-ALPHA-381904",
+        "hit": true,
+        "retrieve_ms": 53.43
+      },
+      {
+        "depth_tok": 500000,
+        "expected": "SNCE-9B-BETA-742615",
+        "answer": "SNCE-9B-BETA-742615",
+        "hit": true,
+        "retrieve_ms": 53.04
+      },
+      {
+        "depth_tok": 850000,
+        "expected": "SNCE-9B-GAMMA-905318",
+        "answer": "SNCE-9B-GAMMA-905318",
+        "hit": true,
+        "retrieve_ms": 52.38
+      }
+    ]
+  },
+  "total_elapsed_sec": 1683.0,
+  "hf_upload_final_ok": true
+}

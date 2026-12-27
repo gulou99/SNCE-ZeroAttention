@@ -7,13 +7,16 @@
   <a href="https://github.com/gulou99/SNCE-ZeroAttention/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-0f766e.svg" alt="Release v0.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT--NC-1b365d.svg" alt="MIT-NC License"></a>
   <a href="paper/SNCE_ZeroAttention_Paper.pdf"><img src="https://img.shields.io/badge/paper-PDF-c0392b.svg" alt="Paper PDF"></a>
-  <a href="https://huggingface.co/gulou69/SNCE-ZeroAttention-10B-Chat"><img src="https://img.shields.io/badge/HuggingFace-10B_Weights-ffd21e.svg" alt="HuggingFace Weights"></a>
+  <a href="https://huggingface.co/gulou69/SNCE-HybridSWA-9B-1M"><img src="https://img.shields.io/badge/HuggingFace-9B_1M_8GB_GPU-0f766e.svg" alt="SNCE-HybridSWA-9B-1M"></a>
+  <a href="https://huggingface.co/gulou69/SNCE-ZeroAttn-1.7B-Distill"><img src="https://img.shields.io/badge/HuggingFace-1.7B_ZeroAttn-ffd21e.svg" alt="SNCE-ZeroAttn-1.7B"></a>
 </p>
 
 <p align="center">
   <a href="README.md">English</a> | <b>简体中文</b> &nbsp;&bull;&nbsp;
   <a href="paper/SNCE_ZeroAttention_Paper.pdf">技术论文 (PDF)</a> &nbsp;&bull;&nbsp;
-  <a href="https://huggingface.co/gulou69/SNCE-ZeroAttention-10B-Chat">HuggingFace 开源权重</a> &nbsp;&bull;&nbsp;
+  <a href="https://huggingface.co/gulou69/SNCE-HybridSWA-9B-1M">9B-1M 8GB 旗舰权重（推荐）</a> &nbsp;&bull;&nbsp;
+  <a href="https://huggingface.co/gulou69/SNCE-ZeroAttn-9B-1M">9B-1M 纯零注意力权重</a> &nbsp;&bull;&nbsp;
+  <a href="https://huggingface.co/gulou69/SNCE-ZeroAttn-1.7B-Distill">1.7B 蒸馏权重</a> &nbsp;&bull;&nbsp;
   <a href="results/">原始实测 JSON 日志</a> &nbsp;&bull;&nbsp;
   <a href="LICENSE">MIT-NC 非商业协议</a>
 </p>
@@ -175,11 +178,20 @@
 
 ![SNCE-ZeroAttn-1.7B-Distill v2 Results](assets/fig_distill_1b7_v2.png)
 
-10. **Phase 9 旗舰 8 GB 显卡百万上下文架构（`SNCE-ZeroAttn-9B-1M`，`snce/qwen35_zero_attn.py` + `snce/quant_w4a16.py`，RTX 6000 Ada 蒸馏推进中 -> [gulou69/SNCE-ZeroAttn-9B-1M](https://huggingface.co/gulou69/SNCE-ZeroAttn-9B-1M)）**：
-    - **基于 Apache-2.0 `Qwen/Qwen3.5-9B`（`9.02B` 纯文本参数）的外科手术式 8 层零注意力改造**：原封不动保留全部 **24 层万亿 Token 原生 `GatedDeltaNet`** + 32 层 SwiGLU MLP + 248K 词表（与官方 `transformers.Qwen3_5GatedDeltaNet` 误差 `< 1e-4` 位级对齐），**仅替换导致 1M 上下文爆出 `32.0 GB` KV Cache 的 8 层 `full_attention`**（第 3, 7, 11, 15, 19, 23, 27, 31 层）！
-    - **1M 上下文状态显存骤降 1,000 倍（`32,000 MB → 33.0 MB`）**：全 32 层 $O(1)$ 状态在 1M / 10M 乃至无限流式上下文下恒定 **`33.0 MB` BF16**（本机 RTX 5060 实测连续流式吞吐 65,536 tokens 显存漂移 `< 1.0 MB`）。
-    - **原生 PyTorch 融合 Tensor-Core `W4A16` + CPU 无损词表（8 GB RTX 5060 实测总显存 ~4.5 GB）**：本机 RTX 5060 Blackwell 实测 `torch._weight_int4pack_mm` 达 **`0.065 ms/op`（`387 GB/s` 满带宽！）**，零第三方 C++ 扩展依赖；搭配零显存 CPU 内存双路 `LongContextEpisodicIndex`（200K–1M tokens 精准大海捞针 `< 50 ms`）与 33 MB `.state` 磁盘快照续接（`examples/local_chat_9b_1m_5060.py`）。
-    - **单份共享底座双教师精馏**：单张 48 GB RTX 6000 Ada 上共享 18 GB BF16 `Qwen3.5-9B` 主干实现零量化误差全精度 248K 分块 KL 蒸馏 + 服务器前沿 `Qwen4-35B-A3B` 长上下文多针推理轨迹 SeqKD（`scripts/synth_qwen4_teacher_data.py` + `scripts/distill_snce_qwen35_9b.py`）；自动导出标准 `Qwen3_5ForCausalLM` (`layer_types=["linear_attention"]*32`) 分片权重 + 仅 **`~6.3 GB`** 的 `w4a16/` 8 GB 显卡直装包！
+10. **Phase 9 旗舰 8 GB 显卡 100 万上下文引擎——本机 Windows 8 GB RTX 5060 实机闭环验收！**
+    - 我们基于 Apache-2.0 `Qwen/Qwen3.5-9B`（`9.02B` 纯文本参数）完整实现、发布并在**真实 8 GB RTX 5060** 上同题对比了两条百万上下文路线，均采用自研零 `mmap` 元设备流式直装 + 原生 PyTorch Tensor-Core 融合 `W4A16`（`torch._weight_int4pack_mm`，GPU 仅 `3.94 GB` + CPU 无损 BF16 词表 `1.895 GB`）+ 零显存 CPU 内存 `LongContextEpisodicIndex`：
+      - **`SNCE-HybridSWA-9B-1M`（零智商折损旗舰推荐 — [gulou69/SNCE-HybridSWA-9B-1M](https://huggingface.co/gulou69/SNCE-HybridSWA-9B-1M)）**：**100.0% 保留 `Qwen/Qwen3.5-9B` 原生权重**（24 层 `GatedDeltaNet` 用 `25.5 MB` 承载百万全局上下文 + 8 层原生注意力约束为 **Sink-Safe 4K 滑动窗口 `W=4096, sink=4`** 仅占 `128.0 MB` = **全 1M/10M 上下文恒定 `153.50 MB` $O(1)$ 状态，较原版 32 GB KV 缩小 208 倍！**），配合 **AWQ 激活感知通道缩放（`α=0.5`）** 4-bit 量化：BF16 WT2 `8.086` → 4-bit AWQ-W4A16 **`8.541`（仅 `+0.455` 损失）**、官方 GSM8K **`94.0%`（`47/50`）**、真实 **1,000,000 Token 恒定 `4.148 GB` 显存流式 + `100.0%`（`3/3`）精确大海捞针**，并在本机 **8 GB RTX 5060** 实测达到 **`13.0 tok/s`（峰值 `5.307 GB` 显存、`4K→64K` `0.000 GB` 漂移、`3/3` 逐字精确 NIAH）**！
+      - **`SNCE-ZeroAttn-9B-1M`（100% 纯零注意力科研版 — [gulou69/SNCE-ZeroAttn-9B-1M](https://huggingface.co/gulou69/SNCE-ZeroAttn-9B-1M)）**：外科手术式将全部 8 层注意力替换为 `GatedDeltaNet` 并完成 `Qwen3.5-9B` 白盒 KL + `Qwen4-35B-A3B` SeqKD 蒸馏（RTX 6000 Ada 9.1h，WT2 `10.407`、UC `3.903`，状态仅 **`34.0 MB` 缩小 941 倍**）。本机 8 GB RTX 5060 诚实实测暴露出彻底移除 8 层局部归纳头后存在心算偏差与 `2/3` 数字串换位错（`33.3%` NIAH），由此直接催生并验证了零短板的 `SNCE-HybridSWA-9B-1M`！
+
+| 9B 百万上下文引擎（真实硬件同题对比） | 1M 状态显存 (BF16) | WT2 PPL ↓ | GSM8K (`N=50`) ↑ | **1M 逐字 NIAH** ↑ | **RTX 5060 64K NIAH** ↑ | **RTX 5060 峰值显存** | **RTX 5060 解码速度** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 原版 `Qwen/Qwen3.5-9B`（1M 全量 KV） | 32,000 MB *(爆显存)* | 8.086 *(BF16)* | — | 8 GB OOM | 8 GB OOM | **OOM (>36 GB)** | OOM |
+| `SNCE-ZeroAttn-9B-1M`（100% 零注意力 W4A16） | **34.0 MB** *(941×↓)* | 10.407 *(BF16)* | 32.0% | 0.0% *(0/3)* | 33.3% *(1/3)* | **4.505 GB** *(漂移 0.000)* | 10.7 tok/s |
+| **`SNCE-HybridSWA-9B-1M`（AWQ W4A16 推荐）** | **153.5 MB** *(208×↓)* | **8.541** *(4-bit!)* | **94.0% (47/50)** | **100.0% (3/3)** | **100.0% (3/3)** | **5.307 GB** *(漂移 0.000)* | **13.0 tok/s** |
+
+*完整原始日志：`results/snce_hybrid_swa_9b_1m_results.json`、`results/local_5060_hybrid_swa_9b_1m_bench.json`、`results/snce_zeroattn_9b_1m_results.json`、`results/local_5060_9b_1m_bench.json`。任意 8 GB 消费级显卡一键运行：`python examples/local_chat_9b_1m_5060.py --repo-id gulou69/SNCE-HybridSWA-9B-1M --ckpt checkpoints/snce_hybrid_swa_9b_1m`。*
+
+![9B 1M 上下文 8 GB RTX 5060 实机对比](assets/fig_9b_1m_rtx5060_comparison.png)
 
 ---
 
@@ -223,7 +235,7 @@ SNCE-ZeroAttention/
 ├── paper/                # LaTeX 技术论文（PDF + .tex 源码 + 8 张高清矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
 ├── examples/             # CPU/GPU 一键演示脚本与本机 8 GB RTX 5060 交互部署脚本（1.7B & 9B-1M）
-├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B 与 Qwen3.5-9B-1M W4A16/1M 流式单测（29 项全通）
+├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA 与 AWQ-W4A16 单测（32 项全通）
 ├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档
