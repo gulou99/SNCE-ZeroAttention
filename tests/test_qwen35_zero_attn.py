@@ -643,19 +643,25 @@ def test_latent_jepa_thinker_end_to_end():
     assert eng.thinker.bot_embed.grad is not None and eng.thinker.bot_embed.grad.abs().sum() > 0
     assert eng.thinker.jepa_pred[0].weight.grad is not None and eng.thinker.jepa_pred[0].weight.grad.abs().sum() > 0
 
-    # Verify zero-lm_head continuous latent inference + adaptive halting
+    # Verify zero-lm_head continuous latent inference + adaptive halting (including final-step edge case!)
     eng.eval()
     res_full, h_lat = eng.generate_latent(prompt_ids[0].tolist(), num_latent_steps=4, max_answer_tokens=6, adaptive_halt=False)
-    assert res_full.latent_steps_used == 4 and h_lat.shape == (64,)
+    assert res_full.latent_steps_used == 4 and h_lat.shape == (64,) and not res_full.halted_early and res_full.steps_saved == 0
     res_halt, _ = eng.generate_latent(
         prompt_ids[0].tolist(), num_latent_steps=6, max_answer_tokens=6,
         adaptive_halt=True, min_latent_steps=2, tau_energy=10.0, tau_dz=10.0,
     )
-    assert res_halt.halted_early and res_halt.latent_steps_used == 2
+    assert res_halt.threshold_hit and res_halt.halted_early and res_halt.latent_steps_used == 2 and res_halt.steps_saved == 4
+    # Hitting threshold ONLY on final step (min_latent_steps == num_latent_steps) must NOT count as early halt!
+    res_last, _ = eng.generate_latent(
+        prompt_ids[0].tolist(), num_latent_steps=4, max_answer_tokens=6,
+        adaptive_halt=True, min_latent_steps=4, tau_energy=10.0, tau_dz=10.0,
+    )
+    assert res_last.threshold_hit and (not res_last.halted_early) and res_last.steps_saved == 0
 
 
 def test_jepa_understand_0b3_model():
-    """Verify 0-lm_head truncated SNCEJEPAUnderstandModel causal JEPA prediction, SIGReg & energy ranking."""
+    """Verify 0-lm_head SNCEJEPAUnderstandModel: 4-group SIGReg, shared-prefix invariance & 3-factor switches."""
     from transformers import Qwen3Config, Qwen3Model
     from snce.jepa_understand import SNCEJEPAUnderstandModel
 
@@ -674,21 +680,160 @@ def test_jepa_understand_0b3_model():
     model = SNCEJEPAUnderstandModel(core, d_model=64, num_layers=3, lora_rank=4, lora_alpha=8.0)
     assert len(model.core.layers) == 3
 
-    # 2 examples: first has 2 candidates, second has 3 candidates -> 5 total pairs in ONE batch
-    ids = torch.randint(4, 200, (5, 14))
+    # 4 shared-prefix examples (meets SIGReg >= 4 gate!), varying candidate counts [2, 3, 2, 3] = 10 pairs
+    group_sizes = [2, 3, 2, 3]
+    rows = []
+    for g_sz in group_sizes:
+        ctx = torch.randint(4, 200, (8,))
+        for _ in range(g_sz):
+            cand = torch.randint(4, 200, (6,))
+            rows.append(torch.cat([ctx, cand], dim=0))
+    ids = torch.stack(rows, dim=0)
     attn_mask = torch.ones_like(ids)
     ctx_mask = torch.zeros_like(ids)
     ctx_mask[:, :8] = 1
     cand_mask = torch.zeros_like(ids)
     cand_mask[:, 8:] = 1
-    labels = torch.tensor([1, 2], dtype=torch.long)
+    labels = torch.tensor([1, 2, 0, 1], dtype=torch.long)
 
-    out = model.forward_candidates(ids, attn_mask, ctx_mask, cand_mask, group_sizes=[2, 3], labels=labels)
+    # Verify zero prefix leakage in eval mode (same context tokens -> identical u_ctx across candidates)
+    model.eval()
+    with torch.no_grad():
+        ev = model.forward_candidates(ids, attn_mask, ctx_mask, cand_mask, group_sizes=group_sizes)
+        assert float((ev["u_ctx"][0] - ev["u_ctx"][1]).abs().max().item()) < 1e-6
+
+    model.train()
+    out = model.forward_candidates(
+        ids, attn_mask, ctx_mask, cand_mask, group_sizes=group_sizes, labels=labels,
+        lambda_jepa=0.6, lambda_sigreg=0.15,
+    )
     assert torch.isfinite(out["loss"])
-    assert len(out["preds"]) == 2
+    assert float(out["loss_sigreg"].item()) > 0.0, "SIGReg must actively trigger for >=4 groups"
+    assert len(out["preds"]) == 4
     out["loss"].backward()
     assert model.jepa_pred[1].weight.grad is not None and model.jepa_pred[1].weight.grad.abs().sum() > 0
     assert model.ebt_head[2].weight.grad is not None and model.ebt_head[2].weight.grad.abs().sum() > 0
+
+    # Verify equal-active-capacity plain classifier ablation omits jepa_pred cleanly
+    core_plain = Qwen3Model(cfg)
+    plain = SNCEJEPAUnderstandModel(
+        core_plain, d_model=64, num_layers=3, lora_rank=4, lora_alpha=8.0,
+        use_jepa_head=False, enable_jepa_predictor=False, match_jepa_capacity=True,
+    )
+    assert plain.jepa_pred is None
+    out_p = plain.forward_candidates(
+        ids, attn_mask, ctx_mask, cand_mask, group_sizes=group_sizes, labels=labels,
+        lambda_jepa=0.0, lambda_sigreg=0.0,
+    )
+    assert float(out_p["loss_jepa"].item()) == 0.0 and float(out_p["loss_sigreg"].item()) == 0.0
+    out_p["loss"].backward()
+    assert plain.ebt_head[2].weight.grad is not None and plain.ebt_head[2].weight.grad.abs().sum() > 0
+
+
+def test_geometry_degenerate_and_parser_regressions():
+    """Regression tests for reviewer counterexamples: degenerate covariance spectrum & strict choice parser."""
+    from snce.jepa import measure_representation_geometry
+    from snce.jepa_understand import parse_choice_letter
+
+    # 1. All-zero & repeated constant vectors must report degenerate effective_rank=0.0 (NOT D!)
+    g_zero = measure_representation_geometry(torch.zeros(1, 64, 32))
+    assert g_zero["effective_rank"] == 0.0 and g_zero["rank_utilization"] == 0.0 and g_zero["degenerate"] == 1.0
+    g_const = measure_representation_geometry(torch.full((1, 64, 32), 3.14))
+    assert g_const["effective_rank"] == 0.0 and g_const["degenerate"] == 1.0
+
+    # 2. Rank-1 manifold must report effective_rank ≈ 1.0
+    torch.manual_seed(7)
+    u = torch.randn(1, 128, 1)
+    v = torch.randn(1, 1, 32)
+    g_r1 = measure_representation_geometry(u * v)
+    assert 0.99 <= g_r1["effective_rank"] <= 1.05 and g_r1["degenerate"] == 0.0
+
+    # 3. Isotropic Gaussian should have high effective rank
+    g_iso = measure_representation_geometry(torch.randn(1, 512, 32))
+    assert g_iso["effective_rank"] > 25.0 and g_iso["degenerate"] == 0.0
+
+    # 4. Strict choice parser must NEVER silently default invalid/unclosed outputs to A=0
+    assert parse_choice_letter("undecided", 2) == (-1, False)
+    assert parse_choice_letter("D", 2) == (-1, False)
+    assert parse_choice_letter("<think>I am considering B", 2) == (-1, False)
+    assert parse_choice_letter("<think>reasoning</think>\nB", 2) == (1, True)
+    assert parse_choice_letter("Answer: C", 4) == (2, True)
+
+
+def test_schema_cognition_engine_and_benchmark():
+    """Verify Phase 13 SNCESchemaJEPAEngine (orthogonal subspaces, decoupled source/conflict, matched plain cap) & benchmark."""
+    import importlib.util
+    from pathlib import Path
+    from transformers import Qwen3Config, Qwen3Model
+    from snce.schema_cognition import SNCESchemaJEPAEngine
+
+    # 1. Verify reproducible benchmark builder has strict zero entity & context leakage!
+    b_path = Path(__file__).resolve().parent.parent / "scripts" / "build_schema_cognition_bench.py"
+    spec = importlib.util.spec_from_file_location("build_schema_cognition_bench", b_path)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(mod)
+    bench = mod.build_all(seed=2026)
+    assert bench["meta"]["entity_overlap"] == 0
+    assert bench["meta"]["exact_context_overlap"] == 0
+    assert bench["meta"]["counts"]["exp_a_test"] == 400
+    assert bench["meta"]["counts"]["exp_b_test"] == 450
+
+    # 2. Verify SNCESchemaJEPAEngine forward/backward across 4 paired examples + equal-capacity plain baseline
+    torch.manual_seed(17)
+    cfg = Qwen3Config(
+        vocab_size=256,
+        hidden_size=64,
+        intermediate_size=128,
+        num_hidden_layers=6,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        head_dim=16,
+        tie_word_embeddings=True,
+    )
+    full = SNCESchemaJEPAEngine(
+        Qwen3Model(cfg), d_model=64, num_layers=3, lora_rank=4, lora_alpha=8.0,
+        use_schema_factorization=True, use_evidential_gate=True, use_jepa_scoring=True, enable_jepa_predictor=True,
+    )
+    plain = SNCESchemaJEPAEngine(
+        Qwen3Model(cfg), d_model=64, num_layers=3, lora_rank=4, lora_alpha=8.0,
+        use_schema_factorization=False, use_evidential_gate=False, use_jepa_scoring=False, enable_jepa_predictor=False,
+        match_capacity_when_plain=True,
+    )
+    assert plain.jepa_cand_pred is None and plain.struct_proj is None
+    # Active trainable params of plain matched-capacity baseline must closely match full schema model!
+    assert abs(full.count_params()["trainable_m"] - plain.count_params()["trainable_m"]) < 0.05
+
+    # Build 4 shared-prefix examples (2 pairs sharing schema_group_id=1 & 2) -> tests entity-invariant JEPA + orth + SIGReg!
+    group_sizes = [3, 3, 3, 3]
+    rows = []
+    for _ in group_sizes:
+        ctx = torch.randint(4, 200, (8,))
+        for _ in range(3):
+            rows.append(torch.cat([ctx, torch.randint(4, 200, (5,))], dim=0))
+    ids = torch.stack(rows, dim=0)
+    attn_mask = torch.ones_like(ids)
+    ctx_mask = torch.zeros_like(ids)
+    ctx_mask[:, :8] = 1
+    cand_mask = torch.zeros_like(ids)
+    cand_mask[:, 8:] = 1
+    labels = torch.tensor([0, 1, 2, 0], dtype=torch.long)
+    src_l = torch.tensor([0, 1, 2, 3], dtype=torch.long)
+    conf_l = torch.tensor([0, 1, 2, 0], dtype=torch.long)
+
+    out = full.forward_schema_batch(
+        ids, attn_mask, ctx_mask, cand_mask, group_sizes=group_sizes,
+        labels=labels, source_labels=src_l, conflict_labels=conf_l, schema_group_ids=[1, 1, 2, 2],
+    )
+    assert torch.isfinite(out["loss"])
+    assert float(out["loss_sigreg"].item()) > 0.0
+    assert float(out["loss_struct_inv"].item()) > 0.0
+    assert float(out["loss_orth"].item()) > 0.0
+    out["loss"].backward()
+    assert full.struct_proj[1].weight.grad is not None and full.struct_proj[1].weight.grad.abs().sum() > 0
+    assert full.source_head[2].weight.grad is not None and full.source_head[2].weight.grad.abs().sum() > 0
+    assert full.conflict_head[2].weight.grad is not None and full.conflict_head[2].weight.grad.abs().sum() > 0
+    assert full.evid_gate_mod[0].weight.grad is not None and full.evid_gate_mod[0].weight.grad.abs().sum() > 0
 
 
 

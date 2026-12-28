@@ -220,7 +220,7 @@ def measure_representation_geometry(z: torch.Tensor) -> Dict[str, float]:
         rank_utilization:  effective_rank / D in (0, 1].
     """
     D = z.shape[-1]
-    x = z.reshape(-1, D).float()
+    x = z.reshape(-1, D).double()
     N = x.shape[0]
     if N < 4:
         return {
@@ -229,6 +229,7 @@ def measure_representation_geometry(z: torch.Tensor) -> Dict[str, float]:
             "off_diag_cov_rms": 0.0,
             "effective_rank": 0.0,
             "rank_utilization": 0.0,
+            "degenerate": 1.0,
         }
 
     mean = x.mean(dim=0)
@@ -238,9 +239,22 @@ def measure_representation_geometry(z: torch.Tensor) -> Dict[str, float]:
     off_mask = ~torch.eye(D, device=x.device, dtype=torch.bool)
     off_rms = torch.sqrt(cov[off_mask].pow(2).mean().clamp(min=0.0))
 
-    # Effective rank via eigenvalues of symmetric PSD covariance matrix
-    eigvals = torch.linalg.eigvalsh(cov).clamp(min=1e-12)
-    probs = eigvals / eigvals.sum()
+    # Effective rank via strictly positive eigenvalues of centered covariance (zero-variance safe!)
+    eigvals = torch.linalg.eigvalsh(cov).clamp(min=0.0)
+    total_var = float(eigvals.sum().item())
+    scale_ref = max(1.0, float(mean.pow(2).sum().item()))
+    if not math.isfinite(total_var) or total_var <= 1e-10 * scale_ref:
+        return {
+            "mean_abs": round(float(mean.abs().mean().item()), 4),
+            "std_mean": 0.0,
+            "off_diag_cov_rms": 0.0,
+            "effective_rank": 0.0,
+            "rank_utilization": 0.0,
+            "degenerate": 1.0,
+        }
+
+    pos_eigvals = eigvals[eigvals > 1e-12 * total_var]
+    probs = pos_eigvals / pos_eigvals.sum()
     entropy = -(probs * torch.log(probs)).sum().item()
     eff_rank = math.exp(entropy)
 
@@ -250,4 +264,5 @@ def measure_representation_geometry(z: torch.Tensor) -> Dict[str, float]:
         "off_diag_cov_rms": round(float(off_rms.item()), 4),
         "effective_rank": round(eff_rank, 2),
         "rank_utilization": round(eff_rank / D, 4),
+        "degenerate": 0.0,
     }

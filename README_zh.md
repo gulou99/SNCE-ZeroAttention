@@ -213,11 +213,19 @@
 
 13. **Phase 12 JEPA 低参数低延时高理解模型实证 — 12a 潜空间算术边界 vs 12b `SNCE-JEPA-Understand-0.3B`（`snce/jepa_understand.py`，`results/snce_jepa_understand_0b3_results.json`，`results/snce_latent_jepa_0b6_results.json`）**：
     - **Phase 12a 诚实科学边界（`SNCE-LatentJEPA-0.6B`, 7.4K `GSM8K`）**：把多步精确十进制算术强压进 `K=8` 个连续潜向量（`0` 思考字、`463.7 ms` = 比 `<think>` 快 `20.6×`）会在 7.4K 训练集严重记忆过拟合（训练 `88.0%` → 测试 `18.5%`，vs 显式 CoT `51.0%`），实证精确符号进位演算仍需离散草稿纸，而非小数据连续向量。
-    - **Phase 12b 纯非生成 JEPA 能量理解突破（`SNCE-JEPA-Understand-0.3B`）**：截断 `Qwen3-0.6B` 至 **12 层（核心层仅 `197.4M` / 总参 `356.2M`，`0.663 GB` BF16 / `0.182 GB` INT4）并彻底删除 `151K` `lm_head` 生成头**，以单次前向因果双视图 JEPA 预测 + LeJEPA `SIGReg` + 标量能量 `E_φ` 在 `MNLI + BoolQ + SciQ` 上训练（**严格零 `ARC-Challenge` 样本！**），在 **5 项官方未见基准（共 `2,500` 题）** 上实测：
-      - **比完整 28 层 `<think>` 快 `301.8×` 且均值暴涨 `+26.92%`**：单题均耗时仅 **`11.69 ms`**（`0` 生成 Token，较 28L `<think>` `3,527.7 ms` 快 **`301.8×`**，较 28L 零样本单次前向 `14.90 ms` 仍快 **`1.27×`**），5 基准平均精度从 **`45.92%` 飙升至 `72.84%`**（`MNLI-M 75.4%`、`MNLI-MM OOD 75.8%`、**`BoolQ 79.8%`** 狂超 28L `<think>` `70.0%` 且快 `240×`、`SciQ 96.0%` 能量校准 AUROC `0.9653`）！
-      - **100% 真·零样本 OOD 泛化与 5/5 `SIGReg` 几何防坍缩铁证**：在训练零接触的硬科学推理 **`ARC-Challenge` OOD** 上拿下 **`37.2%`**，**全面反超 28L 零样本（`32.4%`, `+4.8%`）与 28L `<think>`（`32.5%`, `+4.7%` 且快 `374×`！）**；对比同参同层 `12L No-JEPA` 消融（`72.52%`），加入 JEPA + `SIGReg` 使 **5/5 基准隐态 `effective_rank` 全部提升**（`BoolQ +84.6%`、`ARC-C OOD +10.7%`），同步提升跨领域/阅读理解精度（`BoolQ +2.4%`、`MNLI-MM +0.8%`、`ARC-C +0.2%`）与 OOD 能量校准（`ARC-C AUROC 0.5845 > 0.5742`）。
+    - **Phase 12b 纯非生成 12 层候选能量打分（`SNCE-JEPA-Understand-0.3B`）**：截断 `Qwen3-0.6B` 至 **12 层（核心层 `197.4M` / 总参 `356.2M`，`0.663 GB` BF16 / 估算 `0.182 GB` INT4）并跳过 `151K` `lm_head`**，在 `MNLI + BoolQ + SciQ` 上训练、于 **5 个官方未见划分（`2,500` 题）** 上实测：
+      - **亚 12 ms 低开销候选决策**：单题均耗时 **`11.69 ms`**（同 2,500 题下较 28L 单次前向零样本 `14.90 ms` 快 **`1.27×`**；相对 80 题 `<think>` 生成样本 `3,527.7 ms` 延时比 `301.8×`，属不同输出形式），5 划分均值由 **`45.92%` 提升至 `72.84%`（`+26.92%`）**。
+      - **诚实归因边界**：`+26.60%`（`72.52%`）主体增益来自 12 层监督候选打分本身；完整 JEPA + `SIGReg` 相对同层基线净多对 `+8/2,500` 题（`+0.32%`，精确 McNemar `p ∈ [0.169, 0.833]`，`BoolQ +12`、`ARC-C +1`，5 组有效秩上升，能量差 AUROC 均值 `0.7579 → 0.7575`）。独立三因素多随机种子消融与显式图式认知核心实验见 Phase 13。
 
 ![Phase 12 JEPA 低参数低延时理解模型实证](assets/fig_phase12_jepa_understand_0b3.png)
+
+14. **Phase 13 受控图式认知核心实验（Exp A/B/C/D × 3 种子）与 Phase 12b 三因素独立诚实复验（`snce/schema_cognition.py`，`scripts/build_schema_cognition_bench.py`，`results/phase13_schema_cognition_results.json`）**：
+    - **Exp A — 未见机构最小对角色互换反转（`N=1,200`, 0 实体重叠, 精确对数 McNemar）**：通用 `JEPA+SIGReg`（`V1`）反而拉低反转率（`33.5% → 16.5%`），而**实体不变正交图式分解（`z_struct ⊥ z_evid` + 改名同构对 JEPA）**相对等容普通判别器 `V0_plain`（`33.5%`, A1 一跳 `61.7%`）实现统计显著跃升——**`V2_schema_no_gate = 38.2%`（A1 `72.0%`, `p=0.0099`）**、**`V3_schema_full = 44.0%`（A1 `83.3%`, `+21.7%`, `p < 1e-6`，顽固旧名错误 `41.8% → 27.3%`）**！*（诚实边界：所有 12L 单步模型在未训练的 2 跳链 `A2` 上仅 `4.3–5.3%`，指明多步迭代绑定需求。）*
+    - **Exp B — 未见图式来源监控与防幻觉（6 个完全未见测试图式、长度对齐中性填充句、同 4 选项池）**：28L 零样本把省略默认误报为事实的幻觉率高达 **`67.0%`**；梯度解耦的 **`V2_schema_no_gate`** 将默认误报率压至 **`0.33%`**、拿下最高未见图式答对率 **`81.26%`**，并在「省略文本问义务」防盲拒测试上狂超普通判别器 **`+17.67%`（`74.7%` vs `57.0%`）**（`SrcF1 86.8%`、`ConfF1 72.4%`）。*（诚实负向消融：`V3` 非分离 softmax 门控反向干扰来源头导致 `SrcF1` 降至 `55.8%`，证实门控梯度必须解耦。）*
+    - **Exp C — 皮亚杰同化 vs 顺应（纯潜向量余弦门控，零元数据偷看）**：普通微调在 1 条临时洪水例外后把 24 个全新人物的通则**过覆盖 `94.4%–100.0%`**；SNCE 纯潜向量门控压至 **`0.0% ± 0.0%` 过覆盖**（`100%` 例外召回），并在 `m ≥ 2` 个不同上下文一致出现新规时触发顺应实现 **`100.0%` 未见人物迁移**。
+    - **Part II — Phase 12b 独立三因素 × 3 种子诚实复验（`N=7,500` 配对样本，等活跃参 `11.81M`）**：等容量 `F0_plain_matched_cap`（**`71.37% ± 0.11%`**, `ARC-C 40.0%`）显著优于通用 `F2/F3/F4`（`69.99–70.27%`, `p = 0.00025–0.0045`），即使有效秩提升（`127 → 143`）——彻底厘清**通用 JEPA** 与 **实体不变图式分解** 的真实归因边界。
+
+![Phase 13 图式认知四组实验与三因素诚实复验](assets/fig_phase13_schema_cognition.png)
 
 ---
 
@@ -257,11 +265,11 @@ SNCE-ZeroAttention/
 ├── snce/                 # 核心模块（Matrix-FHRR、DeltaProduct+KDA、MLACausalAttention、2D-Tiled Triton 内核、JEPA/SIGReg、MultiDomainBank、FreeEnergySystem2、FastWeightTTT & EpisodicSpanStore、SEAL/Sleep、LiveEvolve）
 ├── scripts/              # 预训练（含 1.5B 双轨）、零样本评测、SNCE-JEPA 消融、Route B 自由能验证、Phase 3–9 全量实测、1.7B/9B 蒸馏与 AWQ-W4A16 打包脚本
 ├── docs/                 # 阶段技术报告（SNCE_FREE_ENERGY_TECHNICAL_REPORT.md）与架构对比/弱项优化路线图（SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md）
-├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–12 全量可复现）
-├── paper/                # LaTeX 技术论文（18 页 PDF + .tex 源码 + 15 张高清矢量图 + 绘图脚本）
+├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–13 全量可复现）
+├── paper/                # LaTeX 技术论文（18 页 PDF + .tex 源码 + 16 张高清矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
 ├── examples/             # 一键演示、本机 8 GB RTX 5060 命令行启动器（1.7B & 9B-1M）及 Gradio 6 + OpenAI `/v1` Tools 网页服务（`web_chat_tools_5060.py`）
-├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16、CUDA-Graph、9B 持续学习、9B 自由能思考与 Phase 12 JEPA 单测（37 项全通）
+├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16、CUDA-Graph、9B 持续学习、9B 自由能思考、Phase 12 JEPA 与 Phase 13 图式认知单测（39 项全通）
 ├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档

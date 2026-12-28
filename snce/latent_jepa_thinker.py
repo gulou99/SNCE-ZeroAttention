@@ -232,6 +232,8 @@ class LatentEvalOutput:
     free_energy: float
     final_dz: float
     halted_early: bool
+    threshold_hit: bool = False
+    steps_saved: int = 0
 
 
 class SNCELatentJEPAEngine(nn.Module):
@@ -453,6 +455,7 @@ class SNCELatentJEPAEngine(nn.Module):
         h_cur = h_init[:, -1:, :]
 
         steps_used = 0
+        threshold_hit = False
         halted_early = False
         last_dz = torch.ones((1,), device=dev)
         last_fe = torch.zeros((1,), device=dev)
@@ -466,8 +469,12 @@ class SNCELatentJEPAEngine(nn.Module):
             last_fe = self.thinker.compute_free_energy(h_cur[:, 0], last_dz, steps_used / max(1, num_latent_steps))
             if adaptive_halt and steps_used >= min_latent_steps:
                 if float(last_fe.item()) <= tau_energy and float(last_dz.item()) <= tau_dz:
-                    halted_early = True
+                    threshold_hit = True
+                    # True early halt strictly requires saving at least 1 step (steps_used < num_latent_steps)
+                    halted_early = steps_used < num_latent_steps
                     break
+
+        steps_saved = max(0, num_latent_steps - steps_used)
 
         final_latent_h = h_cur[0, 0].detach().float().cpu()
 
@@ -508,6 +515,8 @@ class SNCELatentJEPAEngine(nn.Module):
                 free_energy=round(float(last_fe.item()), 4),
                 final_dz=round(float(last_dz.item()), 4),
                 halted_early=halted_early,
+                threshold_hit=threshold_hit,
+                steps_saved=steps_saved,
             ),
             final_latent_h,
         )

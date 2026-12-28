@@ -82,6 +82,12 @@ from .latent_jepa_thinker import (
 from .jepa_understand import (
     AttentionPool,
     SNCEJEPAUnderstandModel,
+    parse_choice_letter,
+)
+from .schema_cognition import (
+    CONFLICT_LABELS,
+    SOURCE_LABELS,
+    SNCESchemaJEPAEngine,
 )
 from .qwen35_zero_attn import (
     LongContextEpisodicIndex,

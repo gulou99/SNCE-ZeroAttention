@@ -48,7 +48,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from snce.jepa import measure_representation_geometry  # noqa: E402
-from snce.jepa_understand import SNCEJEPAUnderstandModel  # noqa: E402
+from snce.jepa_understand import SNCEJEPAUnderstandModel, parse_choice_letter  # noqa: E402
 
 
 def pack_pair_batch(
@@ -161,6 +161,7 @@ def eval_full_qwen_think_gen(
     """Evaluate full 28-layer `Qwen3-0.6B` with generative `<think>` CoT on a representative sample."""
     lm.eval()
     hits = 0
+    invalid_cnt = 0
     wall_ms: List[float] = []
     gen_toks: List[int] = []
     eos_id = int(tok.eos_token_id)
@@ -169,8 +170,13 @@ def eval_full_qwen_think_gen(
     letters = "ABCDEFGH"
 
     for ex in examples:
+        n_c = len(ex["candidates"])
+        valid_letters = ", ".join(letters[:n_c])
         opts_txt = "\n".join(f"{letters[i]}. {c}" for i, c in enumerate(ex["candidates"]))
-        prompt_txt = f"{ex['context']}\nOptions:\n{opts_txt}\nRespond with the single best option letter (A, B, C, or D)."
+        prompt_txt = (
+            f"{ex['context']}\nOptions:\n{opts_txt}\n"
+            f"Respond with the single best option letter ({valid_letters})."
+        )
         p_str = tok.apply_chat_template(
             [{"role": "user", "content": prompt_txt}],
             tokenize=False,
@@ -189,17 +195,28 @@ def eval_full_qwen_think_gen(
         new_ids = out_ids[0, in_len:].tolist()
         gen_toks.append(len(new_ids))
         raw = tok.decode(new_ids, skip_special_tokens=True)
-        post = raw.split("</think>")[-1].strip() if "</think>" in raw else raw.strip()
-        m = re.findall(r"\b([A-D])\b", post.upper())
-        pred = letters.index(m[-1]) if (m and letters.index(m[-1]) < len(ex["candidates"])) else 0
-        hits += int(pred == int(ex["label"]))
+        pred, is_valid = parse_choice_letter(raw, n_c)
+        if not is_valid:
+            invalid_cnt += 1
+        hits += int(is_valid and pred == int(ex["label"]))
 
     n = len(examples)
     acc = round(100.0 * hits / max(1, n), 2)
     avg_ms = round(sum(wall_ms) / max(1, n), 2)
     avg_tok = round(sum(gen_toks) / max(1, n), 1)
-    print(f"  [ThinkGen 28L {label:16s}] Acc={acc:5.2f}% ({hits}/{n}) | Tok={avg_tok:5.1f} | AvgMs={avg_ms:7.1f} ms", flush=True)
-    return {"n": n, "correct": hits, "acc_pct": acc, "avg_generated_tokens": avg_tok, "avg_wall_ms": avg_ms}
+    print(
+        f"  [ThinkGen 28L {label:16s}] Acc={acc:5.2f}% ({hits}/{n}, invalid={invalid_cnt}) | "
+        f"Tok={avg_tok:5.1f} | AvgMs={avg_ms:7.1f} ms",
+        flush=True,
+    )
+    return {
+        "n": n,
+        "correct": hits,
+        "invalid_format": invalid_cnt,
+        "acc_pct": acc,
+        "avg_generated_tokens": avg_tok,
+        "avg_wall_ms": avg_ms,
+    }
 
 
 def _auroc(y_true: List[int], scores: List[float]) -> float:
@@ -226,9 +243,12 @@ def eval_jepa_understand(
     model.eval()
     hits = 0
     wall_ms: List[float] = []
-    lat_vecs: List[torch.Tensor] = []
+    lat_vecs_pred: List[torch.Tensor] = []
+    lat_vecs_gold: List[torch.Tensor] = []
+    lat_vecs_ctx: List[torch.Tensor] = []
     correct_flags: List[int] = []
     energy_margins: List[float] = []
+    per_item_preds: List[int] = []
 
     # Warmup 3
     for ex in examples[:3]:
@@ -245,22 +265,28 @@ def eval_jepa_understand(
             torch.cuda.synchronize(device)
         wall_ms.append((time.perf_counter() - t0) * 1000.0)
         pred = out["preds"][0]
-        is_ok = int(pred == int(ex["label"]))
+        gold = int(ex["label"])
+        is_ok = int(pred == gold)
         hits += is_ok
         correct_flags.append(is_ok)
+        per_item_preds.append(int(pred))
         ge_sorted = torch.sort(out["group_energies"][0]).values
         margin = float((ge_sorted[1] - ge_sorted[0]).item()) if ge_sorted.numel() >= 2 else 0.0
         energy_margins.append(margin)
-        lat_vecs.append(out["u_cand"][pred].cpu())
+        lat_vecs_pred.append(out["u_cand"][pred].cpu())
+        lat_vecs_gold.append(out["u_cand"][gold].cpu())
+        lat_vecs_ctx.append(out["u_ctx"][0].cpu())
 
     n = len(examples)
     acc = round(100.0 * hits / max(1, n), 2)
     avg_ms = round(sum(wall_ms) / max(1, n), 2)
     auroc = _auroc(correct_flags, energy_margins)
-    geom = measure_representation_geometry(torch.stack(lat_vecs, dim=0).unsqueeze(0))
+    geom_gold = measure_representation_geometry(torch.stack(lat_vecs_gold, dim=0).unsqueeze(0))
+    geom_ctx = measure_representation_geometry(torch.stack(lat_vecs_ctx, dim=0).unsqueeze(0))
+    geom_pred = measure_representation_geometry(torch.stack(lat_vecs_pred, dim=0).unsqueeze(0))
     print(
         f"  [JEPA-0.3B 12L {label:15s}] Acc={acc:5.2f}% ({hits}/{n}) | AvgMs={avg_ms:5.2f} ms | "
-        f"MarginAUROC={auroc:.4f} | eff_rank={geom['effective_rank']:.1f}",
+        f"MarginAUROC={auroc:.4f} | gold_eff_rank={geom_gold['effective_rank']:.1f}",
         flush=True,
     )
     return {
@@ -269,7 +295,11 @@ def eval_jepa_understand(
         "acc_pct": acc,
         "avg_wall_ms": avg_ms,
         "energy_margin_auroc": auroc,
-        "geometry": {k: round(float(v), 4) for k, v in geom.items()},
+        "geometry": {k: round(float(v), 4) for k, v in geom_gold.items()},
+        "geometry_ctx": {k: round(float(v), 4) for k, v in geom_ctx.items()},
+        "geometry_pred": {k: round(float(v), 4) for k, v in geom_pred.items()},
+        "per_item_preds": per_item_preds,
+        "per_item_correct": correct_flags,
     }
 
 
@@ -308,11 +338,9 @@ def train_jepa_model(
 
     lora_p = [p for m in model.lora_modules for p in (m.lora_a.weight, m.lora_b.weight)]
     norm_p = list(model.core.norm.parameters()) if hasattr(model.core, "norm") else []
-    head_p = [
-        p
-        for m in (model.ctx_pool, model.cand_pool, model.jepa_pred, model.ebt_head)
-        for p in m.parameters()
-    ] + [model.jepa_energy_weight] + norm_p
+    head_mods = [m for m in (model.ctx_pool, model.cand_pool, model.jepa_pred, model.ebt_head) if m is not None]
+    extra_p = [model.jepa_energy_weight] if isinstance(model.jepa_energy_weight, torch.nn.Parameter) else []
+    head_p = [p for m in head_mods for p in m.parameters()] + extra_p + norm_p
     opt = torch.optim.AdamW(
         [
             {"params": lora_p, "lr": lr, "weight_decay": 0.01},

@@ -1331,19 +1331,24 @@ def main() -> None:
         ax3.grid(axis="y")
         ax3.legend(loc="upper left", fontsize=7.0)
 
-        # (d) Honest Scientific Boundary Scorecard: Phase 12a (Symbolic Math) vs Phase 12b (Semantic JEPA)
+        # (d) Honest Scientific Boundary Scorecard: Dynamically read EVERY number from JSON!
         ax4.axis("off")
         p12a_cot = p12a["results_gsm8k_test"]["sft_explicit_cot"]["acc_pct"] if p12a else 51.0
         p12a_lat = p12a["results_gsm8k_test"]["snce_latent_jepa_k8"]["acc_pct"] if p12a else 18.5
         p12a_tr = p12a["training"]["zero_decode_fe_verifier"]["train_acc_pct"] if p12a else 88.0
+        boolq_diff_nj = jp["boolq"]["acc_pct"] - nj["boolq"]["acc_pct"]
+        boolq_diff_th = jp["boolq"]["acc_pct"] - th["boolq"]["acc_pct"]
+        arc_diff_zs = jp["arc_challenge_ood"]["acc_pct"] - zs["arc_challenge_ood"]["acc_pct"]
+        rk_boolq_gain = (jp["boolq"]["geometry"]["effective_rank"] / max(1e-6, nj["boolq"]["geometry"]["effective_rank"]) - 1.0) * 100.0
+        rk_arc_gain = (jp["arc_challenge_ood"]["geometry"]["effective_rank"] / max(1e-6, nj["arc_challenge_ood"]["geometry"]["effective_rank"]) - 1.0) * 100.0
         rows_12 = [
             ("12b Footprint", f"{pm['total_m']}M Total / {pm['transformer_core_m']}M Core (12L, 0 lm_head) | {pm['bf16_gb']} GB BF16 / {pm['int4_est_gb']} GB INT4"),
-            ("12b Speedup", f"{sm['12L_snce_jepa_avg_ms']} ms avg | 301.8× faster than <think> (3,528 ms) | 1.27× faster than 28L ZS"),
-            ("12b 5-Bench Avg", f"72.84% vs 28L ZS 45.92% (+26.92%) & 12L No-JEPA 72.52% (2,500 unseen items)"),
-            ("12b OOD & BoolQ", f"BoolQ 79.8% (+2.4% No-JEPA, +9.8% <think>@240×); ARC-C 37.2% (+4.8%)"),
-            ("12b Geometry", f"5/5 higher effective_rank (BoolQ +84.6%, ARC-C +10.7%); SciQ AUROC 0.9653"),
+            ("12b Speedup", f"{sm['12L_snce_jepa_avg_ms']} ms avg | {sm['speedup_vs_28L_zeroshot_x']}× vs 28L ZS ({sm['28L_zeroshot_avg_ms']} ms) | {sm['speedup_vs_28L_think_gen_x']}× vs 80-item <think>"),
+            ("12b 5-Bench Avg", f"{sm['12L_snce_jepa_avg_acc_pct']}% vs 28L ZS {sm['28L_zeroshot_avg_acc_pct']}% ({sm['acc_gain_over_28L_zeroshot_pct']:+.2f}%) & 12L No-JEPA {sm['12L_no_jepa_avg_acc_pct']}% ({sm['acc_gain_over_no_jepa_pct']:+.2f}%)"),
+            ("12b OOD & BoolQ", f"BoolQ {jp['boolq']['acc_pct']}% ({boolq_diff_nj:+.1f}% No-JEPA, {boolq_diff_th:+.1f}% <think>); ARC-C {jp['arc_challenge_ood']['acc_pct']}% ({arc_diff_zs:+.1f}% ZS)"),
+            ("12b Geometry", f"5/5 higher effective_rank (BoolQ {rk_boolq_gain:+.1f}%, ARC-C {rk_arc_gain:+.1f}%); SciQ AUROC {jp['sciq']['energy_margin_auroc']:.4f}"),
             ("12a Honest Limit", f"Continuous Latent-CoT on 7.4K GSM8K: Train {p12a_tr:.0f}% → Test {p12a_lat:.1f}% vs CoT {p12a_cot:.1f}%"),
-            ("Scientific Law", "JEPA shines in Semantic/Logic/OOD Energy Understanding; Math needs discrete CoT!"),
+            ("Attribution Note", "12b main gain (+26.6%) is 12L scoring; JEPA+SIGReg net +8/2500 needs multi-seed check"),
         ]
         y_pos = 0.90
         ax4.text(0.5, 0.99, "(d) Phase 12a vs 12b Scientific Boundary & Deployment Scorecard",
@@ -1356,6 +1361,181 @@ def main() -> None:
 
         fig.tight_layout()
         save_dual(fig, "fig_phase12_jepa_understand_0b3")
+
+    # ==========================================================================
+    # FIG 13: Phase 13 Schema Cognition Suite (Exp A/B/C/D x 3 Seeds) + Honest 12b 3-Factor Ablation
+    # ==========================================================================
+    p13_path = RES / "phase13_schema_cognition_results.json"
+    if p13_path.exists():
+        p13 = json.loads(p13_path.read_text(encoding="utf-8"))
+        p1 = p13["part1_schema_cognition"]
+        p2 = p13["part2_12b_3factor_ablation"]
+        s_abc = p1["summary_abc"]
+        zs = p1["zeroshot_28L"]
+        s_p2 = p2["summary"]
+
+        fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(14.0, 8.6))
+
+        # (a) Exp A: Unseen-Org Minimal-Pair Role-Swap Reversal (3 Paired Seeds, N=1,200)
+        a_lbls = ["28L\nZero-Shot", "V1 Generic\nJEPA+SIGReg", "V0 Plain\nMatchedCap", "V2 Schema\nNoGate", "V3 Schema\nFull"]
+        v_pair = [
+            zs["exp_a_paired_reversal_acc_pct"],
+            s_abc["V1_12L_jepa_sigreg"]["exp_a_paired_reversal"]["mean"],
+            s_abc["V0_plain_12L_matched"]["exp_a_paired_reversal"]["mean"],
+            s_abc["V2_schema_no_gate"]["exp_a_paired_reversal"]["mean"],
+            s_abc["V3_snce_schema_jepa_full"]["exp_a_paired_reversal"]["mean"],
+        ]
+        v_pair_sd = [
+            0.0,
+            s_abc["V1_12L_jepa_sigreg"]["exp_a_paired_reversal"]["std"],
+            s_abc["V0_plain_12L_matched"]["exp_a_paired_reversal"]["std"],
+            s_abc["V2_schema_no_gate"]["exp_a_paired_reversal"]["std"],
+            s_abc["V3_snce_schema_jepa_full"]["exp_a_paired_reversal"]["std"],
+        ]
+        v_a1 = [
+            np.nan,
+            s_abc["V1_12L_jepa_sigreg"]["exp_a1_1hop_reversal"]["mean"],
+            s_abc["V0_plain_12L_matched"]["exp_a1_1hop_reversal"]["mean"],
+            s_abc["V2_schema_no_gate"]["exp_a1_1hop_reversal"]["mean"],
+            s_abc["V3_snce_schema_jepa_full"]["exp_a1_1hop_reversal"]["mean"],
+        ]
+        x1 = np.arange(5)
+        w1 = 0.36
+        b1 = ax1.bar(x1 - w1 / 2, v_pair, w1, yerr=v_pair_sd, capsize=3,
+                     color=[PALETTE["slate"], PALETTE["coral"], PALETTE["navy"], PALETTE["amber"], PALETTE["teal"]],
+                     alpha=0.90, label="Overall Paired Reversal (A1+A2) ↑")
+        b2 = ax1.bar(x1[1:] + w1 / 2, v_a1[1:], w1, color=PALETTE["teal"], alpha=0.42, hatch="//",
+                     edgecolor=PALETTE["teal"], label="A1 1-Hop Unseen-Org Reversal ↑")
+        for i_bar, bar in enumerate(b1):
+            h = bar.get_height()
+            ax1.text(bar.get_x() + bar.get_width() / 2, h + v_pair_sd[i_bar] + 1.8, f"{h:.1f}%",
+                     ha="center", va="bottom", fontsize=7.0, fontweight="bold")
+        for i_bar, bar in enumerate(b2):
+            h = bar.get_height()
+            ax1.text(bar.get_x() + bar.get_width() / 2, h + 1.8, f"{h:.1f}%",
+                     ha="center", va="bottom", fontsize=7.0, fontweight="bold", color=PALETTE["teal"])
+        p_v2 = s_abc["V2_schema_no_gate"]["mcnemar_vs_plain_exp_a"]["p_value"]
+        p_v3 = s_abc["V3_snce_schema_jepa_full"]["mcnemar_vs_plain_exp_a"]["p_value"]
+        p_v3_str = "<1e-6" if p_v3 < 1e-6 else f"{p_v3:.4f}"
+        ax1.text(
+            0.02, 0.96,
+            f"Exact Paired McNemar vs Plain (3 seeds, N=1,200):\n"
+            f"• V2 Schema-NoGate: p={p_v2:.4f} (<0.01)\n"
+            f"• V3 Schema-Full:   p{p_v3_str} (A1 +21.7%!)\n"
+            f"• Honest Limit: 2-Hop A2 = 4.3–5.3% (1-pass ceiling)",
+            transform=ax1.transAxes, ha="left", va="top", fontsize=6.6,
+            bbox=dict(boxstyle="round,pad=0.28", facecolor="#f0fdfa", edgecolor=PALETTE["teal"]),
+        )
+        ax1.set_xticks(x1)
+        ax1.set_xticklabels(a_lbls, fontsize=7.4)
+        ax1.set_ylim(0, 118)
+        ax1.set_ylabel("Minimal-Pair Role-Swap Reversal (%) ↑")
+        ax1.set_title("(a) Exp A: Entity-Invariant Schema Factorization Beats Plain & Generic JEPA")
+        ax1.grid(axis="y")
+        ax1.legend(loc="upper right", fontsize=6.5)
+
+        # (b) Exp B: Unseen-Schema Source Monitoring & Anti-Hallucination (6 Held-Out Test Schemas)
+        b_lbls = ["28L\nZero-Shot", "V0 Plain\nMatchedCap", "V1 Generic\nJEPA", "V2 Schema\nNoGate (Best)", "V3 Schema\nUn-Detached Gate"]
+        b_ans = [
+            zs["exp_b_answer_acc_pct"],
+            s_abc["V0_plain_12L_matched"]["exp_b_answer_acc"]["mean"],
+            s_abc["V1_12L_jepa_sigreg"]["exp_b_answer_acc"]["mean"],
+            s_abc["V2_schema_no_gate"]["exp_b_answer_acc"]["mean"],
+            s_abc["V3_snce_schema_jepa_full"]["exp_b_answer_acc"]["mean"],
+        ]
+        b_hal = [
+            zs["exp_b_default_hallucination_pct"],
+            s_abc["V0_plain_12L_matched"]["exp_b_hallucination_rate"]["mean"],
+            s_abc["V1_12L_jepa_sigreg"]["exp_b_hallucination_rate"]["mean"],
+            s_abc["V2_schema_no_gate"]["exp_b_hallucination_rate"]["mean"],
+            s_abc["V3_snce_schema_jepa_full"]["exp_b_hallucination_rate"]["mean"],
+        ]
+        b_obl = [
+            np.nan,
+            s_abc["V0_plain_12L_matched"]["exp_b_omitted_obl_acc"]["mean"],
+            s_abc["V1_12L_jepa_sigreg"]["exp_b_omitted_obl_acc"]["mean"],
+            s_abc["V2_schema_no_gate"]["exp_b_omitted_obl_acc"]["mean"],
+            s_abc["V3_snce_schema_jepa_full"]["exp_b_omitted_obl_acc"]["mean"],
+        ]
+        x2 = np.arange(5)
+        w2 = 0.26
+        ba = ax2.bar(x2 - w2, b_ans, w2, color=PALETTE["teal"], label="Overall Answer Acc ↑")
+        bh = ax2.bar(x2, b_hal, w2, color=PALETTE["coral"], label="Default-as-Fact Hallucination ↓")
+        bo = ax2.bar(x2[1:] + w2, b_obl[1:], w2, color=PALETTE["navy"], alpha=0.85, label="Omitted-Obligation Acc ↑ (Anti-Refusal)")
+        for bar in ba:
+            ax2.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.5, f"{bar.get_height():.1f}%", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color=PALETTE["teal"])
+        for i_h, bar in enumerate(bh):
+            if i_h == 0 or bar.get_height() >= 0.3:
+                ax2.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.5, f"{bar.get_height():.1f}%", ha="center", va="bottom", fontsize=6.5, color=PALETTE["coral"])
+        for bar in bo:
+            ax2.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1.5, f"{bar.get_height():.1f}%", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=PALETTE["navy"])
+        ax2.set_xticks(x2)
+        ax2.set_xticklabels(b_lbls, fontsize=7.1)
+        ax2.set_ylim(0, 114)
+        ax2.set_ylabel("Percentage (%) on 6 Unseen Schemas")
+        ax2.set_title("(b) Exp B: Source Monitoring (Halluc 67%→0.3%, V2 Obl +17.7% vs Plain)")
+        ax2.grid(axis="y")
+        ax2.legend(loc="upper right", fontsize=6.5)
+
+        # (c) Exp C: Piagetian Assimilation (C1 Over-Overwrite) vs Accommodation Curve (C2 m=1..8)
+        ms = [1, 2, 4, 8]
+        def _c2_series(vname, field):
+            rlist = p1["runs_abc"][vname]
+            return [sum(r["exp_c"]["c2_accommodation_curve"][f"m={m}"][field] for r in rlist) / len(rlist) for m in ms]
+
+        v0_tr = _c2_series("V0_plain_12L_matched", "unseen_new_rule_transfer_pct")
+        v0_ct = _c2_series("V0_plain_12L_matched", "untouched_control_retention_pct")
+        v3_tr = _c2_series("V3_snce_schema_jepa_full", "unseen_new_rule_transfer_pct")
+        v3_ct = _c2_series("V3_snce_schema_jepa_full", "untouched_control_retention_pct")
+
+        ax3.plot(ms, v0_tr, "s--", lw=2.0, color=PALETTE["coral"], label="Plain-12L New-Rule Transfer (Overwrites @ m=1!)")
+        ax3.plot(ms, v0_ct, "s:", lw=1.8, color=PALETTE["slate"], label="Plain-12L Untouched Control Retention ↓")
+        ax3.plot(ms, v3_tr, "o-", lw=2.5, color=PALETTE["teal"], label="SNCE Piagetian Gate Transfer (Assimilate m=1 → Accommodate m≥2)")
+        ax3.plot(ms, v3_ct, "^-", lw=2.1, color=PALETTE["navy"], label="SNCE Untouched Control Retention ↑")
+        ax3.text(
+            0.02, 0.03,
+            f"C1 Single Conditional Exception (24 Unseen People):\n"
+            f"• Plain-12L Over-Overwrite: {s_abc['V0_plain_12L_matched']['exp_c1_over_overwrite']['mean']:.1f}% (Destroys rule!)\n"
+            f"• Generic JEPA Over-Overwrite: {s_abc['V1_12L_jepa_sigreg']['exp_c1_over_overwrite']['mean']:.1f}%\n"
+            f"• SNCE Latent Gate (0 metadata): {s_abc['V3_snce_schema_jepa_full']['exp_c1_over_overwrite']['mean']:.1f}% (100% Exc Recall!)",
+            transform=ax3.transAxes, ha="left", va="bottom", fontsize=6.4,
+            bbox=dict(boxstyle="round,pad=0.25", facecolor="#fffbeb", edgecolor=PALETTE["amber"]),
+        )
+        ax3.set_xticks(ms)
+        ax3.set_xticklabels([f"m={m}" for m in ms], fontsize=8.0)
+        ax3.set_ylim(-8, 128)
+        ax3.set_xlabel("Distinct Consistent Evidence Contexts (m)")
+        ax3.set_ylabel("Unseen-Entity Accuracy / Retention (%)")
+        ax3.set_title("(c) Exp C: Piagetian Assimilation vs Accommodation (Pure Latent Gate)")
+        ax3.grid(True)
+        ax3.legend(loc="upper right", fontsize=6.0)
+
+        # (d) Part II: Honest 3-Factor x 3-Seed NLP Ablation (7,500 Paired Evals, Matched 11.81M!)
+        f_keys = ["F0_plain_matched_cap", "F1_jepa_score_only", "F2_jepa_align_only", "F3_sigreg_only", "F4_full_jepa_sigreg"]
+        f_lbls = ["F0 Plain\nMatched\n(11.81M)", "F1 JEPA\nScore Only\n(11.81M)", "F2 JEPA\nAlign Only\n(11.81M)", "F3 SIGReg\nOnly\n(11.81M)", "F4 Full\nJEPA+SIG\n(11.81M)"]
+        f_means = [s_p2[k]["avg_acc_mean"] for k in f_keys]
+        f_stds = [s_p2[k]["avg_acc_std"] for k in f_keys]
+        f_ranks = [s_p2[k]["per_split"]["arc_challenge_ood"]["mean_gold_eff_rank"] for k in f_keys]
+        f_pvals = [s_p2[k]["mcnemar_vs_F0_7500"]["p_value"] for k in f_keys]
+
+        x4 = np.arange(5)
+        f_cols = [PALETTE["navy"], PALETTE["teal"], PALETTE["amber"], PALETTE["slate"], PALETTE["coral"]]
+        bf = ax4.bar(x4, f_means, 0.52, yerr=f_stds, capsize=3, color=f_cols, alpha=0.90)
+        for i_f, bar in enumerate(bf):
+            h = bar.get_height()
+            ptxt = "ref" if i_f == 0 else f"p={f_pvals[i_f]:.4f}"
+            ax4.text(bar.get_x() + bar.get_width() / 2, h + f_stds[i_f] + 0.35,
+                     f"{h:.2f}%\n({ptxt})\nrk={f_ranks[i_f]:.0f}",
+                     ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=f_cols[i_f])
+        ax4.set_xticks(x4)
+        ax4.set_xticklabels(f_lbls, fontsize=7.2)
+        ax4.set_ylim(66.0, 75.2)
+        ax4.set_ylabel("5-Split Official NLP Mean Acc (%) ± Std ↑")
+        ax4.set_title("(d) Honest Part II (7,500 Evals): Equal-Cap Plain Beats Generic JEPA+SIGReg")
+        ax4.grid(axis="y")
+
+        fig.tight_layout()
+        save_dual(fig, "fig_phase13_schema_cognition")
 
 
 if __name__ == "__main__":

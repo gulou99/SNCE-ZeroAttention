@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import copy
 import math
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -31,6 +32,23 @@ import torch.nn.functional as F
 
 from .jepa import SIGRegLoss
 from .latent_jepa_thinker import ToggleLoRALinear, attach_toggle_lora_
+
+
+def parse_choice_letter(raw: str, num_choices: int) -> Tuple[int, bool]:
+    """Strictly parse final choice letter after `</think>` without defaulting invalid outputs to A.
+
+    Returns `(pred_idx, is_valid)` where `pred_idx = -1` if unclosed `<think>`, missing, or out-of-range.
+    """
+    letters = "ABCDEFGH"[: max(1, num_choices)]
+    if "<think>" in raw and "</think>" not in raw:
+        return -1, False
+    post = raw.split("</think>")[-1].strip() if "</think>" in raw else raw.strip()
+    if not post:
+        return -1, False
+    matches = re.findall(rf"\b([{letters}])\b", post.upper())
+    if not matches:
+        return -1, False
+    return letters.index(matches[-1]), True
 
 
 class AttentionPool(nn.Module):
@@ -67,14 +85,18 @@ class SNCEJEPAUnderstandModel(nn.Module):
         lora_alpha: float = 64.0,
         full_finetune_layers: bool = False,
         use_jepa_head: bool = True,
+        enable_jepa_predictor: Optional[bool] = None,
+        match_jepa_capacity: bool = False,
     ):
         super().__init__()
         self.core = backbone_core
         self.d_model = int(d_model)
         self.num_layers = int(num_layers)
         self.use_jepa_head = bool(use_jepa_head)
+        # Allow decoupled control: predictor can exist for auxiliary alignment even when `use_jepa_head=False`
+        self.has_jepa_predictor = self.use_jepa_head if enable_jepa_predictor is None else bool(enable_jepa_predictor)
 
-        # Truncate upper layers cleanly to achieve low parameter count & ~2.3x lower forward latency!
+        # Truncate upper layers cleanly to achieve low parameter count & lower forward latency
         if hasattr(self.core, "layers") and len(self.core.layers) > num_layers:
             self.core.layers = nn.ModuleList(list(self.core.layers)[:num_layers])
             if hasattr(self.core, "config"):
@@ -84,14 +106,13 @@ class SNCEJEPAUnderstandModel(nn.Module):
         if full_finetune_layers:
             for p in self.core.parameters():
                 p.requires_grad = True
-            # Keep giant embedding lookup table frozen to avoid memorization & save optimizer VRAM
             if hasattr(self.core, "embed_tokens"):
                 for p in self.core.embed_tokens.parameters():
                     p.requires_grad = False
             self.lora_modules: List[ToggleLoRALinear] = []
         else:
             self.lora_modules = attach_toggle_lora_(self.core, rank=lora_rank, alpha=lora_alpha, dropout=0.05)
-            # Unfreeze final RMSNorm (only d_model params) so truncated layer-12 scale adapts cleanly
+            # Unfreeze final RMSNorm (only d_model params) so truncated layer scale adapts cleanly
             if hasattr(self.core, "norm"):
                 for p in self.core.norm.parameters():
                     p.requires_grad = True
@@ -100,36 +121,45 @@ class SNCEJEPAUnderstandModel(nn.Module):
         self.ctx_pool = AttentionPool(d_model).to(dev)
         self.cand_pool = AttentionPool(d_model).to(dev)
 
-        # True JEPA Latent-Space Predictor: u_x -> predicted abstract state of true conclusion u_{x, y^+}
-        self.jepa_pred = nn.Sequential(
-            nn.LayerNorm(d_model),
-            nn.Linear(d_model, d_model, bias=False),
-            nn.SiLU(),
-            nn.Linear(d_model, d_model, bias=False),
-        ).to(dev)
-        nn.init.normal_(self.jepa_pred[-1].weight, mean=0.0, std=0.02)
+        # JEPA Latent-Space Predictor: only instantiate/train when enabled so active param counts are exact!
+        if self.has_jepa_predictor:
+            self.jepa_pred: Optional[nn.Module] = nn.Sequential(
+                nn.LayerNorm(d_model),
+                nn.Linear(d_model, d_model, bias=False),
+                nn.SiLU(),
+                nn.Linear(d_model, d_model, bias=False),
+            ).to(dev)
+            nn.init.normal_(self.jepa_pred[-1].weight, mean=0.0, std=0.02)
+            self.jepa_energy_weight = nn.Parameter(torch.tensor(0.5, device=dev))
+        else:
+            self.jepa_pred = None
+            self.register_buffer("jepa_energy_weight", torch.tensor(0.0, device=dev))
 
-        # Scalar JEPA Energy Compatibility Head E_phi(u_x, u_xy) >= 0 (lower = more compatible!)
+        # Scalar Compatibility Energy Head E_phi(u_x, u_xy)
+        # When `match_jepa_capacity=True` and predictor is disabled, widen hidden MLP dim to match active params!
+        ebt_hidden = 256
+        if (not self.has_jepa_predictor) and match_jepa_capacity:
+            # jepa_pred has 2 * d_model^2 params; matching 4*d_model*H ≈ 4*d_model*256 + 2*d_model^2 => H ≈ 256 + d_model/2
+            ebt_hidden = 256 + max(64, d_model // 2)
+
         self.ebt_head = nn.Sequential(
             nn.LayerNorm(d_model * 4),
             nn.Dropout(0.15),
-            nn.Linear(d_model * 4, 256),
+            nn.Linear(d_model * 4, ebt_hidden),
             nn.SiLU(),
             nn.Dropout(0.10),
-            nn.Linear(256, 1),
+            nn.Linear(ebt_hidden, 1),
         ).to(dev)
-        self.jepa_energy_weight = nn.Parameter(torch.tensor(0.5, device=dev))
         self.sigreg = SIGRegLoss(num_slices=64, num_knots=9)
 
     def count_params(self) -> Dict[str, float]:
         emb_p = sum(p.numel() for p in self.core.embed_tokens.parameters()) if hasattr(self.core, "embed_tokens") else 0
         core_all = sum(p.numel() for p in self.core.parameters())
         core_layers_p = core_all - emb_p
-        head_p = sum(
-            p.numel()
-            for m in (self.ctx_pool, self.cand_pool, self.jepa_pred, self.ebt_head)
-            for p in m.parameters()
-        ) + 1
+        head_mods = [m for m in (self.ctx_pool, self.cand_pool, self.jepa_pred, self.ebt_head) if m is not None]
+        head_p = sum(p.numel() for m in head_mods for p in m.parameters()) + (
+            1 if isinstance(self.jepa_energy_weight, nn.Parameter) else 0
+        )
         trainable_p = sum(p.numel() for p in self.parameters() if p.requires_grad)
         return {
             "total_m": round((core_all + head_p) / 1e6, 2),
@@ -148,7 +178,7 @@ class SNCEJEPAUnderstandModel(nn.Module):
         ctx_mask: torch.Tensor,
         cand_mask: torch.Tensor,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Single-pass causal encoding & scalar Free-Energy scoring for `(N, L)` `[context; candidate]` pairs.
+        """Single-pass causal encoding & scalar energy scoring for `(N, L)` `[context; candidate]` pairs.
 
         Returns `(energy [N], u_ctx [N, D], u_cand [N, D], pred_cand [N, D])`.
         """
@@ -156,20 +186,27 @@ class SNCEJEPAUnderstandModel(nn.Module):
         h = out.last_hidden_state  # (N, L, D)
 
         u_ctx = self.ctx_pool(h, ctx_mask)      # strictly causal: depends ONLY on context x!
-        u_cand = self.cand_pool(h, cand_mask)   # joint world-state representation of (x, y)!
+        u_cand = self.cand_pool(h, cand_mask)   # joint representation of (x, y)
 
-        # 1) JEPA abstract predictive discrepancy energy in [0, 2]
-        pred_cand = u_ctx + self.jepa_pred(u_ctx)
-        e_jepa = 1.0 - (F.normalize(pred_cand, dim=-1) * F.normalize(u_cand, dim=-1)).sum(dim=-1)
+        # 1) JEPA abstract predictive discrepancy energy in [0, 2] (when predictor enabled)
+        if self.jepa_pred is not None:
+            pred_cand = u_ctx + self.jepa_pred(u_ctx)
+            e_jepa = 1.0 - (F.normalize(pred_cand, dim=-1) * F.normalize(u_cand, dim=-1)).sum(dim=-1)
+        else:
+            pred_cand = u_ctx
+            e_jepa = u_ctx.new_zeros(u_ctx.size(0))
 
-        # 2) EBT compatibility energy head over [u_ctx, u_cand, u_ctx * u_cand, |u_ctx - u_cand|]
+        # 2) Compatibility energy head over [u_ctx, u_cand, u_ctx * u_cand, |u_ctx - u_cand|]
         c_n = F.layer_norm(u_ctx, (self.d_model,))
         y_n = F.layer_norm(u_cand, (self.d_model,))
         feat = torch.cat([c_n, y_n, c_n * y_n, (c_n - y_n).abs()], dim=-1)
         e_ebt = self.ebt_head(feat).squeeze(-1)
 
-        w_j = F.softplus(self.jepa_energy_weight)
-        energy = (e_ebt + w_j * e_jepa) if self.use_jepa_head else e_ebt
+        if self.use_jepa_head and self.jepa_pred is not None:
+            w_j = F.softplus(self.jepa_energy_weight)
+            energy = e_ebt + w_j * e_jepa
+        else:
+            energy = e_ebt
         return energy, u_ctx, u_cand, pred_cand
 
     def forward_candidates(
@@ -224,7 +261,7 @@ class SNCEJEPAUnderstandModel(nn.Module):
         p_ctx = torch.stack(pos_u_ctx, dim=0)
         p_cand = torch.stack(pos_u_cand, dim=0)
         p_pred = torch.stack(pos_pred, dim=0)
-        if lambda_jepa > 0.0:
+        if lambda_jepa > 0.0 and self.jepa_pred is not None:
             tgt_n = F.normalize(p_cand.detach(), dim=-1)
             pred_n = F.normalize(p_pred, dim=-1)
             loss_jepa = (1.0 - (pred_n * tgt_n).sum(dim=-1)).mean()

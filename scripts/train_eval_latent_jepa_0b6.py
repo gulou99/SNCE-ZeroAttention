@@ -245,8 +245,8 @@ def train_latent_jepa(
 
     When `use_jepa_and_sigreg=True`:
       - Warm-starts student LoRA from the trained Explicit-CoT LoRA (exact CODI principle!)
-      - Co-trains Explicit CoT CE (`0.35`) + Continuous Latent Answer CE (`1.0`) + Teacher Answer KL (`0.5`)
-        + JEPA Multi-Step Trajectory Alignment (`1.2`) + LeJEPA `SIGReg` (`0.15`)!
+      - Co-trains Explicit CoT CE (`0.35`) + Continuous Latent Answer CE (`1.0`) + Teacher Answer KL (`0.8`)
+        + JEPA Multi-Step Trajectory Alignment (`2.0`) + LeJEPA `SIGReg` (`0.15`)!
     When `use_jepa_and_sigreg=False` (strict ablation):
       - Same `K=8` continuous latent steps & same epochs, `lambda_jepa = 0.0`, `lambda_sigreg = 0.0`, `lambda_kl = 0.0`,
         pure end-to-end latent answer supervision!
@@ -558,7 +558,10 @@ def eval_latent_mode(
     labels_bin = []
     lat_vecs = []
     halted = 0
+    threshold_hits = 0
+    steps_saved_total = 0
     samples = []
+    per_item_records = []
 
     # Warmup 2
     for w_i in range(min(2, len(test_data))):
@@ -585,6 +588,22 @@ def eval_latent_mode(
         labels_bin.append(1 if ok else 0)
         lat_vecs.append(h_lat)
         halted += int(res.halted_early)
+        threshold_hits += int(res.threshold_hit)
+        steps_saved_total += int(res.steps_saved)
+        per_item_records.append(
+            {
+                "idx": idx,
+                "gold": x["gold"],
+                "pred": res.answer_raw,
+                "ok": bool(ok),
+                "steps": int(res.latent_steps_used),
+                "steps_saved": int(res.steps_saved),
+                "halted_early": bool(res.halted_early),
+                "threshold_hit": bool(res.threshold_hit),
+                "wall_ms": float(res.wall_ms),
+                "fe": float(res.free_energy),
+            }
+        )
         if len(samples) < 4:
             samples.append(
                 {
@@ -617,9 +636,12 @@ def eval_latent_mode(
         "avg_answer_tokens": round(sum(ans_toks) / n, 1),
         "avg_wall_ms": round(sum(wall_ms) / n, 2),
         "early_halt_pct": round(100.0 * halted / n, 1),
+        "threshold_hit_pct": round(100.0 * threshold_hits / n, 1),
+        "avg_steps_saved": round(steps_saved_total / n, 3),
         "unseen_zero_decode_fe_auroc": round(auroc_fe, 4),
         "latent_geometry": {k: round(float(v), 4) for k, v in geom.items()},
         "samples": samples,
+        "per_item_records": per_item_records,
     }
 
 

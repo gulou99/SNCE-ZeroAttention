@@ -18,7 +18,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install --index-url https://download.pytorch.org/whl/cpu torch
-          pip install pytest
+          pip install pytest "transformers>=4.51" safetensors
           pip install --no-deps -e .
       - name: Run unit tests
         run: pytest -v tests/
