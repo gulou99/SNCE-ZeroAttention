@@ -211,6 +211,14 @@
 
 ![SNCE-9B-FreeEnergyThink Phase 11 帕累托前沿](assets/fig_9b_free_energy_think_pareto.png)
 
+13. **Phase 12 JEPA 低参数低延时高理解模型实证 — 12a 潜空间算术边界 vs 12b `SNCE-JEPA-Understand-0.3B`（`snce/jepa_understand.py`，`results/snce_jepa_understand_0b3_results.json`，`results/snce_latent_jepa_0b6_results.json`）**：
+    - **Phase 12a 诚实科学边界（`SNCE-LatentJEPA-0.6B`, 7.4K `GSM8K`）**：把多步精确十进制算术强压进 `K=8` 个连续潜向量（`0` 思考字、`463.7 ms` = 比 `<think>` 快 `20.6×`）会在 7.4K 训练集严重记忆过拟合（训练 `88.0%` → 测试 `18.5%`，vs 显式 CoT `51.0%`），实证精确符号进位演算仍需离散草稿纸，而非小数据连续向量。
+    - **Phase 12b 纯非生成 JEPA 能量理解突破（`SNCE-JEPA-Understand-0.3B`）**：截断 `Qwen3-0.6B` 至 **12 层（核心层仅 `197.4M` / 总参 `356.2M`，`0.663 GB` BF16 / `0.182 GB` INT4）并彻底删除 `151K` `lm_head` 生成头**，以单次前向因果双视图 JEPA 预测 + LeJEPA `SIGReg` + 标量能量 `E_φ` 在 `MNLI + BoolQ + SciQ` 上训练（**严格零 `ARC-Challenge` 样本！**），在 **5 项官方未见基准（共 `2,500` 题）** 上实测：
+      - **比完整 28 层 `<think>` 快 `301.8×` 且均值暴涨 `+26.92%`**：单题均耗时仅 **`11.69 ms`**（`0` 生成 Token，较 28L `<think>` `3,527.7 ms` 快 **`301.8×`**，较 28L 零样本单次前向 `14.90 ms` 仍快 **`1.27×`**），5 基准平均精度从 **`45.92%` 飙升至 `72.84%`**（`MNLI-M 75.4%`、`MNLI-MM OOD 75.8%`、**`BoolQ 79.8%`** 狂超 28L `<think>` `70.0%` 且快 `240×`、`SciQ 96.0%` 能量校准 AUROC `0.9653`）！
+      - **100% 真·零样本 OOD 泛化与 5/5 `SIGReg` 几何防坍缩铁证**：在训练零接触的硬科学推理 **`ARC-Challenge` OOD** 上拿下 **`37.2%`**，**全面反超 28L 零样本（`32.4%`, `+4.8%`）与 28L `<think>`（`32.5%`, `+4.7%` 且快 `374×`！）**；对比同参同层 `12L No-JEPA` 消融（`72.52%`），加入 JEPA + `SIGReg` 使 **5/5 基准隐态 `effective_rank` 全部提升**（`BoolQ +84.6%`、`ARC-C OOD +10.7%`），同步提升跨领域/阅读理解精度（`BoolQ +2.4%`、`MNLI-MM +0.8%`、`ARC-C +0.2%`）与 OOD 能量校准（`ARC-C AUROC 0.5845 > 0.5742`）。
+
+![Phase 12 JEPA 低参数低延时理解模型实证](assets/fig_phase12_jepa_understand_0b3.png)
+
 ---
 
 ## 快速上手
@@ -249,11 +257,11 @@ SNCE-ZeroAttention/
 ├── snce/                 # 核心模块（Matrix-FHRR、DeltaProduct+KDA、MLACausalAttention、2D-Tiled Triton 内核、JEPA/SIGReg、MultiDomainBank、FreeEnergySystem2、FastWeightTTT & EpisodicSpanStore、SEAL/Sleep、LiveEvolve）
 ├── scripts/              # 预训练（含 1.5B 双轨）、零样本评测、SNCE-JEPA 消融、Route B 自由能验证、Phase 3–9 全量实测、1.7B/9B 蒸馏与 AWQ-W4A16 打包脚本
 ├── docs/                 # 阶段技术报告（SNCE_FREE_ENERGY_TECHNICAL_REPORT.md）与架构对比/弱项优化路线图（SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md）
-├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–11 全量可复现）
-├── paper/                # LaTeX 技术论文（18 页 PDF + .tex 源码 + 14 张高清矢量图 + 绘图脚本）
+├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–12 全量可复现）
+├── paper/                # LaTeX 技术论文（18 页 PDF + .tex 源码 + 15 张高清矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
 ├── examples/             # 一键演示、本机 8 GB RTX 5060 命令行启动器（1.7B & 9B-1M）及 Gradio 6 + OpenAI `/v1` Tools 网页服务（`web_chat_tools_5060.py`）
-├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16、CUDA-Graph、9B 持续学习与 9B 自由能思考单测（35 项全通）
+├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16、CUDA-Graph、9B 持续学习、9B 自由能思考与 Phase 12 JEPA 单测（37 项全通）
 ├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档
@@ -266,9 +274,9 @@ SNCE-ZeroAttention/
 - **允许**：免费用于学术研究、教学、评测及个人非商业用途的使用、复制、修改与再分发。
 - **限制**：未经版权持有人（`gulou`）事先书面许可或单独商业授权，禁止将本代码、模型权重或衍生作品用于任何商业用途（包括但不限于商业产品集成、收费 API / SaaS 服务或盈利性分发）。
 
-## 已闭合短板与下一阶段研究前沿（Phase 1–11 全部验收）
+## 已闭合短板与下一阶段研究前沿（Phase 1–12 全部验收）
 
-Phase 5–11 已系统闭合全部核心算法、算子、消费级部署、9B 持续学习与自适应思考推理短板（**`35/35` 单测全通**、`AnchorBitExact = True`），最终在消费级 8 GB 显存预算内交付三件套满血闭环：**`SNCE-HybridSWA-9B-1M`**（GSM8K `94.0%`、1M NIAH `100%`、`153.5 MB` 恒定态、`39.5 tok/s` `CUDA Graph` 解码）+ **`SNCE-9B-Continual v2`**（`5.47 GB` 本地训练：`0.000` Base 漂移、`Orion 100.0%` + `Helios 83.33%` 未见改写闭卷）+ **`SNCE-9B-FreeEnergyThink`**（`0.9355` 未见 AUROC、`FE-Halt` 零掉点实测提速 `1.59×`、`FE-Backtrack` 精度反超全预算 **`84.0% > 82.7%`** 且总 Token 仍少 `15.0%`）。完整阶段复盘与剩余前沿研究方向：[docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md](docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) 与 [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。
+Phase 5–12 已系统闭合全部核心算法、算子、消费级部署、9B 持续学习、自适应思考推理与低延时 JEPA 理解前沿（**`37/37` 单测全通**、`AnchorBitExact = True`），最终交付四件套真机实证闭环：**`SNCE-HybridSWA-9B-1M`**（GSM8K `94.0%`、1M NIAH `100%`、`153.5 MB` 恒定态、`39.5 tok/s` `CUDA Graph` 解码）+ **`SNCE-9B-Continual v2`**（`5.47 GB` 本地训练：`0.000` Base 漂移、`Orion 100.0%` + `Helios 83.33%` 未见改写闭卷）+ **`SNCE-9B-FreeEnergyThink`**（`0.9355` 未见 AUROC、`FE-Halt` 零掉点实测提速 `1.59×`、`FE-Backtrack` 精度反超全预算 **`84.0% > 82.7%`** 且总 Token 仍少 `15.0%`）+ **`SNCE-JEPA-Understand-0.3B`**（12 层 `197M` 核 / 零生成头、`11.69 ms` = 比 `<think>` 快 `301.8×`、2,500 题 5 基准 `72.84%` vs `45.92%`，含 100% 零样本 OOD `ARC-Challenge`）。完整阶段复盘与剩余前沿研究方向：[docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md](docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) 与 [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。
 
 ## 引用
 

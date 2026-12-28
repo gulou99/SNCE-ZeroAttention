@@ -72,6 +72,17 @@ from .free_energy_think_9b import (
     math_answers_equal,
     train_process_free_energy_prm,
 )
+from .latent_jepa_thinker import (
+    LatentEvalOutput,
+    SNCELatentJEPAEngine,
+    SNCELatentThinkerHead,
+    ToggleLoRALinear,
+    attach_toggle_lora_,
+)
+from .jepa_understand import (
+    AttentionPool,
+    SNCEJEPAUnderstandModel,
+)
 from .qwen35_zero_attn import (
     LongContextEpisodicIndex,
     Qwen35GatedDeltaNet,
@@ -144,6 +155,13 @@ __all__ = [
     "math_answers_equal",
     "compute_binary_auroc",
     "train_process_free_energy_prm",
+    "LatentEvalOutput",
+    "ToggleLoRALinear",
+    "SNCELatentThinkerHead",
+    "SNCELatentJEPAEngine",
+    "attach_toggle_lora_",
+    "AttentionPool",
+    "SNCEJEPAUnderstandModel",
     "SNCEQwen35Config",
     "SNCEQwen35State",
     "SNCECudaGraphDecoder",

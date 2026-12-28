@@ -578,4 +578,119 @@ def test_cuda_graph_snapshot_rollback_and_free_energy_prm():
         assert float((ref_h - h_cpu).abs().max().item()) == 0.0
 
 
+def test_latent_jepa_thinker_end_to_end():
+    """Verify SNCE-LatentJEPA continuous latent reasoning, JEPA trajectory alignment, SIGReg & adaptive halt."""
+    from types import SimpleNamespace
+    from transformers import Qwen3Config, Qwen3ForCausalLM
+    from snce.latent_jepa_thinker import SNCELatentJEPAEngine, set_lora_enabled
+
+    torch.manual_seed(123)
+    cfg = Qwen3Config(
+        vocab_size=256,
+        hidden_size=64,
+        intermediate_size=128,
+        num_hidden_layers=2,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        head_dim=16,
+        tie_word_embeddings=True,
+    )
+    lm = Qwen3ForCausalLM(cfg)
+
+    class _DummyTok:
+        eos_token_id = 2
+
+        @staticmethod
+        def convert_tokens_to_ids(s):
+            return 3 if s == "<|im_end|>" else -1
+
+        @staticmethod
+        def decode(ids, skip_special_tokens=True):
+            return "42"
+
+    eng = SNCELatentJEPAEngine(lm, _DummyTok(), max_latent_steps=6, lora_rank=4, lora_alpha=8.0)
+    assert len(eng.lora_modules) > 0
+
+    # Verify shared-backbone teacher/student LoRA toggle works cleanly
+    prompt_ids = torch.randint(4, 200, (2, 10))
+    prompt_mask = torch.ones_like(prompt_ids)
+    ans_ids = torch.randint(4, 200, (2, 5))
+    ans_mask = torch.ones_like(ans_ids)
+
+    set_lora_enabled(eng.lora_modules, False)
+    full_ids = torch.randint(4, 200, (2, 24))
+    full_mask = torch.ones_like(full_ids)
+    t_steps, t_logits = eng.extract_cot_teacher_targets(
+        full_ids, full_mask, cot_spans=[(8, 18), (8, 19)], ans_starts=[19, 19], ans_len=5, num_latent_steps=4
+    )
+    assert t_steps.shape == (2, 4, 64)
+    assert t_logits.shape == (2, 5, 256)
+
+    set_lora_enabled(eng.lora_modules, True)
+    out = eng.forward_latent_train(
+        prompt_ids, prompt_mask, ans_ids, ans_mask,
+        num_latent_steps=4,
+        teacher_step_targets=t_steps,
+        teacher_ans_logits=t_logits,
+        lambda_jepa=1.0,
+        lambda_sigreg=0.15,
+        lambda_kl=0.5,
+    )
+    assert torch.isfinite(out["loss"])
+    assert out["latent_h"].shape == (2, 4, 64)
+    out["loss"].backward()
+    # Verify gradients genuinely flow into continuous latent projector & JEPA predictor!
+    assert eng.thinker.bot_embed.grad is not None and eng.thinker.bot_embed.grad.abs().sum() > 0
+    assert eng.thinker.jepa_pred[0].weight.grad is not None and eng.thinker.jepa_pred[0].weight.grad.abs().sum() > 0
+
+    # Verify zero-lm_head continuous latent inference + adaptive halting
+    eng.eval()
+    res_full, h_lat = eng.generate_latent(prompt_ids[0].tolist(), num_latent_steps=4, max_answer_tokens=6, adaptive_halt=False)
+    assert res_full.latent_steps_used == 4 and h_lat.shape == (64,)
+    res_halt, _ = eng.generate_latent(
+        prompt_ids[0].tolist(), num_latent_steps=6, max_answer_tokens=6,
+        adaptive_halt=True, min_latent_steps=2, tau_energy=10.0, tau_dz=10.0,
+    )
+    assert res_halt.halted_early and res_halt.latent_steps_used == 2
+
+
+def test_jepa_understand_0b3_model():
+    """Verify 0-lm_head truncated SNCEJEPAUnderstandModel causal JEPA prediction, SIGReg & energy ranking."""
+    from transformers import Qwen3Config, Qwen3Model
+    from snce.jepa_understand import SNCEJEPAUnderstandModel
+
+    torch.manual_seed(99)
+    cfg = Qwen3Config(
+        vocab_size=256,
+        hidden_size=64,
+        intermediate_size=128,
+        num_hidden_layers=6,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        head_dim=16,
+        tie_word_embeddings=True,
+    )
+    core = Qwen3Model(cfg)
+    model = SNCEJEPAUnderstandModel(core, d_model=64, num_layers=3, lora_rank=4, lora_alpha=8.0)
+    assert len(model.core.layers) == 3
+
+    # 2 examples: first has 2 candidates, second has 3 candidates -> 5 total pairs in ONE batch
+    ids = torch.randint(4, 200, (5, 14))
+    attn_mask = torch.ones_like(ids)
+    ctx_mask = torch.zeros_like(ids)
+    ctx_mask[:, :8] = 1
+    cand_mask = torch.zeros_like(ids)
+    cand_mask[:, 8:] = 1
+    labels = torch.tensor([1, 2], dtype=torch.long)
+
+    out = model.forward_candidates(ids, attn_mask, ctx_mask, cand_mask, group_sizes=[2, 3], labels=labels)
+    assert torch.isfinite(out["loss"])
+    assert len(out["preds"]) == 2
+    out["loss"].backward()
+    assert model.jepa_pred[1].weight.grad is not None and model.jepa_pred[1].weight.grad.abs().sum() > 0
+    assert model.ebt_head[2].weight.grad is not None and model.ebt_head[2].weight.grad.abs().sum() > 0
+
+
+
+
 
