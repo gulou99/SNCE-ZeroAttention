@@ -505,3 +505,77 @@ def test_w4a16_frozen_linear_exact_backward_grad_and_router_invariance():
     assert len(parsed) == 2 and "Kestrel-2027" in parsed[0][0] and "KST-4918-QX" in parsed[1][1]
 
 
+def test_cuda_graph_snapshot_rollback_and_free_energy_prm():
+    """Verify bit-exact O(1) CUDA Graph snapshot/restore, symbolic math grader & 9B Process-Energy PRM."""
+    from snce.free_energy_think_9b import (
+        SNCE9BProcessFreeEnergyPRM,
+        compute_binary_auroc,
+        extract_boxed_answer,
+        math_answers_equal,
+        train_process_free_energy_prm,
+    )
+
+    # 1. Exact boxed extraction (nested braces) & symbolic math equivalence
+    assert extract_boxed_answer("Step 1. Final: \\boxed{\\frac{3}{6}}.") == "\\frac{3}{6}"
+    assert math_answers_equal("\\frac{3}{6}", "0.5")
+    assert math_answers_equal("\\dfrac{-100}{2}", "-50")
+    assert math_answers_equal("\\sqrt{8}", "2\\sqrt{2}")
+    assert math_answers_equal("1,200", "1200")
+    assert not math_answers_equal("42", "-42")
+
+    # 2. Process-Level Free-Energy PRM synthetic separation & save/load roundtrip
+    torch.manual_seed(7)
+    recs = []
+    for pid in range(20):
+        # Clean right checkpoints: positive direction + low F_commit; wrong: opposite + high F_commit
+        for k in range(3):
+            h_ok = torch.randn(64) * 0.3 + 1.0
+            s_ok = [0.15 + 0.05 * k, 0.1, 0.1, 0.2, 0.4, 0.2, 0.2, 1.0]
+            recs.append({"problem_id": pid, "h": h_ok, "stats": s_ok, "correct": 1, "is_final": k == 2})
+            h_bad = torch.randn(64) * 0.3 - 1.0
+            s_bad = [1.80 + 0.10 * k, 1.5, 1.4, 1.2, 2.5, 1.3, 0.9, 0.0]
+            recs.append({"problem_id": pid, "h": h_bad, "stats": s_bad, "correct": 0, "is_final": k == 2})
+
+    prm, metrics = train_process_free_energy_prm(recs, hidden_size=64, epochs=15, device=torch.device("cpu"))
+    assert metrics["val_auroc_prm"] >= 0.95, f"PRM failed to separate clean vs error: {metrics}"
+    assert metrics["val_mean_e_right"] < metrics["val_mean_e_wrong"]
+    assert compute_binary_auroc([0, 0, 1, 1], [0.1, 0.2, 0.8, 0.9]) == 1.0
+
+    # 3. Bit-exact O(1) CUDA Graph snapshot/restore (both GPU slot and CPU offload!)
+    if torch.cuda.is_available():
+        dev = torch.device("cuda")
+        cfg = _tiny_cfg(hybrid_swa_layers=[3], swa_window_size=48, swa_sink_tokens=4)
+        model = SNCEQwen35ZeroAttnModel(cfg).to(device=dev, dtype=torch.bfloat16).eval()
+        cg = model.get_cuda_graph_decoder(base_only=True)
+        assert cg is not None
+
+        prompt = torch.randint(0, cfg.vocab_size, (1, 12), device=dev)
+        logits0, st0 = model.prefill_streaming(prompt, chunk_len=8, force_domain=0)
+        cg.load_state(st0)
+        cg.step(int(logits0[0, -1].argmax()))
+
+        slot_gpu = cg.snapshot_checkpoint(to_cpu=False)
+        slot_cpu = cg.snapshot_checkpoint(to_cpu=True)
+
+        ref_logits = cg.step(17).clone()
+        ref_h = cg.h_norm_out.clone()
+
+        # Pollute state with 12 probe tokens, restore GPU slot -> must be bit-exact 0.000000!
+        cg.restore_checkpoint(slot_gpu)
+        for tid in range(3, 15):
+            cg.step(tid)
+        cg.restore_checkpoint(slot_gpu)
+        l_gpu = cg.step(17).clone()
+        h_gpu = cg.h_norm_out.clone()
+        assert float((ref_logits - l_gpu).abs().max().item()) == 0.0
+        assert float((ref_h - h_gpu).abs().max().item()) == 0.0
+
+        # Restore CPU slot -> must also be bit-exact 0.000000!
+        cg.restore_checkpoint(slot_cpu)
+        l_cpu = cg.step(17).clone()
+        h_cpu = cg.h_norm_out.clone()
+        assert float((ref_logits - l_cpu).abs().max().item()) == 0.0
+        assert float((ref_h - h_cpu).abs().max().item()) == 0.0
+
+
+

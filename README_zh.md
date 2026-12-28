@@ -201,6 +201,16 @@
 
 ![SNCE-9B-Continual v2 8 GB RTX 5060 零遗忘实证](assets/fig_9b_continual_zero_forgetting.png)
 
+12. **Phase 11 自由能思考引擎突破 — `SNCE-9B-FreeEnergyThink`：过程级自由能验证器驱动 9B 自适应 `<think>` 早停与 `<1 ms` $O(1)$ 状态回滚回溯！（`snce/free_energy_think_9b.py`，`results/snce_9b_free_energy_think_bench.json`）**：
+    - **亚毫秒级 $O(1)$ 脑状态无损回滚（仅 `4.43 GB` 峰值显存，完美适配 8 GB 显卡）**：利用 `SNCE-HybridSWA-9B-1M` 的 `52 MB` 递推态 + 零拷贝 SWA 指针回退，整座 9B 模型检查点快照/还原在 RTX 6000 Ada 上仅需 **`0.232 / 0.265 ms`**（本机 8 GB RTX 5060 上仅 **`0.50 / 0.69 ms`**），**`0.000000` 位级零误差**！
+    - **75 道完全未见真题判别 AUROC 狂超 Token NLL `+0.400`**：严格仅在 `gsm8k train` 上训练 `0.142M`（`0.546 MB`）低秩残差 PRM（零接触测试集），在 `45` 道分层 `MATH-500` + `30` 道 `GSM8K test` 上达到 **`0.9355` 轨迹正误 AUROC**（零参数 `F_commit` 与 PRM 均达 **`0.9045`**），全面碾压传统 Token NLL 基线（`0.5360`）！
+    - **帕累托前沿全面反超（诚实计入全部探针 Token 与真实墙钟耗时）**：
+      - `Static-256` 暴跌至 `48.0%`；单条件消融 `FP-Only`（无自由能）崩至 `46.7%`（`-36%`）、`F-Only`（无不动点）掉至 `74.7%`（`-8%`）；
+      - **`SNCE-FE-Halt`（双条件不动点 + 自由能 + PRM）**：各难度档位全部保持 **精确 `0.0%` 零掉点（`82.7% = 62/75`）**，同时砍掉 **`-43.6%` 思考 / `-36.4%` 总 Token（`1,022 → 650`），实测端到端提速 `1.59×`（`13.20s → 8.32s`）**！
+      - **`SNCE-FE-Backtrack`（早停 + `<1 ms` 选择性回滚与 `FE-Vote`）**：无难度标签下对 `GSM8K` 实现 **`100%` 早停 / `0.0%` 误重试（`1.84×` 加速）**，自动将 **`3.0×`** 算力集中投向 `MATH Hard L4–5`（`40.0% → 46.7%`），总精度 **`84.0%` 反超无约束全预算 `82.7%`**（`75%` 回溯命中真错题、`0` 回退），且总 Token 仍少 **`15.0%`（`869` vs `1,022`，实测 `1.18×` 更快 `11.18s`）**！
+
+![SNCE-9B-FreeEnergyThink Phase 11 帕累托前沿](assets/fig_9b_free_energy_think_pareto.png)
+
 ---
 
 ## 快速上手
@@ -256,9 +266,9 @@ SNCE-ZeroAttention/
 - **允许**：免费用于学术研究、教学、评测及个人非商业用途的使用、复制、修改与再分发。
 - **限制**：未经版权持有人（`gulou`）事先书面许可或单独商业授权，禁止将本代码、模型权重或衍生作品用于任何商业用途（包括但不限于商业产品集成、收费 API / SaaS 服务或盈利性分发）。
 
-## 已闭合短板与下一阶段研究前沿（Phase 1–10b 全部验收）
+## 已闭合短板与下一阶段研究前沿（Phase 1–11 全部验收）
 
-Phase 5–10b 已系统闭合全部核心算法、算子、消费级部署与 9B 持续学习短板（**`34/34` 单测全通**、`AnchorBitExact = True`），最终在真实 8 GB RTX 5060 上交付满血 **`SNCE-HybridSWA-9B-1M`**（GSM8K `94.0%`、1M 逐字 NIAH `100%`、状态恒定 `153.5 MB`、`CUDA Graph` 解码 **`39.5 tok/s`**、仅占 `4.27 GB` 显存）+ **`SNCE-9B-Continual v2`**（本机 8 GB 显卡 `5.47 GB` 峰值训练 9B 零回放持续学习：Base **`0.000` 漂移 / `0.00%` 掉点**、**`100%` 三域自动路由**、`Orion 100.0%` + `Helios 83.33%` 未见改写闭卷均值 **`91.67%`**，完胜朴素单 LoRA 惨忘 `63.3%`）。完整阶段复盘与下一阶段三大研究前沿（自由能驱动 9B `<think>` 自适应早停与回溯、1M 跨段深层综合推理、纯零注意力精确逐字拷贝机理）：[docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md](docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) 与 [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。
+Phase 5–11 已系统闭合全部核心算法、算子、消费级部署、9B 持续学习与自适应思考推理短板（**`35/35` 单测全通**、`AnchorBitExact = True`），最终在消费级 8 GB 显存预算内交付三件套满血闭环：**`SNCE-HybridSWA-9B-1M`**（GSM8K `94.0%`、1M NIAH `100%`、`153.5 MB` 恒定态、`39.5 tok/s` `CUDA Graph` 解码）+ **`SNCE-9B-Continual v2`**（`5.47 GB` 本地训练：`0.000` Base 漂移、`Orion 100.0%` + `Helios 83.33%` 未见改写闭卷）+ **`SNCE-9B-FreeEnergyThink`**（`0.9355` 未见 AUROC、`FE-Halt` 零掉点实测提速 `1.59×`、`FE-Backtrack` 精度反超全预算 **`84.0% > 82.7%`** 且总 Token 仍少 `15.0%`）。完整阶段复盘与剩余前沿研究方向：[docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md](docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) 与 [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md)。
 
 ## 引用
 

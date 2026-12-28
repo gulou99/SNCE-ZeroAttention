@@ -201,6 +201,16 @@ Raw verified logs: `results/snce_jepa_ablation_results.json` (4 format-free Engl
 
 ![SNCE-9B-Continual v2 Zero-Forgetting on Local 8 GB RTX 5060](assets/fig_9b_continual_zero_forgetting.png)
 
+12. **Phase 11 Breakthrough — `SNCE-9B-FreeEnergyThink`: Process-Level Free-Energy Verifier Driving Adaptive 9B `<think>` Early-Halting & `< 1 ms` $O(1)$ State-Rollback Backtracking (`snce/free_energy_think_9b.py`, `results/snce_9b_free_energy_think_bench.json`)**:
+    - **Sub-Millisecond Bit-Exact $O(1)$ Brain-State Rollback Inside `4.43 GB` VRAM**: Exploiting `SNCE-HybridSWA-9B-1M`'s fixed `52 MB` DeltaNet state + zero-copy SWA pointer rollback (`SNCECudaGraphDecoder.snapshot_checkpoint / restore_checkpoint`), snapshotting & restoring the entire 9B state takes **`0.232 / 0.265 ms`** on RTX 6000 Ada (**`0.50 / 0.69 ms`** on local 8 GB RTX 5060) with **`0.000000` bit-exact logit & hidden-state error**!
+    - **Leak-Free Verifier AUROC (`+0.400` Over Token NLL on 75 Unseen Problems)**: Training our `0.142M`-param (`0.546 MB`) Residual Low-Rank PRM strictly on `gsm8k train` (zero overlap with `gsm8k test` or `MATH-500`) yields **`0.9355` unseen trajectory AUROC** (`E_traj`, `F_commit/PRM = 0.9045`) across **75 unseen problems** (`45` stratified `MATH-500` + `30` `GSM8K test`) — crushing standard Token NLL (`0.5360`) by **`+0.3995` AUROC**!
+    - **Pareto Dominance — Higher Accuracy AND Fewer Tokens Than Unconstrained Greedy (Honest Total Compute incl. All Probes)**:
+      - `Static-256` collapses to `48.0%`; single-condition `FP-Only` (no Free Energy) collapses to `46.7%` (`-36.0%`); `F-Only` (no Fixed-Point invariance) drops to `74.7%` (`-8.0%`).
+      - **`SNCE-FE-Halt` (Dual-Condition Fixed-Point + Free-Energy + PRM)** achieves **EXACT `0.0%` loss vs `Static-1024` (`82.7% = 62/75` across every tier!)** while slashing **`-43.6%` think / `-36.4%` total tokens (`1,022 → 650`)** for a **`1.59×` real wall-clock speedup (`13.20s → 8.32s`)**!
+      - **`SNCE-FE-Backtrack` (+ Selective `< 1 ms` $O(1)$ Rollback & `FE-Vote`)** automatically concentrates `3.0×` compute onto Hard L4–5 (`66.7%` retry, `40.0% → 46.7%`, with **`0.0%` wasted retries on GSM8K**!), beating `Static-1024` overall (**`84.0% > 82.7%`**, `75%` of retries on true errors, `0` regressions) while STILL using **`-15.0%` fewer total tokens (`869` vs `1,022`, `1.18×` faster wall-clock `11.18s`)**!
+
+![SNCE-9B-FreeEnergyThink Phase 11 Pareto Frontier](assets/fig_9b_free_energy_think_pareto.png)
+
 ---
 
 ## Quickstart
@@ -256,9 +266,9 @@ This project is licensed under the **MIT Non-Commercial License ([MIT-NC](LICENS
 - **Permitted**: Free for academic research, teaching, evaluation, and personal non-commercial use, copy, modification, and redistribution.
 - **Restricted**: Any commercial use (including proprietary integration, commercial SaaS/API hosting, or paid services/weights) requires prior written permission or a commercial license from the author (`gulou`).
 
-## Resolved Bottlenecks & Next Research Frontiers (Phases 1–10b Complete)
+## Resolved Bottlenecks & Next Research Frontiers (Phases 1–11 Complete)
 
-Phases 5–10b systematically closed all core algorithmic, scaling, consumer-hardware, and 9B continual-learning bottlenecks (`34/34` unit tests passing, `AnchorBitExact = True`), culminating in real-hardware verified **`SNCE-HybridSWA-9B-1M`** (`94.0%` GSM8K, `100%` 1M NIAH, `153.5 MB` O(1) state, `39.5 tok/s` CUDA-Graph decode in `4.27 GB` VRAM on an 8 GB RTX 5060) + **`SNCE-9B-Continual v2`** (local 8 GB RTX 5060 9B zero-replay continual learning in `5.47 GB` Peak VRAM: **`0.000` Base PPL drift, `0.00%` GSM8K drop, `100%` 3-way routing, `100.0%` Orion & `83.33%` Helios unseen paraphrased closed-book recall — `91.67%` avg** vs Naive Sequential LoRA forgetting `63.3%`). Full audit & next research directions (Free-Energy adaptive `<think>` halting & backtracking, multi-hop 1M synthesis, and pure zero-attention exact copying): [docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md](docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) & [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md).
+Phases 5–11 systematically closed all core algorithmic, scaling, consumer-hardware, 9B continual-learning, and adaptive System 2 reasoning bottlenecks (`35/35` unit tests passing, `AnchorBitExact = True`), culminating in real-hardware verified **`SNCE-HybridSWA-9B-1M`** (`94.0%` GSM8K, `100%` 1M NIAH, `153.5 MB` O(1) state, `39.5 tok/s` CUDA-Graph decode in `4.27 GB` VRAM on an 8 GB RTX 5060) + **`SNCE-9B-Continual v2`** (`5.47 GB` local 8 GB training: `0.000` Base PPL drift, `100.0%` Orion & `83.33%` Helios unseen paraphrase recall) + **`SNCE-9B-FreeEnergyThink`** (`0.9355` unseen AUROC vs `0.536` NLL, `1.59×` real speedup at `0.0%` loss via `FE-Halt`, and **`84.0% > 82.7%` at `-15.0%` fewer tokens** via `< 1 ms` $O(1)$ rollback backtracking). Full audit & remaining research frontiers: [docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md](docs/SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) & [docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md](docs/SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md).
 
 ## Citation
 
