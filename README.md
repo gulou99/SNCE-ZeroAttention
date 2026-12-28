@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/gulou99/SNCE-ZeroAttention/actions/workflows/ci.yml"><img src="https://github.com/gulou99/SNCE-ZeroAttention/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/gulou99/SNCE-ZeroAttention/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-0f766e.svg" alt="Release v0.1.0"></a>
+  <a href="https://github.com/gulou99/SNCE-ZeroAttention/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/release-v0.2.0-0f766e.svg" alt="Release v0.2.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT--NC-1b365d.svg" alt="MIT-NC License"></a>
   <a href="paper/SNCE_ZeroAttention_Paper.pdf"><img src="https://img.shields.io/badge/paper-PDF-c0392b.svg" alt="Paper PDF"></a>
   <a href="https://huggingface.co/gulou69/SNCE-HybridSWA-9B-1M"><img src="https://img.shields.io/badge/HuggingFace-9B_1M_8GB_GPU-0f766e.svg" alt="SNCE-HybridSWA-9B-1M"></a>
@@ -249,11 +249,11 @@ SNCE-ZeroAttention/
 ├── snce/                 # Core modules (Matrix-FHRR, DeltaProduct+KDA, MLACausalAttention, 2D-Tiled Triton kernel, JEPA/SIGReg, MultiDomainBank, FreeEnergySystem2, FastWeightTTT & EpisodicSpanStore, SEAL/Sleep, LiveEvolve)
 ├── scripts/              # Pretraining (incl. 1.5B dual-track), zero-shot eval, SNCE-JEPA ablation, Route B Free-Energy bench, Phase 3–9 suites, 1.7B/9B distillation & AWQ-W4A16 build scripts
 ├── docs/                 # Technical report (SNCE_FREE_ENERGY_TECHNICAL_REPORT.md) & Architecture Comparison / Optimization Roadmap
-├── results/              # All raw verified JSON benchmark outputs and logs (Phases 1–9)
-├── paper/                # LaTeX technical report (PDF + .tex + 9 vector figures + plot scripts)
+├── results/              # All raw verified JSON benchmark outputs and logs (Phases 1–11)
+├── paper/                # LaTeX technical report (18-page PDF + .tex + 14 vector figures + plot scripts)
 ├── assets/               # Rendered PNG figures for README
 ├── examples/             # Quickstart demo, local 8 GB RTX 5060 CLI runners (1.7B & 9B-1M), and Gradio 6 + OpenAI /v1 Tool-Calling Web UI (`web_chat_tools_5060.py`)
-├── tests/                # Pytest numerical equivalence, System 2, LiveEvolve, KDA, Hybrid 3:1, FastWeightTTT, SpanStore, Qwen3-1.7B, Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA, AWQ-W4A16, CUDA-Graph & 9B-Continual tests (34 passing)
+├── tests/                # Pytest numerical equivalence, System 2, LiveEvolve, KDA, Hybrid 3:1, FastWeightTTT, SpanStore, Qwen3-1.7B, Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA, AWQ-W4A16, CUDA-Graph, 9B-Continual & 9B Free-Energy Think tests (35 passing)
 ├── pyproject.toml        # Editable pip package configuration
 ├── README.md             # English documentation
 ├── README_zh.md          # Chinese documentation

@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/gulou99/SNCE-ZeroAttention/actions/workflows/ci.yml"><img src="https://github.com/gulou99/SNCE-ZeroAttention/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/gulou99/SNCE-ZeroAttention/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-0f766e.svg" alt="Release v0.1.0"></a>
+  <a href="https://github.com/gulou99/SNCE-ZeroAttention/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/release-v0.2.0-0f766e.svg" alt="Release v0.2.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT--NC-1b365d.svg" alt="MIT-NC License"></a>
   <a href="paper/SNCE_ZeroAttention_Paper.pdf"><img src="https://img.shields.io/badge/paper-PDF-c0392b.svg" alt="Paper PDF"></a>
   <a href="https://huggingface.co/gulou69/SNCE-HybridSWA-9B-1M"><img src="https://img.shields.io/badge/HuggingFace-9B_1M_8GB_GPU-0f766e.svg" alt="SNCE-HybridSWA-9B-1M"></a>
@@ -249,11 +249,11 @@ SNCE-ZeroAttention/
 ├── snce/                 # 核心模块（Matrix-FHRR、DeltaProduct+KDA、MLACausalAttention、2D-Tiled Triton 内核、JEPA/SIGReg、MultiDomainBank、FreeEnergySystem2、FastWeightTTT & EpisodicSpanStore、SEAL/Sleep、LiveEvolve）
 ├── scripts/              # 预训练（含 1.5B 双轨）、零样本评测、SNCE-JEPA 消融、Route B 自由能验证、Phase 3–9 全量实测、1.7B/9B 蒸馏与 AWQ-W4A16 打包脚本
 ├── docs/                 # 阶段技术报告（SNCE_FREE_ENERGY_TECHNICAL_REPORT.md）与架构对比/弱项优化路线图（SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md）
-├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–9 全量可复现）
-├── paper/                # LaTeX 技术论文（PDF + .tex 源码 + 9 张高清矢量图 + 绘图脚本）
+├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–11 全量可复现）
+├── paper/                # LaTeX 技术论文（18 页 PDF + .tex 源码 + 14 张高清矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
 ├── examples/             # 一键演示、本机 8 GB RTX 5060 命令行启动器（1.7B & 9B-1M）及 Gradio 6 + OpenAI `/v1` Tools 网页服务（`web_chat_tools_5060.py`）
-├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16、CUDA-Graph 与 9B 持续学习单测（34 项全通）
+├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16、CUDA-Graph、9B 持续学习与 9B 自由能思考单测（35 项全通）
 ├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档
