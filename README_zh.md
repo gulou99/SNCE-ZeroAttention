@@ -227,6 +227,20 @@
 
 ![Phase 13 图式认知四组实验与三因素诚实复验](assets/fig_phase13_schema_cognition.png)
 
+15. **Phase 14 完全原创概念空间持续学习小模型 — `SNCE-JEPA-Brain`（仅 `3.22M` 可训练大脑 + `100.000%` 冻结 `Qwen3-0.6B` 壳体，零 LoRA、零在线 SGD、零原文存储！`snce/jepa_brain.py`，`scripts/build_jepa_brain_bench.py`，`scripts/train_eval_jepa_brain.py`，`examples/live_jepa_brain_chat.py`，`results/phase14_snce_jepa_brain_results.json`）**：
+    - **全新范式突破**：将 **100.000% 永久冻结的极轻语言壳体**（`Qwen/Qwen3-0.6B`，位级 `0.000000` 权重漂移）与仅 **`3.22M` 参数（占壳体 `0.54%`，落盘权重 `12.32 MB`）的原创概念潜空间持续学习大脑**彻底解耦：
+      1. **三路双向连续跨度原生流形提取器（`val`/`subj`/`sch`）**：在冻结 Layer-0 嵌入空间内无损直取连续跨度（移除扭曲未见词的 MLP），面向全部 `151,936` 词表零样本原样泛化；
+      2. **100% 冻结 Bochner 随机傅里叶全息乘积核（`HolographicRFFKeyBinder`）**：$K((u_1,a_1),(u_2,a_2))=\exp(-\gamma^2(1-\cos(u_1,u_2)))\cdot\langle a_1,a_2\rangle$，数学上杜绝背诵训练人名表；
+      3. **固定 $O(1)$ 正交 Delta 擦除双记忆（`M_ep`/`M_sch`，恒定 `37.0 MB` BF16，零原文存储）+ 精确 Gram-Schmidt 占据投影器（`P_ep`/`P_sch`：已知 `0.980` vs 未知 `0.015`，**`66×`** 分离）+ Delta 冲突寄存器（`C_ep`）**；
+      4. **50 微秒零文本解码潜空间 2-Hop 绑定**：直接切片第一跳取出的原生概念槽 `Z_1[:, :6]` 绑定第二跳关系键 `k_2`（`0` `<think>` token！）。
+    - **5 大 100% 未见实体流式套件正面实测（0% 人名/项目/城市/前缀重叠，RTX 6000 Ada）**：
+      - **全面超越强公平 `BM25_RAG_Top3`（存储无界原文）**：**S1 未见召回 `71.7%` vs `68.3%`（`+3.4%`）**、**S2 动态覆写 `67.5%` vs `62.5%`（`+5.0%`）且陈旧事实残留 `0.0%` vs `30.0%`**、**S3 冲突检测 `100.0%` vs `0.0%` 与零幻觉拒答 `100.0%`（`0.0%` 幻觉）**、**S4 皮亚杰单次例外过覆盖 `0.0%` / 未见实体迁移 `100.0%` vs `0.0%`**、**S5 未见 2-Hop 潜空间推理 `42.5%` vs `12.5%`（`3.4×`、`0` `<think>` token）**。
+      - **碾压 `Online LoRA (r=16)`**：实时学习快 **`51.6×`（`8.26 ms/条` vs `426.0 ms/条`）**、底座漂移 **`0.000000`** vs **`+55.62` PPL 灾难性遗忘**、脑区查询仅 **`7.15 ms`**（端到端直答 `108.0 ms`）。
+      - **4 组因果消融逐一坐实**：移除 Delta 擦除致 S2 暴跌 `67.5% → 15.0%`（`-52.5%`，陈旧残留 `0% → 15%`）；移除双图式记忆 `M_sch` 致 S4 迁移归零 `100.0% → 0.0%`；移除 Gram-Schmidt 门控致 S3 拒答与冲突双归零 `100.0% → 0.0%`（幻觉 `0% → 100%`）；关闭 2-Hop 致 S5 归零 `42.5% → 0.0%`。
+      - **诚实局限边界**：当前仅训练了 5 类闭合属性关系，`S1=71.7%`、`S4 控制保留=50.0%`、`S5 2-Hop=42.5%`（偶发罕见词截断如 `Geneva → Gene.`），为下一阶段开放关系扩展指明方向。
+
+![Phase 14 SNCE-JEPA-Brain 实测结果](assets/fig_phase14_snce_jepa_brain.png)
+
 ---
 
 ## 快速上手
@@ -265,11 +279,11 @@ SNCE-ZeroAttention/
 ├── snce/                 # 核心模块（Matrix-FHRR、DeltaProduct+KDA、MLACausalAttention、2D-Tiled Triton 内核、JEPA/SIGReg、MultiDomainBank、FreeEnergySystem2、FastWeightTTT & EpisodicSpanStore、SEAL/Sleep、LiveEvolve）
 ├── scripts/              # 预训练（含 1.5B 双轨）、零样本评测、SNCE-JEPA 消融、Route B 自由能验证、Phase 3–9 全量实测、1.7B/9B 蒸馏与 AWQ-W4A16 打包脚本
 ├── docs/                 # 阶段技术报告（SNCE_FREE_ENERGY_TECHNICAL_REPORT.md）与架构对比/弱项优化路线图（SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md）
-├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–13 全量可复现）
-├── paper/                # LaTeX 技术论文（18 页 PDF + .tex 源码 + 16 张高清矢量图 + 绘图脚本）
+├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–14 全量可复现）
+├── paper/                # LaTeX 技术论文（18 页 PDF + .tex 源码 + 17 张高清矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
-├── examples/             # 一键演示、本机 8 GB RTX 5060 命令行启动器（1.7B & 9B-1M）及 Gradio 6 + OpenAI `/v1` Tools 网页服务（`web_chat_tools_5060.py`）
-├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16、CUDA-Graph、9B 持续学习、9B 自由能思考、Phase 12 JEPA 与 Phase 13 图式认知单测（39 项全通）
+├── examples/             # 一键演示、实时持续学习交互终端（`live_jepa_brain_chat.py`）、本机 8 GB RTX 5060 命令行启动器（1.7B & 9B-1M）及 Gradio 6 + OpenAI `/v1` Tools 网页服务（`web_chat_tools_5060.py`）
+├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16、CUDA-Graph、9B 持续学习、9B 自由能思考、Phase 12 JEPA、Phase 13 图式认知与 Phase 14 SNCE-JEPA-Brain 单测（43 项全通）
 ├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档

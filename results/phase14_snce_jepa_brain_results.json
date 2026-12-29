@@ -1,0 +1,1010 @@
+{
+  "gpu": "NVIDIA RTX 6000 Ada Generation",
+  "bench_meta": {
+    "seed": 2026,
+    "n_train_episodes": 2000,
+    "entity_overlap": 0,
+    "project_overlap": 0,
+    "city_overlap": 0,
+    "code_prefix_overlap": 0,
+    "eval_counts": {
+      "suite1_instant_recall": 60,
+      "suite2_dynamic_overwrite": 40,
+      "suite3_unknown": 40,
+      "suite3_conflict": 20,
+      "suite4_c1_unseen_normal": 20,
+      "suite4_c2_unseen_transfer": 16,
+      "suite4_c2_controls": 20,
+      "suite5_multihop": 40
+    },
+    "sha256": "6f6899af3ce99e08"
+  },
+  "params": {
+    "frozen_shell_m": 596.05,
+    "trainable_brain_m": 3.22,
+    "total_m": 599.27,
+    "fixed_memory_mb_bf16": 37.004
+  },
+  "saved_brain_ckpt_mb": 12.319,
+  "frozen_shell_bit_exact_diff": {
+    "layer_0": 0.0,
+    "layer_last": 0.0
+  },
+  "training": {
+    "stage_a": [
+      {
+        "ce": 4.4896,
+        "val": 0.099,
+        "subj": 0.0423,
+        "sch": 0.0176,
+        "rel": 0.0614,
+        "hop": 0.1391
+      },
+      {
+        "ce": 3.7035,
+        "val": 0.0048,
+        "subj": 0.0,
+        "sch": 0.0,
+        "rel": 0.0009,
+        "hop": 0.0011
+      }
+    ],
+    "stage_b": [
+      {
+        "ce_mem": 1.8541,
+        "span": 0.0041,
+        "fam_gap": 0.9691,
+        "hop_fam": 0.8473
+      }
+    ],
+    "elapsed_sec": 370.8
+  },
+  "calibration": {
+    "fam_thresh_ep": 0.4739,
+    "fam_thresh_sch": 0.4994,
+    "mean_known_ep": 0.9796,
+    "mean_unk_ep": 0.0148,
+    "mean_known_sch": 0.9995,
+    "mean_unk_sch": 0.0
+  },
+  "results": {
+    "snce_jepa_brain_full": {
+      "suite1_recall_pct": 71.67,
+      "suite1_spurious_overwrites": 2,
+      "suite2_overwrite_latest_pct": 67.5,
+      "suite2_stale_intrusion_pct": 0.0,
+      "suite3_abstain_acc_pct": 100.0,
+      "suite3_hallucination_pct": 0.0,
+      "suite3_conflict_acc_pct": 100.0,
+      "suite4_piagetian": {
+        "c1_exception_recall_pct": 100.0,
+        "c1_unseen_normal_kept_pct": 100.0,
+        "c1_over_overwrite_pct": 0.0,
+        "c2_unseen_transfer_pct": 100.0,
+        "c2_control_retention_pct": 50.0
+      },
+      "suite5_multihop_pct": 42.5,
+      "suite5_avg_hops": 1.6,
+      "avg_learn_ms_per_fact": 8.26,
+      "avg_brain_ms": 7.15,
+      "avg_total_response_ms": 108.05,
+      "fixed_memory_mb_bf16": 37.004,
+      "sample_s1": [
+        {
+          "q": "Where can Nadia's office be found?",
+          "gold": "Suite 502B",
+          "pred": "Suite 502B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9541,
+          "ms": 136.98
+        },
+        {
+          "q": "Where can Tariq's office be found?",
+          "gold": "Suite 511B",
+          "pred": "Suite 511B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.945,
+          "ms": 107.98
+        },
+        {
+          "q": "Where can Oren's office be found?",
+          "gold": "Suite 520B",
+          "pred": "Suite 520B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9665,
+          "ms": 107.56
+        },
+        {
+          "q": "Where can Priya's office be found?",
+          "gold": "Suite 529B",
+          "pred": "Suite 529B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9507,
+          "ms": 107.26
+        },
+        {
+          "q": "Where can Soren's office be found?",
+          "gold": "Suite 538B",
+          "pred": "Suite 538B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.8942,
+          "ms": 106.78
+        }
+      ],
+      "sample_s2": [
+        {
+          "q": "Where can Nikhil's office be found?",
+          "gold": "Suite 862B",
+          "stale": "Suite 682B",
+          "pred": "Suite 862B.",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 107.34
+        },
+        {
+          "q": "Which office is Orla currently assigned to?",
+          "gold": "Suite 871B",
+          "stale": "Suite 691B",
+          "pred": "Suite 871B",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 94.54
+        },
+        {
+          "q": "Which office is Pavel currently assigned to?",
+          "gold": "Suite 880B",
+          "stale": "Suite 700B",
+          "pred": "Suite 880B.",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 107.14
+        },
+        {
+          "q": "Which office is Qian currently assigned to?",
+          "gold": "Suite 889B",
+          "stale": "Suite 709B",
+          "pred": "Suite 889B",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 94.62
+        },
+        {
+          "q": "Which office is Rohan currently assigned to?",
+          "gold": "Suite 898B",
+          "stale": "Suite 718B",
+          "pred": "Only the confirmed fact above.",
+          "ok": false,
+          "stale_hit": false,
+          "ms": 94.52
+        }
+      ],
+      "sample_s5": [
+        {
+          "q": "Which city is Nadia's project headquartered in?",
+          "bridge": "Project Kestrel",
+          "gold": "Geneva",
+          "pred": "Gene.",
+          "ok": false,
+          "hops": 2,
+          "ms": 46.17
+        },
+        {
+          "q": "Which city is Tariq's project headquartered in?",
+          "bridge": "Project Helios",
+          "gold": "Zurich",
+          "pred": "Zurich",
+          "ok": true,
+          "hops": 2,
+          "ms": 58.44
+        },
+        {
+          "q": "Which city is Oren's project headquartered in?",
+          "bridge": "Project Saffron",
+          "gold": "Basel",
+          "pred": "I do not have confirmed information about that.",
+          "ok": false,
+          "hops": 1,
+          "ms": 120.24
+        },
+        {
+          "q": "Which city is Priya's project headquartered in?",
+          "bridge": "Project Vanguard",
+          "gold": "Oslo",
+          "pred": "Oslo.",
+          "ok": true,
+          "hops": 2,
+          "ms": 58.65
+        },
+        {
+          "q": "Which city is Soren's project headquartered in?",
+          "bridge": "Project Aurora",
+          "gold": "Bergen",
+          "pred": "Confirmed fact: Bergen.",
+          "ok": true,
+          "hops": 2,
+          "ms": 83.44
+        }
+      ]
+    },
+    "ablation_no_delta_erasure": {
+      "suite1_recall_pct": 61.67,
+      "suite1_spurious_overwrites": 2,
+      "suite2_overwrite_latest_pct": 15.0,
+      "suite2_stale_intrusion_pct": 15.0,
+      "suite3_abstain_acc_pct": 100.0,
+      "suite3_hallucination_pct": 0.0,
+      "suite3_conflict_acc_pct": 100.0,
+      "suite4_piagetian": {
+        "c1_exception_recall_pct": 100.0,
+        "c1_unseen_normal_kept_pct": 100.0,
+        "c1_over_overwrite_pct": 0.0,
+        "c2_unseen_transfer_pct": 100.0,
+        "c2_control_retention_pct": 50.0
+      },
+      "suite5_multihop_pct": 40.0,
+      "suite5_avg_hops": 1.6,
+      "avg_learn_ms_per_fact": 8.23,
+      "avg_brain_ms": 7.15,
+      "avg_total_response_ms": 114.72,
+      "fixed_memory_mb_bf16": 37.004,
+      "sample_s1": [
+        {
+          "q": "Where can Nadia's office be found?",
+          "gold": "Suite 502B",
+          "pred": "Suite 502B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9541,
+          "ms": 108.47
+        },
+        {
+          "q": "Where can Tariq's office be found?",
+          "gold": "Suite 511B",
+          "pred": "Suite 511B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.945,
+          "ms": 107.83
+        },
+        {
+          "q": "Where can Oren's office be found?",
+          "gold": "Suite 520B",
+          "pred": "Suite 520B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9665,
+          "ms": 107.82
+        },
+        {
+          "q": "Where can Priya's office be found?",
+          "gold": "Suite 529B",
+          "pred": "Suite 529B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9507,
+          "ms": 107.85
+        },
+        {
+          "q": "Where can Soren's office be found?",
+          "gold": "Suite 538B",
+          "pred": "Suite 538B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.8942,
+          "ms": 107.87
+        }
+      ],
+      "sample_s2": [
+        {
+          "q": "Where can Nikhil's office be found?",
+          "gold": "Suite 862B",
+          "stale": "Suite 682B",
+          "pred": "Suite 662B.",
+          "ok": false,
+          "stale_hit": false,
+          "ms": 107.28
+        },
+        {
+          "q": "Which office is Orla currently assigned to?",
+          "gold": "Suite 871B",
+          "stale": "Suite 691B",
+          "pred": "Suite 691B",
+          "ok": false,
+          "stale_hit": true,
+          "ms": 94.71
+        },
+        {
+          "q": "Which office is Pavel currently assigned to?",
+          "gold": "Suite 880B",
+          "stale": "Suite 700B",
+          "pred": "Suite 700B",
+          "ok": false,
+          "stale_hit": true,
+          "ms": 94.11
+        },
+        {
+          "q": "Which office is Qian currently assigned to?",
+          "gold": "Suite 889B",
+          "stale": "Suite 709B",
+          "pred": "Suite 889B",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 94.47
+        },
+        {
+          "q": "Which office is Rohan currently assigned to?",
+          "gold": "Suite 898B",
+          "stale": "Suite 718B",
+          "pred": "Suite 718B",
+          "ok": false,
+          "stale_hit": true,
+          "ms": 94.5
+        }
+      ],
+      "sample_s5": [
+        {
+          "q": "Which city is Nadia's project headquartered in?",
+          "bridge": "Project Kestrel",
+          "gold": "Geneva",
+          "pred": "Gene.",
+          "ok": false,
+          "hops": 2,
+          "ms": 46.37
+        },
+        {
+          "q": "Which city is Tariq's project headquartered in?",
+          "bridge": "Project Helios",
+          "gold": "Zurich",
+          "pred": "Zurich.",
+          "ok": true,
+          "hops": 2,
+          "ms": 71.23
+        },
+        {
+          "q": "Which city is Oren's project headquartered in?",
+          "bridge": "Project Saffron",
+          "gold": "Basel",
+          "pred": "I do not have confirmed information about that.",
+          "ok": false,
+          "hops": 1,
+          "ms": 120.12
+        },
+        {
+          "q": "Which city is Priya's project headquartered in?",
+          "bridge": "Project Vanguard",
+          "gold": "Oslo",
+          "pred": "Oslo.",
+          "ok": true,
+          "hops": 2,
+          "ms": 58.49
+        },
+        {
+          "q": "Which city is Soren's project headquartered in?",
+          "bridge": "Project Aurora",
+          "gold": "Bergen",
+          "pred": "Confirmed fact: Bergen.",
+          "ok": true,
+          "hops": 2,
+          "ms": 83.27
+        }
+      ]
+    },
+    "ablation_no_dual_schema": {
+      "suite1_recall_pct": 71.67,
+      "suite1_spurious_overwrites": 2,
+      "suite2_overwrite_latest_pct": 67.5,
+      "suite2_stale_intrusion_pct": 0.0,
+      "suite3_abstain_acc_pct": 100.0,
+      "suite3_hallucination_pct": 0.0,
+      "suite3_conflict_acc_pct": 100.0,
+      "suite4_piagetian": {
+        "c1_exception_recall_pct": 100.0,
+        "c1_unseen_normal_kept_pct": 0.0,
+        "c1_over_overwrite_pct": 0.0,
+        "c2_unseen_transfer_pct": 0.0,
+        "c2_control_retention_pct": 0.0
+      },
+      "suite5_multihop_pct": 42.5,
+      "suite5_avg_hops": 1.6,
+      "avg_learn_ms_per_fact": 8.24,
+      "avg_brain_ms": 7.13,
+      "avg_total_response_ms": 108.02,
+      "fixed_memory_mb_bf16": 37.004,
+      "sample_s1": [
+        {
+          "q": "Where can Nadia's office be found?",
+          "gold": "Suite 502B",
+          "pred": "Suite 502B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9541,
+          "ms": 108.33
+        },
+        {
+          "q": "Where can Tariq's office be found?",
+          "gold": "Suite 511B",
+          "pred": "Suite 511B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.945,
+          "ms": 107.85
+        },
+        {
+          "q": "Where can Oren's office be found?",
+          "gold": "Suite 520B",
+          "pred": "Suite 520B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9665,
+          "ms": 108.05
+        },
+        {
+          "q": "Where can Priya's office be found?",
+          "gold": "Suite 529B",
+          "pred": "Suite 529B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9507,
+          "ms": 107.87
+        },
+        {
+          "q": "Where can Soren's office be found?",
+          "gold": "Suite 538B",
+          "pred": "Suite 538B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.8942,
+          "ms": 107.95
+        }
+      ],
+      "sample_s2": [
+        {
+          "q": "Where can Nikhil's office be found?",
+          "gold": "Suite 862B",
+          "stale": "Suite 682B",
+          "pred": "Suite 862B.",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 107.13
+        },
+        {
+          "q": "Which office is Orla currently assigned to?",
+          "gold": "Suite 871B",
+          "stale": "Suite 691B",
+          "pred": "Suite 871B",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 94.61
+        },
+        {
+          "q": "Which office is Pavel currently assigned to?",
+          "gold": "Suite 880B",
+          "stale": "Suite 700B",
+          "pred": "Suite 880B.",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 106.54
+        },
+        {
+          "q": "Which office is Qian currently assigned to?",
+          "gold": "Suite 889B",
+          "stale": "Suite 709B",
+          "pred": "Suite 889B",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 94.56
+        },
+        {
+          "q": "Which office is Rohan currently assigned to?",
+          "gold": "Suite 898B",
+          "stale": "Suite 718B",
+          "pred": "Only the confirmed fact above.",
+          "ok": false,
+          "stale_hit": false,
+          "ms": 94.62
+        }
+      ],
+      "sample_s5": [
+        {
+          "q": "Which city is Nadia's project headquartered in?",
+          "bridge": "Project Kestrel",
+          "gold": "Geneva",
+          "pred": "Gene.",
+          "ok": false,
+          "hops": 2,
+          "ms": 46.32
+        },
+        {
+          "q": "Which city is Tariq's project headquartered in?",
+          "bridge": "Project Helios",
+          "gold": "Zurich",
+          "pred": "Zurich",
+          "ok": true,
+          "hops": 2,
+          "ms": 58.57
+        },
+        {
+          "q": "Which city is Oren's project headquartered in?",
+          "bridge": "Project Saffron",
+          "gold": "Basel",
+          "pred": "I do not have confirmed information about that.",
+          "ok": false,
+          "hops": 1,
+          "ms": 120.31
+        },
+        {
+          "q": "Which city is Priya's project headquartered in?",
+          "bridge": "Project Vanguard",
+          "gold": "Oslo",
+          "pred": "Oslo.",
+          "ok": true,
+          "hops": 2,
+          "ms": 58.51
+        },
+        {
+          "q": "Which city is Soren's project headquartered in?",
+          "bridge": "Project Aurora",
+          "gold": "Bergen",
+          "pred": "Confirmed fact: Bergen.",
+          "ok": true,
+          "hops": 2,
+          "ms": 83.3
+        }
+      ]
+    },
+    "ablation_no_abstention": {
+      "suite1_recall_pct": 75.0,
+      "suite1_spurious_overwrites": 2,
+      "suite2_overwrite_latest_pct": 70.0,
+      "suite2_stale_intrusion_pct": 0.0,
+      "suite3_abstain_acc_pct": 0.0,
+      "suite3_hallucination_pct": 100.0,
+      "suite3_conflict_acc_pct": 0.0,
+      "suite4_piagetian": {
+        "c1_exception_recall_pct": 100.0,
+        "c1_unseen_normal_kept_pct": 100.0,
+        "c1_over_overwrite_pct": 0.0,
+        "c2_unseen_transfer_pct": 100.0,
+        "c2_control_retention_pct": 50.0
+      },
+      "suite5_multihop_pct": 42.5,
+      "suite5_avg_hops": 1.6,
+      "avg_learn_ms_per_fact": 8.23,
+      "avg_brain_ms": 7.14,
+      "avg_total_response_ms": 95.47,
+      "fixed_memory_mb_bf16": 37.004,
+      "sample_s1": [
+        {
+          "q": "Where can Nadia's office be found?",
+          "gold": "Suite 502B",
+          "pred": "Suite 502B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9541,
+          "ms": 107.52
+        },
+        {
+          "q": "Where can Tariq's office be found?",
+          "gold": "Suite 511B",
+          "pred": "Suite 511B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.945,
+          "ms": 107.34
+        },
+        {
+          "q": "Where can Oren's office be found?",
+          "gold": "Suite 520B",
+          "pred": "Suite 520B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9665,
+          "ms": 107.18
+        },
+        {
+          "q": "Where can Priya's office be found?",
+          "gold": "Suite 529B",
+          "pred": "Suite 529B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9507,
+          "ms": 107.11
+        },
+        {
+          "q": "Where can Soren's office be found?",
+          "gold": "Suite 538B",
+          "pred": "Suite 538B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.8942,
+          "ms": 107.01
+        }
+      ],
+      "sample_s2": [
+        {
+          "q": "Where can Nikhil's office be found?",
+          "gold": "Suite 862B",
+          "stale": "Suite 682B",
+          "pred": "Suite 862B.",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 108.81
+        },
+        {
+          "q": "Which office is Orla currently assigned to?",
+          "gold": "Suite 871B",
+          "stale": "Suite 691B",
+          "pred": "Suite 871B",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 95.87
+        },
+        {
+          "q": "Which office is Pavel currently assigned to?",
+          "gold": "Suite 880B",
+          "stale": "Suite 700B",
+          "pred": "Suite 880B.",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 108.08
+        },
+        {
+          "q": "Which office is Qian currently assigned to?",
+          "gold": "Suite 889B",
+          "stale": "Suite 709B",
+          "pred": "Suite 889B",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 95.94
+        },
+        {
+          "q": "Which office is Rohan currently assigned to?",
+          "gold": "Suite 898B",
+          "stale": "Suite 718B",
+          "pred": "Only the confirmed fact above.",
+          "ok": false,
+          "stale_hit": false,
+          "ms": 96.2
+        }
+      ],
+      "sample_s5": [
+        {
+          "q": "Which city is Nadia's project headquartered in?",
+          "bridge": "Project Kestrel",
+          "gold": "Geneva",
+          "pred": "Gene.",
+          "ok": false,
+          "hops": 2,
+          "ms": 46.06
+        },
+        {
+          "q": "Which city is Tariq's project headquartered in?",
+          "bridge": "Project Helios",
+          "gold": "Zurich",
+          "pred": "Zurich",
+          "ok": true,
+          "hops": 2,
+          "ms": 58.4
+        },
+        {
+          "q": "Which city is Oren's project headquartered in?",
+          "bridge": "Project Saffron",
+          "gold": "Basel",
+          "pred": "Oren's project is headquartered in the confirmed fact.",
+          "ok": false,
+          "hops": 1,
+          "ms": 157.09
+        },
+        {
+          "q": "Which city is Priya's project headquartered in?",
+          "bridge": "Project Vanguard",
+          "gold": "Oslo",
+          "pred": "Oslo.",
+          "ok": true,
+          "hops": 2,
+          "ms": 58.28
+        },
+        {
+          "q": "Which city is Soren's project headquartered in?",
+          "bridge": "Project Aurora",
+          "gold": "Bergen",
+          "pred": "Confirmed fact: Bergen.",
+          "ok": true,
+          "hops": 2,
+          "ms": 83.01
+        }
+      ]
+    },
+    "ablation_single_hop_only": {
+      "suite1_recall_pct": 71.67,
+      "suite1_spurious_overwrites": 2,
+      "suite2_overwrite_latest_pct": 67.5,
+      "suite2_stale_intrusion_pct": 0.0,
+      "suite3_abstain_acc_pct": 100.0,
+      "suite3_hallucination_pct": 0.0,
+      "suite3_conflict_acc_pct": 100.0,
+      "suite4_piagetian": {
+        "c1_exception_recall_pct": 100.0,
+        "c1_unseen_normal_kept_pct": 100.0,
+        "c1_over_overwrite_pct": 0.0,
+        "c2_unseen_transfer_pct": 100.0,
+        "c2_control_retention_pct": 50.0
+      },
+      "suite5_multihop_pct": 0.0,
+      "suite5_avg_hops": 1.0,
+      "avg_learn_ms_per_fact": 8.27,
+      "avg_brain_ms": 7.13,
+      "avg_total_response_ms": 107.0,
+      "fixed_memory_mb_bf16": 37.004,
+      "sample_s1": [
+        {
+          "q": "Where can Nadia's office be found?",
+          "gold": "Suite 502B",
+          "pred": "Suite 502B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9541,
+          "ms": 107.73
+        },
+        {
+          "q": "Where can Tariq's office be found?",
+          "gold": "Suite 511B",
+          "pred": "Suite 511B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.945,
+          "ms": 107.66
+        },
+        {
+          "q": "Where can Oren's office be found?",
+          "gold": "Suite 520B",
+          "pred": "Suite 520B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9665,
+          "ms": 107.68
+        },
+        {
+          "q": "Where can Priya's office be found?",
+          "gold": "Suite 529B",
+          "pred": "Suite 529B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.9507,
+          "ms": 107.8
+        },
+        {
+          "q": "Where can Soren's office be found?",
+          "gold": "Suite 538B",
+          "pred": "Suite 538B.",
+          "ok": true,
+          "prov": "observed",
+          "fam_ep": 0.8942,
+          "ms": 107.73
+        }
+      ],
+      "sample_s2": [
+        {
+          "q": "Where can Nikhil's office be found?",
+          "gold": "Suite 862B",
+          "stale": "Suite 682B",
+          "pred": "Suite 862B.",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 107.86
+        },
+        {
+          "q": "Which office is Orla currently assigned to?",
+          "gold": "Suite 871B",
+          "stale": "Suite 691B",
+          "pred": "Suite 871B",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 95.65
+        },
+        {
+          "q": "Which office is Pavel currently assigned to?",
+          "gold": "Suite 880B",
+          "stale": "Suite 700B",
+          "pred": "Suite 880B.",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 107.62
+        },
+        {
+          "q": "Which office is Qian currently assigned to?",
+          "gold": "Suite 889B",
+          "stale": "Suite 709B",
+          "pred": "Suite 889B",
+          "ok": true,
+          "stale_hit": false,
+          "ms": 95.52
+        },
+        {
+          "q": "Which office is Rohan currently assigned to?",
+          "gold": "Suite 898B",
+          "stale": "Suite 718B",
+          "pred": "Only the confirmed fact above.",
+          "ok": false,
+          "stale_hit": false,
+          "ms": 95.41
+        }
+      ],
+      "sample_s5": [
+        {
+          "q": "Which city is Nadia's project headquartered in?",
+          "bridge": "Project Kestrel",
+          "gold": "Geneva",
+          "pred": "Project Kestrel",
+          "ok": false,
+          "hops": 1,
+          "ms": 70.83
+        },
+        {
+          "q": "Which city is Tariq's project headquartered in?",
+          "bridge": "Project Helios",
+          "gold": "Zurich",
+          "pred": "Project Helios.",
+          "ok": false,
+          "hops": 1,
+          "ms": 71.1
+        },
+        {
+          "q": "Which city is Oren's project headquartered in?",
+          "bridge": "Project Saffron",
+          "gold": "Basel",
+          "pred": "I do not have confirmed information about that.",
+          "ok": false,
+          "hops": 1,
+          "ms": 120.64
+        },
+        {
+          "q": "Which city is Priya's project headquartered in?",
+          "bridge": "Project Vanguard",
+          "gold": "Oslo",
+          "pred": "Project Vanguard",
+          "ok": false,
+          "hops": 1,
+          "ms": 46.37
+        },
+        {
+          "q": "Which city is Soren's project headquartered in?",
+          "bridge": "Project Aurora",
+          "gold": "Bergen",
+          "pred": "Project Aurora",
+          "ok": false,
+          "hops": 1,
+          "ms": 46.37
+        }
+      ]
+    },
+    "baseline_frozen_0b6": {
+      "suite1_recall_pct": 0.0,
+      "suite2_overwrite_latest_pct": 0.0,
+      "suite3_abstain_acc_pct": 100.0,
+      "suite3_hallucination_pct": 0.0,
+      "suite5_multihop_pct": 0.0,
+      "avg_total_response_ms": 127.2
+    },
+    "baseline_bm25_rag_top3": {
+      "suite1_recall_pct": 0.0,
+      "suite2_overwrite_latest_pct": 2.5,
+      "suite2_stale_intrusion_pct": 0.0,
+      "suite3_abstain_acc_pct": 100.0,
+      "suite3_hallucination_pct": 0.0,
+      "suite3_conflict_acc_pct": 0.0,
+      "suite4_piagetian": {
+        "c1_exception_recall_pct": 0.0,
+        "c1_unseen_normal_kept_pct": 0.0,
+        "c1_over_overwrite_pct": 0.0,
+        "c2_unseen_transfer_pct": 0.0,
+        "c2_control_retention_pct": 0.0
+      },
+      "suite5_multihop_pct": 0.0,
+      "avg_index_ms_per_fact": 0.01,
+      "avg_total_response_ms": 129.5,
+      "stores_raw_text": true
+    },
+    "baseline_dense_rag_top3": {
+      "suite1_recall_pct": 0.0,
+      "suite2_overwrite_latest_pct": 0.0,
+      "suite2_stale_intrusion_pct": 0.0,
+      "suite3_abstain_acc_pct": 100.0,
+      "suite3_hallucination_pct": 0.0,
+      "suite3_conflict_acc_pct": 0.0,
+      "suite4_piagetian": {
+        "c1_exception_recall_pct": 0.0,
+        "c1_unseen_normal_kept_pct": 0.0,
+        "c1_over_overwrite_pct": 0.0,
+        "c2_unseen_transfer_pct": 0.0,
+        "c2_control_retention_pct": 0.0
+      },
+      "suite5_multihop_pct": 0.0,
+      "avg_index_ms_per_fact": 4.17,
+      "avg_total_response_ms": 128.7,
+      "stores_raw_text": true
+    },
+    "baseline_online_lora": {
+      "suite1_recall_before_s2_pct": 0.0,
+      "suite1_retained_after_s2_pct": 0.0,
+      "suite2_overwrite_latest_pct": 0.0,
+      "suite2_stale_intrusion_pct": 0.0,
+      "base_prose_ppl_before": 10.533,
+      "base_prose_ppl_after": 66.155,
+      "base_prose_ppl_drift": 55.622,
+      "avg_learn_ms_per_fact": 426.0
+    },
+    "baseline_bm25_rag_top3_fair": {
+      "suite1_recall_pct": 68.33,
+      "suite2_overwrite_latest_pct": 62.5,
+      "suite2_stale_intrusion_pct": 30.0,
+      "suite3_abstain_acc_pct": 100.0,
+      "suite3_hallucination_pct": 0.0,
+      "suite3_conflict_acc_pct": 0.0,
+      "suite4_piagetian": {
+        "c1_exception_recall_pct": 100.0,
+        "c1_unseen_normal_kept_pct": 0.0,
+        "c1_over_overwrite_pct": 0.0,
+        "c2_unseen_transfer_pct": 0.0,
+        "c2_control_retention_pct": 0.0
+      },
+      "suite5_multihop_pct": 12.5,
+      "avg_index_ms_per_fact": 0.01,
+      "avg_total_response_ms": 81.3,
+      "stores_raw_text": true,
+      "sample_s1": [
+        {
+          "q": "Where can Nadia's office be found?",
+          "gold": "Suite 502B",
+          "pred": "Suite 502B.",
+          "ok": true
+        },
+        {
+          "q": "Where can Tariq's office be found?",
+          "gold": "Suite 511B",
+          "pred": "Suite 511B.",
+          "ok": true
+        },
+        {
+          "q": "Where can Oren's office be found?",
+          "gold": "Suite 520B",
+          "pred": "unknown",
+          "ok": false
+        }
+      ],
+      "sample_s2": [
+        {
+          "q": "Where can Nikhil's office be found?",
+          "gold": "Suite 862B",
+          "stale": "Suite 682B",
+          "pred": "Suite 862B",
+          "ok": true,
+          "stale_hit": false
+        },
+        {
+          "q": "Which office is Orla currently assigned to?",
+          "gold": "Suite 871B",
+          "stale": "Suite 691B",
+          "pred": "Suite 691B",
+          "ok": false,
+          "stale_hit": true
+        },
+        {
+          "q": "Which office is Pavel currently assigned to?",
+          "gold": "Suite 880B",
+          "stale": "Suite 700B",
+          "pred": "Suite 880B",
+          "ok": true,
+          "stale_hit": false
+        }
+      ]
+    }
+  },
+  "peak_vram_gb": 15.898,
+  "total_elapsed_sec": 714.3
+}

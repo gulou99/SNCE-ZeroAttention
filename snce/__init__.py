@@ -89,6 +89,14 @@ from .schema_cognition import (
     SOURCE_LABELS,
     SNCESchemaJEPAEngine,
 )
+from .jepa_brain import (
+    PROVENANCE_NAMES,
+    BrainResponse,
+    HolographicRFFKeyBinder,
+    NativeManifoldSlotExtractor,
+    OrthogonalDeltaMemory,
+    SNCEJEPABrainModel,
+)
 from .qwen35_zero_attn import (
     LongContextEpisodicIndex,
     Qwen35GatedDeltaNet,
@@ -168,6 +176,12 @@ __all__ = [
     "attach_toggle_lora_",
     "AttentionPool",
     "SNCEJEPAUnderstandModel",
+    "PROVENANCE_NAMES",
+    "BrainResponse",
+    "HolographicRFFKeyBinder",
+    "NativeManifoldSlotExtractor",
+    "OrthogonalDeltaMemory",
+    "SNCEJEPABrainModel",
     "SNCEQwen35Config",
     "SNCEQwen35State",
     "SNCECudaGraphDecoder",
