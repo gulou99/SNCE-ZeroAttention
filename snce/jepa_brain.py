@@ -845,3 +845,35 @@ class SNCEJEPABrainModel(nn.Module):
         payload = torch.load(path, map_location="cpu", weights_only=True)
         self.load_state_dict(payload["brain_state_dict"], strict=False)
         return dict(payload.get("metadata", {}))
+
+    def save_memory(self, path: str | Path) -> float:
+        """Persist live fast-weight matrices (M_ep, M_sch, P, C — ZERO raw text!) in compact BF16."""
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "ep_M": self.mem_ep.M.detach().to(torch.bfloat16).cpu(),
+            "ep_P": self.mem_ep.P.detach().to(torch.bfloat16).cpu(),
+            "ep_C": self.mem_ep.C.detach().float().cpu(),
+            "ep_counts": (self.mem_ep.n_writes, self.mem_ep.n_overwrites, self.mem_ep.n_conflicts),
+            "sch_M": self.mem_sch.M.detach().to(torch.bfloat16).cpu(),
+            "sch_P": self.mem_sch.P.detach().to(torch.bfloat16).cpu(),
+            "sch_C": self.mem_sch.C.detach().float().cpu(),
+            "sch_counts": (self.mem_sch.n_writes, self.mem_sch.n_overwrites, self.mem_sch.n_conflicts),
+        }
+        torch.save(payload, p)
+        return round(p.stat().st_size / (1024**2), 3)
+
+    def load_memory_(self, path: str | Path) -> Dict[str, int]:
+        """Restore persisted fast-weight matrices cleanly onto the active device."""
+        payload = torch.load(path, map_location="cpu", weights_only=True)
+        dev, dt = self.mem_ep.device, self.mem_ep.dtype
+        self.mem_ep.M = payload["ep_M"].to(device=dev, dtype=dt)
+        self.mem_ep.P = payload["ep_P"].to(device=dev, dtype=dt)
+        self.mem_ep.C = payload["ep_C"].to(device=dev, dtype=dt)
+        self.mem_ep.n_writes, self.mem_ep.n_overwrites, self.mem_ep.n_conflicts = payload["ep_counts"]
+        self.mem_sch.M = payload["sch_M"].to(device=dev, dtype=dt)
+        self.mem_sch.P = payload["sch_P"].to(device=dev, dtype=dt)
+        self.mem_sch.C = payload["sch_C"].to(device=dev, dtype=dt)
+        self.mem_sch.n_writes, self.mem_sch.n_overwrites, self.mem_sch.n_conflicts = payload["sch_counts"]
+        self._pending_sch.clear()
+        return {"ep_writes": self.mem_ep.n_writes, "sch_writes": self.mem_sch.n_writes}

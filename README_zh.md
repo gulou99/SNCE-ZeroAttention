@@ -241,6 +241,16 @@
 
 ![Phase 14 SNCE-JEPA-Brain 实测结果](assets/fig_phase14_snce_jepa_brain.png)
 
+16. **Phase 15 100% 从零原创多模态零注意力原生引擎 — `SNCE-VL-JEPA-Native`（`136.86M` 参数、`0` 层自注意力、推理期 `0.0%` Qwen 权重、文本+视觉+语音三模态全独立！`snce/native_vl_jepa.py`、`scripts/build_native_vl_jepa_bench.py`、`scripts/train_eval_native_vl_jepa.py`、`examples/demo_native_vl_jepa.py`、`results/phase15_native_vl_jepa_results.json`）**：
+    - **零外挂壳体、零注意力、零 Token 生成原创架构**：100% 从随机初始化从零训练（底座 `261.04 MB` BF16 / 估算 `71.78 MB` INT4；含双持续学习银行的完整独立权重 `291.76 MB`，**`0` 层 `MultiheadAttention`/SDPA、推理期 `0.0%` Qwen/ViT 权重、`0` 生成 Token**）。统一融合分解 151K 中英文本 Stem（`19.55M`）+ 纯 ConvNeXt 视觉 Stem（`6.05M`, `224×224→49` token）+ 2D 时频等变卷积语音 Stem（`2.30M`, `80-Mel→16` token）→ 12 层 SNCE 正交 `DeltaProduct (n_h=2)` 主干（`92.63M`，含冻结 `L0–L1` 无监督 `24×4` 球面 K-Means 多原型锚点与可热插拔隔离图式库 `L2–L11`）→ 动作条件 VL-JEPA 世界模型 + 潜空间 System-2 自由能精炼 + 无生成 Bi-SNCE 参数指针（`16.33M`，`0.0%` JSON 语法错误）。强教师 `Qwen3-Embedding-4B`（`4.02B`）**严格仅用于 Stage 1 概念蒸馏（1.2 万开放域中英句），推理期彻底丢弃**。
+    - **12 域 24 工具严格零泄漏中英三模态基准正面实测（0% 实体与工具重叠，RTX 6000 Ada）**：
+      - **碾压严格等参自注意力 Transformer（`136.77M`, 12 层注意力，完全相同 Stage 1–2 配方）**：Base 三模态执行 **`92.60%` vs `73.68%`（`+18.92%`！）**——文本 `100.0%` vs `99.48%`、视觉 `100.0%` vs `96.88%`、**跨说话人语音 `71.88%` vs `3.75%`（`+68.13%`！）**、三模态一致 `100.0%`、4 路认识论守门 `94.40%` vs `93.23%`、**无生成参数指针 EM `40.45%` / F1 `68.87%` vs `22.57%` / `56.14%`（`+17.88% EM`，零样本参数 EM `20.0%` vs `5.5%`）**，且 `L=4096` 前向快 **`1.77×`**（`49.28 ms` vs `87.36 ms`）。*（诚实取舍：双向同参 Transformer 在纯文本零样本工具匹配上更高：`88.0%/83.0%` vs SNCE `72.0%/62.0%`。）*
+      - **越级对抗 `27.4×` 更大的生成式多模态模型 `Qwen2.5-VL-3B-Instruct`（`3.75B`, `7.37 GB` 显存）**：文本 Base **`100.0%` vs `98.44%`**、Zero-Shot 4-Way **`72.0%` vs `72.5%`**、视觉界面文档 **`100.0%` vs `15.62%`**、参数 F1 **`68.87%` vs `63.24%`**（EM `40.45%` vs `55.47%`）、且原生支持语音（3B VLM 不支持），GPU 推理仅 **`28.83 ms`（比 3B VLM `344.7 ms` 快 `12.0×`！）**，甚至**纯 CPU 独立运行仅 `66.44 ms`（仍比 3B VLM 跑 GPU 快 `5.2×`！）**。
+      - **Stage 3 零回放三模态持续学习（`Base → 医疗 → 风控`）与 4 组因果消融**：锚点/基座权重位级零漂移 **`0.000000`**，零任务 ID 三域自动路由 **`88.70%`**（Base `91.93%` / 医疗 `87.50%` / 风控 `86.67%`），**Base 遗忘 `0.00%`（Oracle）/ `0.49%`（自动路由）** vs 朴素全参微调 **`63.65%` 灾难性遗忘**（三域均分 **`67.37%` vs `46.87%`**，两新域文本与三模态均达 **`100.0%`**！）。防捷径消融去图视觉从 **`100.0% → 6.25%`**、去声语音从 **`71.88% → 6.25%`**（精确随机值）；去掉 Stage 1 强教师蒸馏使 Base 崩塌 **`92.60% → 6.91%`**；System-2 `K=3` 提升认识论守门（`93.88% → 94.40%`）与自由能 AUROC（`0.8179 → 0.8354`）。
+      - **诚实局限边界**：非生成引擎（不可写开放长文）；冻结 `L0–L1` 感官锚点在确保 `0.000000` 不漂移的同时，限制了 Stage 3 未见新域单模态纯语音/纯视觉表现（`0% / 6.7–36.7%`，远低于新域文本与三模态 `100%`），且预学习无监督 OOD AUROC 为 `0.602/0.542`，指明了下一步引入轻量可切换感官适配器的优化方向。
+
+![Phase 15 SNCE-VL-JEPA-Native 原生三模态实测结果](assets/fig_phase15_native_vl_jepa.png)
+
 ---
 
 ## 快速上手
@@ -279,11 +289,11 @@ SNCE-ZeroAttention/
 ├── snce/                 # 核心模块（Matrix-FHRR、DeltaProduct+KDA、MLACausalAttention、2D-Tiled Triton 内核、JEPA/SIGReg、MultiDomainBank、FreeEnergySystem2、FastWeightTTT & EpisodicSpanStore、SEAL/Sleep、LiveEvolve）
 ├── scripts/              # 预训练（含 1.5B 双轨）、零样本评测、SNCE-JEPA 消融、Route B 自由能验证、Phase 3–9 全量实测、1.7B/9B 蒸馏与 AWQ-W4A16 打包脚本
 ├── docs/                 # 阶段技术报告（SNCE_FREE_ENERGY_TECHNICAL_REPORT.md）与架构对比/弱项优化路线图（SNCE_ARCHITECTURE_COMPARISON_AND_OPTIMIZATION_ROADMAP.md）
-├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–14 全量可复现）
-├── paper/                # LaTeX 技术论文（18 页 PDF + .tex 源码 + 17 张高清矢量图 + 绘图脚本）
+├── results/              # 全部原始实测 JSON 与实验日志（Phase 1–15 全量可复现）
+├── paper/                # LaTeX 技术论文（18 页 PDF + .tex 源码 + 18 张高清矢量图 + 绘图脚本）
 ├── assets/               # README 展示用高清图表 PNG
-├── examples/             # 一键演示、实时持续学习交互终端（`live_jepa_brain_chat.py`）、本机 8 GB RTX 5060 命令行启动器（1.7B & 9B-1M）及 Gradio 6 + OpenAI `/v1` Tools 网页服务（`web_chat_tools_5060.py`）
-├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16、CUDA-Graph、9B 持续学习、9B 自由能思考、Phase 12 JEPA、Phase 13 图式认知与 Phase 14 SNCE-JEPA-Brain 单测（43 项全通）
+├── examples/             # 一键演示、纯原生零 Qwen 三模态演示（`demo_native_vl_jepa.py`）、实时持续学习交互终端（`live_jepa_brain_chat.py`）、本机 8 GB RTX 5060 命令行启动器（1.7B & 9B-1M）及 Gradio 6 + OpenAI `/v1` Tools 网页服务（`web_chat_tools_5060.py`）
+├── tests/                # Pytest 并行/递推等价性、System 2、LiveEvolve、KDA、Hybrid 3:1、FastWeightTTT、SpanStore、Qwen3-1.7B、Qwen3.5-9B-1M ZeroAttn/Hybrid-SWA、AWQ-W4A16、CUDA-Graph、9B 持续学习、9B 自由能思考、Phase 12 JEPA、Phase 13 图式认知、Phase 14 SNCE-JEPA-Brain 与 Phase 15 SNCE-VL-JEPA-Native 单测（47 项全通）
 ├── pyproject.toml        # 标准 Python 可安装包配置
 ├── README.md             # 英文文档
 ├── README_zh.md          # 中文文档

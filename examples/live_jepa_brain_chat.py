@@ -35,8 +35,10 @@ from snce.jepa_brain import SNCEJEPABrainModel  # noqa: E402
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Interactive SNCE-JEPA-Brain Live Continual Learning CLI")
-    ap.add_argument("--model-id", type=str, default="Qwen/Qwen3-0.6B")
+    default_model = "checkpoints/Qwen3-0.6B" if Path("checkpoints/Qwen3-0.6B/config.json").exists() else "Qwen/Qwen3-0.6B"
+    ap.add_argument("--model-id", type=str, default=default_model)
     ap.add_argument("--brain-ckpt", type=str, default="checkpoints/snce_jepa_brain/snce_jepa_brain_0b6.pt")
+    ap.add_argument("--mem-file", type=str, default="checkpoints/snce_jepa_brain/live_memory_state.pt")
     ap.add_argument("--device", type=str, default="cuda" if torch.cuda.is_available() else "cpu")
     args = ap.parse_args()
 
@@ -68,6 +70,17 @@ def main() -> None:
         if line == "/reset":
             brain.reset_memory()
             print("Brain> [Memory wiped cleanly: 0 writes, frozen shell untouched.]\n")
+            continue
+        if line == "/save":
+            mb = brain.save_memory(args.mem_file)
+            print(f"Brain> [Saved fast-weight memory ({mb} MB BF16, ZERO raw text) -> {args.mem_file}]\n")
+            continue
+        if line == "/load":
+            if Path(args.mem_file).exists():
+                cnt = brain.load_memory_(args.mem_file)
+                print(f"Brain> [Restored fast-weight memory <- {args.mem_file} | {cnt}]\n")
+            else:
+                print(f"Brain> [No saved memory file found at {args.mem_file}]\n")
             continue
         if line == "/status":
             print(

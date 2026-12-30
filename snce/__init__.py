@@ -97,6 +97,12 @@ from .jepa_brain import (
     OrthogonalDeltaMemory,
     SNCEJEPABrainModel,
 )
+from .native_vl_jepa import (
+    EPISTEMIC_LABELS,
+    MultimodalTransformerBaseline,
+    NativeDecisionOutput,
+    SNCEVLJEPANativeModel,
+)
 from .qwen35_zero_attn import (
     LongContextEpisodicIndex,
     Qwen35GatedDeltaNet,
@@ -182,6 +188,10 @@ __all__ = [
     "NativeManifoldSlotExtractor",
     "OrthogonalDeltaMemory",
     "SNCEJEPABrainModel",
+    "EPISTEMIC_LABELS",
+    "NativeDecisionOutput",
+    "SNCEVLJEPANativeModel",
+    "MultimodalTransformerBaseline",
     "SNCEQwen35Config",
     "SNCEQwen35State",
     "SNCECudaGraphDecoder",
